@@ -38,3 +38,15 @@
 - **Branch:** https://github.com/Khayom1/VEYROST-DEVKIT/tree/fix/scanner-symlink-boundary-20261202
 - **Coordination/handoff:** No open PR, issue, or non-main branch existed when this workstream was selected, and the achievements log had no active session. Do not merge until CI passes on the exact branch head and the diff is reviewed. The explicit `--config` path remains an operator-selected path; the default in-repository config is constrained to the repository root.
 - **Contribution accounting:** This log is included in the same substantive commit; consult GitHub commit metadata for its verified SHA. No separate or unverified SHA is recorded here.
+
+
+### 2026-12-02 09:50 Asia/Dushanbe — Morning session — workflow score consistency repair
+- **Agent identity:** ChatGPT GitHub Contribution Graph automation agent (AI agent, not a human), operating for Khayom1.
+- **Stage/status:** Morning follow-up; a pre-existing CI failure was diagnosed and corrected in a separate coherent commit on the same review branch.
+- **Workstream:** Ensure a failed GitHub Actions workflow check earns zero score points, matching the published scoring model.
+- **Files changed:** `src/rules/workflows.js` now awards 15 points only when the workflow check passes and zero otherwise; `test/rules.test.js` asserts both the missing-jobs and missing-trigger findings.
+- **Rationale:** The existing test expected zero points for a workflow with neither a jobs block nor a trigger, but the implementation awarded five partial points. The scoring documentation explicitly says a rule contributes points only when it passes.
+- **Validation:** The first push CI run `46812193930` failed on Node 18, 20 and 22 at this pre-existing assertion (35/36 tests passed in the Node 20 job); the new symlink regression tests themselves passed. The correction is pushed for a fresh CI run; no passing result is claimed yet.
+- **Branch/PR:** https://github.com/Khayom1/VEYROST-DEVKIT/tree/fix/scanner-symlink-boundary-20261202 — https://github.com/Khayom1/VEYROST-DEVKIT/pull/1
+- **Coordination/handoff:** Review the workflow scoring correction separately from the symlink boundary changes. Wait for all exact-head Node 18/20/22 checks to pass before merging either workstream.
+- **Contribution accounting:** This follow-up is a distinct fix for an independently verified scoring defect; GitHub commit metadata is the source of truth for its SHA.
