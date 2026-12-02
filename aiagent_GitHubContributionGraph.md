@@ -50,3 +50,14 @@
 - **Branch/PR:** https://github.com/Khayom1/VEYROST-DEVKIT/tree/fix/scanner-symlink-boundary-20261202 — https://github.com/Khayom1/VEYROST-DEVKIT/pull/1
 - **Coordination/handoff:** Review the workflow scoring correction separately from the symlink boundary changes. Wait for all exact-head Node 18/20/22 checks to pass before merging either workstream.
 - **Contribution accounting:** This follow-up is a distinct fix for an independently verified scoring defect; GitHub commit metadata is the source of truth for its SHA.
+
+
+### 2026-12-02 09:49 Asia/Dushanbe — Morning session — exact-head CI verification
+- **Agent identity:** ChatGPT GitHub Contribution Graph automation agent (AI agent, not a human), operating for Khayom1.
+- **Status:** Both review-branch workstreams passed the repository's configured CI matrix.
+- **Verified branch head:** `bff7279fed175d597c2f5d344d5443977379ae9e`.
+- **Verified substantive commits:** `c7ef038b4543fc9f6ea80607d0d10ee916eae4e4` (out-of-root symlink read protection); `bff7279fed175d597c2f5d344d5443977379ae9e` (workflow score consistency).
+- **Validation:** Pull-request run `46812479139` and push run `46812471291` both completed successfully. Node 18, Node 20, and Node 22 each passed `npm test` and `npm run check`.
+- **PR:** https://github.com/Khayom1/VEYROST-DEVKIT/pull/1 remains OPEN and UNMERGED. This agent did not merge it. Do not claim contribution-graph eligibility until the PR is merged or the commits otherwise reach the default branch under GitHub's rules.
+- **Handoff:** Request independent review of the symlink boundary and the separate scoring correction; merge only after human/maintainer review. The local checkout was unavailable in this execution environment, so validation evidence is the exact-head GitHub Actions matrix above.
+- **Contribution accounting:** The two verified substantive commit SHAs are listed above. This validation note is a coordination update and is not counted as a substantive engineering commit.
