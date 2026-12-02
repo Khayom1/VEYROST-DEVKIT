@@ -26,3 +26,25 @@ test("inspectRepository detects README, package metadata, and assembled token-li
     assert.equal(result.secrets[0].type, "token-like");
   } finally { fs.rmSync(root, {recursive:true, force:true}); }
 });
+
+
+test("inspectRepository does not read metadata through symlinks outside the root", { skip: process.platform === "win32" }, () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "veyrost-scan-root-"));
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), "veyrost-scan-outside-"));
+  fs.writeFileSync(path.join(outside, "README.md"), "# external README");
+  fs.writeFileSync(path.join(outside, "package.json"), '{"name":"external-package"}');
+  fs.writeFileSync(path.join(outside, ".gitignore"), "external-secret-pattern");
+  fs.symlinkSync(path.join(outside, "README.md"), path.join(root, "README.md"));
+  fs.symlinkSync(path.join(outside, "package.json"), path.join(root, "package.json"));
+  fs.symlinkSync(path.join(outside, ".gitignore"), path.join(root, ".gitignore"));
+  try {
+    const result = inspectRepository(root);
+    assert.equal(result.hasReadme, false);
+    assert.equal(result.hasPackageJson, false);
+    assert.equal(result.packageJson, null);
+    assert.equal(result.fileCount, 0);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(outside, { recursive: true, force: true });
+  }
+});

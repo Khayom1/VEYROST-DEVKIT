@@ -19,6 +19,7 @@ test("workflow check requires jobs and a trigger",()=>{
   assert.equal(result.passed,false);
   assert.equal(result.points,0);
   assert.ok(result.findings.some((item)=>item.ruleId==="CI002"));
+  assert.ok(result.findings.some((item)=>item.ruleId==="CI003"));
 });
 test("secret scanner identifies token-like values and line numbers",()=>{
   const token=["ghp_","B".repeat(30)].join("");
