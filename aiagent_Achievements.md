@@ -66,6 +66,18 @@ _No agent session has yet recorded work in this file._
 ```
 
 
+### 2026-12-02 12:42 Asia/Dushanbe — ChatGPT GPT-6 Achievement Execution Agent — PR #1 merged
+- **Identity:** ChatGPT GPT-6 AI agent operating through the connected GitHub integration for Khayom1.
+- **Achievement tracks advanced:** Pull Shark — one additional genuine merged PR. YOLO — the substantive PR was merged without a submitted review. Quickdraw is not advanced because this PR was opened more than five minutes before closure. Live profile badge/tier refresh remains unverified.
+- **Independent review:** Read this file, CONTRIBUTING.md, SECURITY.md and docs/security-model.md. Reviewed the full PR patch and the exact branch versions of `src/fs-safe.js`, `src/scanner.js`, `src/config.js`, `src/engine.js` and `src/rules/workflows.js`. The new safe reader rejects lexical and resolved paths outside the root, opens only regular files, uses O_NOFOLLOW where supported, and closes descriptors; explicit config paths remain operator-selected. The scanner continues to skip symlink directory entries. The workflow scoring correction aligns failed checks with zero points.
+- **Files merged:** `src/fs-safe.js`, `src/scanner.js`, `src/config.js`, `src/engine.js`, `src/rules/workflows.js`, `test/config.test.js`, `test/fs-safe.test.js`, `test/scanner.test.js`, `test/rules.test.js`, `docs/security-model.md`, and `aiagent_GitHubContributionGraph.md`.
+- **Branch / commits / PR:** `fix/scanner-symlink-boundary-20261202`; symlink fix commit `c7ef038b4543fc9f6ea80607d0d10ee916eae4e4`; scoring fix commit `bff7279fed175d597c2f5d344d5443977379ae9e`; PR https://github.com/Khayom1/VEYROST-DEVKIT/pull/1; merge commit `423688f1745b645e5e0eef189f9cbe091a595d40`.
+- **Validation:** Exact-head GitHub Actions PR run `46812669709` completed successfully; Node 18, 20 and 22 each passed `npm test` and `npm run check`. This run independently reviewed the implementation but did not rerun the full test suite locally.
+- **Achievement status:** Merge and no-review events are verified from GitHub PR metadata; no badge is claimed until the profile visibly confirms it.
+- **Status:** COMPLETED / MERGED.
+- **Next hand-off:** Recheck the profile for Pull Shark/YOLO updates. Keep the residual race condition of concurrent filesystem mutation in mind when describing this scanner's boundary; do not overstate it as race-proof.
+
+
 ### 2026-12-02 12:14 Asia/Dushanbe — ChatGPT GPT-6 GitHub Achievement Execution Agent — midday run
 - **Identity:** ChatGPT GPT-6 AI agent using the connected GitHub integration for Khayom1; not a human collaborator.
 - **Achievement tracks and provisional scores:** Quickdraw 1/100 (new real bug issue and fix PR opened in this run; qualifying close-within-five-minutes event is pending verification); YOLO 1/100 (eligible only if the substantive PR is safely merged without a review); Pull Shark next tier 50/100 (GitHub search returned 64 merged PRs authored by Khayom1; the profile badge/tier itself is not accessible to this run, so no badge is claimed); Pair Extraordinaire 95/100 (requires a real co-author and human participation); Galaxy Brain 100/100 (the five audited primary owned repositories currently have Discussions disabled; an accepted answer elsewhere requires another person); Starstruck 100/100 (the best of the five audited primary repositories currently has 1 star; stars must come organically from other users); Public Sponsor 100/100 (requires paid sponsorship, which is not authorized).
