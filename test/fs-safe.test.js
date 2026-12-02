@@ -17,3 +17,33 @@ test("safe readers return fallbacks for missing or invalid files",()=>{
     assert.equal(isReadableFile(path.join(root,"note.txt")),true);
   } finally { fs.rmSync(root,{recursive:true,force:true}); }
 });
+
+
+test("safe readers reject symlinks that resolve outside the repository root", { skip: process.platform === "win32" }, () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "veyrost-fs-root-"));
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), "veyrost-fs-outside-"));
+  fs.writeFileSync(path.join(outside, "secret.txt"), "outside content");
+  fs.writeFileSync(path.join(outside, "secret.json"), '{"outside":true}');
+  fs.symlinkSync(path.join(outside, "secret.txt"), path.join(root, "external.txt"));
+  fs.symlinkSync(outside, path.join(root, "external-dir"), "dir");
+  fs.symlinkSync(path.join(outside, "secret.json"), path.join(root, "external.json"));
+  try {
+    assert.equal(safeReadText(root, "external.txt", "blocked"), "blocked");
+    assert.equal(safeReadText(root, "external-dir/secret.txt", "blocked"), "blocked");
+    assert.equal(safeReadJson(root, "external.json"), null);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(outside, { recursive: true, force: true });
+  }
+});
+
+test("safeReadText permits symlink targets that remain inside the repository root", { skip: process.platform === "win32" }, () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "veyrost-fs-inside-"));
+  fs.writeFileSync(path.join(root, "target.txt"), "inside content");
+  fs.symlinkSync(path.join(root, "target.txt"), path.join(root, "alias.txt"));
+  try {
+    assert.equal(safeReadText(root, "alias.txt", "blocked"), "inside content");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

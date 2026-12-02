@@ -1,4 +1,4 @@
-import fs from "node:fs";
+import { safeReadText } from "./fs-safe.js";
 import path from "node:path";
 import { inspectRepository } from "./scanner.js";
 import { runRules } from "./rules/index.js";
@@ -9,7 +9,7 @@ import { getScoreGrade } from "./score-explain.js";
 export function analyzeRepository(root, config = {}) {
   const absolute=path.resolve(root);
   const scan=inspectRepository(absolute,config);
-  const readText=(file)=>{try{return fs.readFileSync(path.resolve(absolute,file),"utf8");}catch{return "";}};
+  const readText=(file)=>safeReadText(absolute,file,"");
   scan.readText=readText;
   scan.readmeContent=readText("README.md") || readText("readme.md");
   scan.licenseContent=scan.files.filter((file)=>/^licen[cs]e(?:\.|$)/i.test(path.basename(file))).map(readText).join("\n");

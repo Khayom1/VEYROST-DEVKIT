@@ -23,3 +23,17 @@ test("loadConfig reads a repository-local JSON configuration",()=>{
     assert.deepEqual(config.ignorePatterns,["vendor/**"]);
   } finally { fs.rmSync(root,{recursive:true,force:true}); }
 });
+
+
+test("loadConfig rejects a default config symlink that escapes the repository root", { skip: process.platform === "win32" }, () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "veyrost-config-root-"));
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), "veyrost-config-outside-"));
+  fs.writeFileSync(path.join(outside, "external.json"), JSON.stringify({ maxFiles: 1 }));
+  fs.symlinkSync(path.join(outside, "external.json"), path.join(root, "veyrost.config.json"));
+  try {
+    assert.throws(() => loadConfig(root), /inside the target repository/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(outside, { recursive: true, force: true });
+  }
+});

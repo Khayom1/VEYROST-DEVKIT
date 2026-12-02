@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { DEFAULT_MAX_FILES, DEFAULT_EXCLUDED_DIRS } from "./constants.js";
+import { safeReadText } from "./fs-safe.js";
 import { parseIgnorePatterns, isIgnored } from "./ignore.js";
 export function walkFiles(root, options = {}) {
   const maxFiles = options.maxFiles || DEFAULT_MAX_FILES;
@@ -25,10 +26,10 @@ export function walkFiles(root, options = {}) {
   return found.sort();
 }
 export function inspectRepository(root, options = {}) {
-  const gitignore = (()=>{try{return fs.readFileSync(path.join(root,".gitignore"),"utf8");}catch{return "";}})();
+  const gitignore = safeReadText(root, ".gitignore", "");
   const files = walkFiles(root, { ...options, gitignore });
   const exists = (name) => files.includes(name);
-  const read = (name) => { try { return fs.readFileSync(path.join(root,name),"utf8"); } catch { return ""; } };
+  const read = (name) => safeReadText(root, name, "");
   let packageJson = null;
   try { packageJson = JSON.parse(read("package.json")); } catch {}
   const sourceFiles = files.filter((f) => /\.(js|mjs|cjs|ts|tsx|jsx|json|md|yml|yaml|toml|html|css|sh|env)$/i.test(f));

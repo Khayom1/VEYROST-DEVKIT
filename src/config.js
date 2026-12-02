@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { DEFAULT_CONFIG_FILE, DEFAULT_MAX_FILES, DEFAULT_EXCLUDED_DIRS } from "./constants.js";
+import { safeReadText } from "./fs-safe.js";
 export function defaultConfig() {
   return { maxFiles:DEFAULT_MAX_FILES, excludedDirectories:[...DEFAULT_EXCLUDED_DIRS], ignorePatterns:[], failOn:"high" };
 }
@@ -18,8 +19,14 @@ export function loadConfig(root, explicitPath = null) {
     if (explicitPath) throw new Error("Configuration file not found: " + selected);
     return defaultConfig();
   }
+  const source = explicitPath
+    ? fs.readFileSync(selected, "utf8")
+    : safeReadText(root, DEFAULT_CONFIG_FILE, null);
+  if (source === null) {
+    throw new Error("Configuration file must resolve to a regular file inside the target repository");
+  }
   let parsed;
-  try { parsed = JSON.parse(fs.readFileSync(selected,"utf8")); }
+  try { parsed = JSON.parse(source); }
   catch (error) { throw new Error("Invalid JSON in configuration: " + error.message); }
   return validateConfig(parsed);
 }

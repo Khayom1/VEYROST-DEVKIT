@@ -12,5 +12,5 @@ export function checkWorkflows(scan) {
     if(!/\b(?:push|pull_request|workflow_dispatch)\b/.test(body)) findings.push(createFinding({ruleId:"CI003",title:"Workflow triggers unclear",severity:"low",message:"No common GitHub Actions trigger was detected.",file,recommendation:"Declare the events that should run CI."}));
   }
   const passed=findings.length===0;
-  return {id:"ci",passed,points:passed?15:Math.max(0,15-findings.length*5),possible:15,findings};
+  return {id:"ci",passed,points:passed?15:0,possible:15,findings};
 }
