@@ -7,6 +7,7 @@ The scanner inspects repository files readable by the current process. It checks
 ## Trust boundaries
 
 - Repository names, paths, file contents, package metadata, and workflow text are untrusted input.
+- Symlink entries are not traversed. Text and default configuration reads resolve their targets and reject targets outside the scanned repository root.
 - HTML and SVG report text must be escaped before insertion into markup.
 - Output paths are resolved by the local process and should be chosen by the operator.
 - The scanner does not execute repository scripts or install dependencies.

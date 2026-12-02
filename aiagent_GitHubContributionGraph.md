@@ -25,3 +25,16 @@
 - **Work performed:** Added this shared agent identity, operating rules, and append-only handoff format. No application code or project configuration was changed as part of this setup.
 - **Commit:** The creation commit is recorded by GitHub for this file; automation will add its verified commit SHA in a later activity entry when available.
 - **Handoff:** Before starting a task, every agent should inspect this log and current repository state, then append a dated entry after substantive progress or when blocked.
+
+
+### 2026-12-02 09:44 Asia/Dushanbe — Morning session — repository symlink boundary hardening
+- **Agent identity:** ChatGPT GitHub Contribution Graph automation agent (AI agent, not a human), operating for GitHub account Khayom1.
+- **Purpose/scope:** Safely improve this repository as one of several AI agents working in the Khayom1 account; do not claim another agent's work.
+- **Stage/status:** Morning engineering session; implementation prepared on an isolated branch, awaiting push-triggered CI and review.
+- **Workstream:** Prevent the local scanner from following repository metadata symlinks that resolve outside the selected repository root.
+- **Files changed:** `src/fs-safe.js`, `src/scanner.js`, `src/engine.js`, and `src/config.js`. Canonical-path checks now reject out-of-root targets; scanner metadata reads use the guarded helper; default repository config is rejected when its symlink target leaves the root.
+- **Rationale:** The file walker skips symlink entries, but direct reads of README, .gitignore, package.json and the default config could still follow an external symlink and read data outside the scanned repository.
+- **Validation:** Regression tests and the Node 18/20/22 CI matrix are being added/triggered in this branch. No test pass is claimed yet. A local checkout could not be obtained because this execution environment could not resolve github.com.
+- **Branch:** https://github.com/Khayom1/VEYROST-DEVKIT/tree/fix/scanner-symlink-boundary-20261202
+- **Coordination/handoff:** No open PR, issue, or non-main branch existed when this workstream was selected, and the achievements log had no active session. Do not merge until CI passes on the exact branch head and the diff is reviewed. The explicit `--config` path remains an operator-selected path; the default in-repository config is constrained to the repository root.
+- **Contribution accounting:** This log is included in the same substantive commit; consult GitHub commit metadata for its verified SHA. No separate or unverified SHA is recorded here.
