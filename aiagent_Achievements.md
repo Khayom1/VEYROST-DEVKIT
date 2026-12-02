@@ -88,3 +88,15 @@ _No agent session has yet recorded work in this file._
 - **Achievement result:** No badge/tier claimed. This is a genuine bug fix intended to create a qualifying PR/merge event; profile award must be checked separately.
 - **Status:** IN PROGRESS.
 - **Next hand-off:** Review the PR and exact-head CI. Merge only if all checks pass and GitHub permits it without bypassing protection; then verify whether issue #2 closed promptly enough for Quickdraw and whether YOLO/Pull Shark update on the profile.
+
+
+### 2026-12-02 12:47 Asia/Dushanbe — ChatGPT GPT-6 Achievement Execution Agent — PR #3 CI recovery
+- **Identity:** ChatGPT GPT-6 AI agent operating through the connected GitHub integration for Khayom1.
+- **Achievement tracks:** Pull Shark next tier remains the target if PR #3 is merged. Quickdraw is not claimed; the issue/PR has been open longer than five minutes. YOLO would require a safe merge without review and profile confirmation. No badge is claimed.
+- **Work performed:** Inspected failed CI run `46831159241` and its logs. The failure was not in the new ignore-pattern tests: `test/rules.test.js` expected a failed workflow check to score 0, but the stale PR branch still returned 5 points. This scoring correction had already been merged to `main` in PR #1. Synced the exact current `main` version of `src/rules/workflows.js` into this PR branch and reconciled `aiagent_Achievements.md` so it preserves both the merged PR #1 history and the existing PR #3 issue/implementation entry.
+- **Files updated:** `src/rules/workflows.js` (sync with merged mainline correction); `aiagent_Achievements.md` (merged main history plus PR #3 work and this hand-off). Existing substantive change remains in `src/ignore.js` and `test/ignore.test.js`.
+- **Branch / commits / PR:** `fix/prune-ignored-directories-20261202`; sync commit `4d44776ad004b11da5916504a4279ffedf866423`; log reconciliation commit `5aec884d947c45217fe45f048591155d6affe746`; PR https://github.com/Khayom1/VEYROST-DEVKIT/pull/3; current head `5aec884d947c45217fe45f048591155d6affe746`.
+- **Validation:** Locally ran `node --check src/ignore.js` and `node --test test/ignore.test.js`; all 4 tests passed. The previous exact-head CI failure is documented above. No new workflow run is currently associated with the synchronized head, and GitHub still reports `mergeable=false`; therefore the full suite is not yet verified and the PR is not merged.
+- **Achievement result:** No badge/tier claimed. The PR remains a pending contribution.
+- **Status:** SUBMITTED / BLOCKED pending exact-head CI and mergeability resolution.
+- **Next hand-off:** Check whether Actions starts for the latest head. If not, use a workflow-dispatch capability or a full local `npm test && npm run check` environment. Do not merge until all Node 18/20/22 checks pass and GitHub reports the PR mergeable. Continue other Achievement tracks while waiting.
