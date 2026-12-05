@@ -9,7 +9,7 @@
 
 ## Features
 
-- Repository checks for README quality, license, ignore rules, package metadata, tests, CI, and security documentation.
+- Repository checks for README quality, license, ignore rules, package metadata, tests, CI, security documentation, and changelog presence.
 - Heuristic detection for selected private-key and cloud-token formats.
 - Explainable health score with weighted checks and prioritized remediation guidance.
 - Text, JSON, Markdown, standalone HTML, SVG score-card, and compact SVG badge reports.
