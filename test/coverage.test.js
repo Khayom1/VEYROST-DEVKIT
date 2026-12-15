@@ -303,14 +303,17 @@ test("a replaced root cannot redirect traversal into another directory",{skip:pr
     const moved=root+"-moved";
     fs.writeFileSync(path.join(outside,"outside.js"),token());
     const openDir=fs.opendirSync,read=fs.readSync;
-    let swapped=false,readCalls=0;
+    let swapped=false,readCalls=0,entriesRead=0;
     fs.opendirSync=(target,...args)=>{
       if(String(target)===root&&!swapped) {
         swapped=true;
         fs.renameSync(root,moved);
         fs.symlinkSync(outside,root,"dir");
       }
-      return openDir(target,...args);
+      const directory=openDir(target,...args);
+      const next=directory.readSync.bind(directory);
+      directory.readSync=()=>{entriesRead+=1;return next();};
+      return directory;
     };
     fs.readSync=(...args)=>{readCalls+=1;return read(...args);};
     try {
@@ -318,6 +321,7 @@ test("a replaced root cannot redirect traversal into another directory",{skip:pr
       assert.equal(scan.coverage.complete,false);
       assert.equal(scan.secrets.length,0);
       assert.equal(readCalls,0);
+      assert.equal(entriesRead,0);
       assert.ok(hasIssue(scan,"DIRECTORY_CHANGED")||hasIssue(scan,"FILE_CHANGED"));
     } finally {
       fs.opendirSync=openDir;fs.readSync=read;

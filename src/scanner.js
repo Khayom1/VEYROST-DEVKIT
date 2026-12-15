@@ -101,8 +101,13 @@ function collect(root, config, suppliedIgnore) {
     let directory;
     try {
       directory = fs.opendirSync(before.path, { bufferSize: 32 });
-      directories.set(relative || ".", before.stamp);
       coverage.counts.directoriesVisited += 1;
+      const opened = inspectSafePath(absolute, relative || ".", rootPolicy);
+      if (!opened.ok || !sameStamp(before.stamp, opened.stamp)) {
+        issue("DIRECTORY_CHANGED", relative || ".");
+        return;
+      }
+      directories.set(relative || ".", before.stamp);
       while (!stopped) {
         const entry = directory.readSync();
         if (!entry) break;
