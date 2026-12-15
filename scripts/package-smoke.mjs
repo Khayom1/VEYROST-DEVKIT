@@ -84,6 +84,11 @@ try {
     for (const file of ["src/cli.js", "src/review-cli.js", "LICENSE"]) {
       assert(packed[0].files.some((item) => item.path === file), "package missing " + file);
     }
+    for (const file of packed[0].files) {
+      assert(!/^(?:test|tests|scripts|\.github|\.git|node_modules|\.tmp|tmp|evidence|coverage|reports)(?:\/|$)/.test(file.path), "development or private output must not ship: " + file.path);
+      if (!file.path.includes("/") && file.path.endsWith(".json")) assert.equal(file.path, "package.json", "root local JSON evidence/config must not ship");
+      assert(!/^(?:before|after|snapshot|benchmark-result|report|health)\.(?:json|html|svg)$/.test(file.path), "generated local evidence must not ship");
+    }
     fs.writeFileSync(path.join(consumer, "package.json"), JSON.stringify({ name: "local-package-consumer", private: true }));
     run(npm, ["install", "--offline", "--ignore-scripts", "--no-audit", "--no-fund", "--package-lock=false", "--prefix", consumer, path.join(packDirectory, packed[0].filename)]);
     const installed = path.join(consumer, "node_modules", "veyrost-devkit");
@@ -319,6 +324,24 @@ try {
     run(legacyBin, [clean, "--output", link], 2);
     assert.equal(fs.readFileSync(readme, "utf8"), original);
     assert.equal(JSON.parse(fs.readFileSync(cleanEvidence.file, "utf8")).digest.value, cleanEvidence.document.digest.value);
+  });
+  check("oversized valid configuration is rejected by both installed CLIs", () => {
+    const configured = healthyProject(path.join(temporary, "oversized-config"));
+    writeFixtureFile(configured, "veyrost.config.json", "{}" + " ".repeat(65536));
+    run(legacyBin, [configured, "--format", "json"], 2);
+    const destination = path.join(evidence, "oversized-config.json");
+    run(reviewBin, ["snapshot", configured, "--output", destination], 2);
+    assert(!fs.existsSync(destination), "failed capture must not create evidence");
+  });
+  check("oversized otherwise-valid snapshot is rejected before an unbounded read", () => {
+    const file = path.join(evidence, "oversized-input.json");
+    const descriptor = fs.openSync(file, "wx");
+    try {
+      fs.writeSync(descriptor, JSON.stringify(before.document));
+      const spaces = Buffer.alloc(65536, 32);
+      for (let bytes = 0; bytes <= 32 * 1024 * 1024; bytes += spaces.length) fs.writeSync(descriptor, spaces);
+    } finally { fs.closeSync(descriptor); }
+    run(reviewBin, ["compare", before.file, file], 2);
   });
   check("missing CLI values are usage errors in both installed binaries", () => {
     run(legacyBin, [clean, "--output"], 2);

@@ -25,7 +25,7 @@ const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "veyrost-review-benchmar
 const repetitions = 3;
 const reportRows = [];
 const npm = "npm";
-const maxFileBytes = 1024 * 1024;
+const maxFileBytes = 1_000_000; // Gitleaks --max-target-megabytes uses decimal MB.
 
 function invoke(command, args, cwd = temporary) {
   const result = spawnSync(command, args, {
@@ -82,7 +82,7 @@ function makeCase(id, fileCount, bytesPerFile, { secrets = false, fileLimit = 50
     seededLocations.push({ path: "large.txt", pattern: "github-token" });
   }
   const config = {
-    maxFiles: fileLimit, maxFileBytes, maxTotalBytes: 16 * maxFileBytes,
+    maxFiles: fileLimit, maxFileBytes, maxTotalBytes: 16 * 1024 * 1024,
     maxDirectories: 5000, maxEntries: 50000, maxDepth: 32,
     maxFindings: 1000, maxIssues: 200,
     ignorePatterns: [".benchmark-config.json"], failOn: "none"
@@ -220,6 +220,8 @@ try {
     environment: {
       node: process.version, platform: process.platform, release: os.release(), architecture: process.arch,
       cpus: os.cpus().length, cpuModel: os.cpus()[0]?.model, totalMemoryBytes: os.totalmem(),
+      npm: invoke(npm, ["--version"]).stdout.trim(),
+      gnuTime: invoke("/usr/bin/time", ["--version"]).stdout.split("\n")[0],
       runnerImage: process.env.ImageOS || null, runnerImageVersion: process.env.ImageVersion || null,
       githubRunId: process.env.GITHUB_RUN_ID || null
     },

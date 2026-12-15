@@ -14,7 +14,9 @@ The benchmark does not publish a package, deploy a service, validate credentials
 - The current-LTS job also runs the complete unit/filesystem suite.
 - package-smoke.mjs creates a real npm tarball, installs it into an empty consumer directory using --offline and --ignore-scripts, and invokes both installed executables.
 - CLI checks cover clean/debt/new/resolved review, material credential changes, duplicate occurrences, line moves, .env variants, seven resource budgets, binary/invalid UTF8, incompatible policies, redaction, malformed/re-signed hostile evidence, safe output, and legacy report disclosure.
-- The benchmark starts only when installed-command acceptance passes.
+- On Node 26, the root-owned report-browser-smoke.mjs opens real complete, incomplete, comparison and hostile-text HTML in offline Chromium at 360px and 1280px; it checks visible results, structure, escaping, overflow and absence of remote requests.
+- Playwright 1.66.0 is a temporary development-only dependency outside the package, pinned to the version checked in the official release and Apache-2.0 LICENSE; it is not a runtime dependency or uploaded artifact.
+- The benchmark starts only when installed-command and browser acceptance pass.
 
 These are synthetic Linux tests. They do not verify physical Termux/Android, Windows/macOS, live repositories changing concurrently, hostile kernel/filesystem implementations, or every possible rule false positive/negative.
 
@@ -28,7 +30,9 @@ The external peer is **Gitleaks 8.30.1 Linux x64**, downloaded from its official
 - SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
 - Official release API: https://api.github.com/repos/gitleaks/gitleaks/releases/tags/v8.30.1
 
-The bundled Gitleaks rules/allowlists are used, with directory mode, full redaction, a 1 MiB target-size cap, no archive traversal or recursive decoding, a 30-second timeout and exit 1 for findings. No custom matched rule set makes the tools artificially equivalent. DEVKIT uses its three credential patterns plus health rules. The old implementation does not understand the new byte/directory/finding limits. Gitleaks has no equivalent configured file-count or aggregate-byte budget in this run.
+The cap's decimal-byte interpretation is verified in [Gitleaks directory.go at 8.30.1](https://github.com/gitleaks/gitleaks/blob/v8.30.1/cmd/directory.go). The new DEVKIT benchmark uses that same explicit per-file cap; its normal default remains 1 MiB.
+
+The bundled Gitleaks rules/allowlists are used, with directory mode, full redaction, a 1,000,000-byte target-size cap, no archive traversal or recursive decoding, a 30-second timeout and exit 1 for findings. No custom matched rule set makes the tools artificially equivalent. DEVKIT uses its three credential patterns plus health rules. The old implementation does not understand the new byte/directory/finding limits. Gitleaks has no equivalent configured file-count or aggregate-byte budget in this run.
 
 | Generated case | Main workload | Purpose |
 | --- | --- | --- |
@@ -36,7 +40,7 @@ The bundled Gitleaks rules/allowlists are used, with directory mode, full redact
 | many-small-files | 2,500 source files of 96 bytes plus metadata | Enumeration and per-file overhead |
 | mixed-source | 1,000 files of 4,096 bytes; generated GitHub/AWS/private-key shapes, bare and suffixed environment files | Moderate text workload and observed policy differences |
 | file-count-budget | 700 source files, a tail token, maxFiles 100 for DEVKIT | Resource-policy probe; legacy clipping vs explicit incompleteness |
-| oversized-text | Text larger than 2 MiB with a token at its end; 1 MiB per-file limit in new DEVKIT and Gitleaks | Resource-policy probe; exceeding a limit is not proof of no findings |
+| oversized-text | Text larger than 2,000,000 bytes with a token at its end; 1,000,000-byte per-file limit in new DEVKIT and Gitleaks | Resource-policy probe; exceeding a limit is not proof of no findings |
 
 Every tool receives the same directory bytes for a case. The manifest records exact file count, byte count and SHA256 of sorted relative-path/content-digest entries. The scanner must leave the corpus manifest unchanged.
 
@@ -67,3 +71,5 @@ The optional output destination must not already exist. The script also emits ma
 A schema1 legacy report has **no completeness evidence**; absence of coverage is recorded as unknown, not assumed true. A new report's complete flag applies only to its declared supported types and rule policy. Gitleaks size-skipping behavior is recorded without inventing a DEVKIT-style completeness flag.
 
 The same five generated shapes are not equal work: the peer's detector breadth is much larger, file-policy choices differ, and DEVKIT also evaluates health rules. Timing and RSS observations therefore describe these particular commands and corpora. They do not establish general superiority, equivalent detection quality, or security of a scanned repository. See [comparison.md](comparison.md) for the wider documented feature comparison.
+
+Browser tooling primary sources, checked 2026-12-15: [Playwright 1.66.0 release](https://github.com/microsoft/playwright/releases/tag/v1.66.0), [Apache-2.0 license](https://github.com/microsoft/playwright/blob/v1.66.0/LICENSE). The browser version actually executed is printed in the acceptance log.
