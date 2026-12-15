@@ -1,0 +1,132 @@
+#!/usr/bin/env node
+// Synthetic, offline report acceptance. This does not install a runtime dependency.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { analyzeRepository } from "../src/engine.js";
+import { renderHtml } from "../src/html-report.js";
+
+const repo = path.resolve(fileURLToPath(new URL("../", import.meta.url)));
+const dependencyRoot = process.env.DEVKIT_PLAYWRIGHT_DIR;
+if (!dependencyRoot) throw new Error("Set DEVKIT_PLAYWRIGHT_DIR to a temporary pinned Playwright installation.");
+const require = createRequire(path.join(path.resolve(dependencyRoot), "package.json"));
+const { chromium } = require("playwright");
+const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "devkit-report-browser-"));
+const project = path.join(temporary, "project");
+const evidence = path.join(temporary, "evidence");
+fs.mkdirSync(project);
+fs.mkdirSync(evidence);
+let browser;
+
+function review(args, expectedExit) {
+  const result = spawnSync(process.execPath, [path.join(repo, "src/review-cli.js"), ...args], {
+    encoding: "utf8", timeout: 30000, maxBuffer: 4 * 1024 * 1024, cwd: repo
+  });
+  assert.ifError(result.error);
+  assert.equal(result.signal, null, "CLI must finish without a signal");
+  assert.equal(result.status, expectedExit, result.stderr || result.stdout);
+  return result;
+}
+function save(name, html) {
+  const target = path.join(evidence, name + ".html");
+  fs.writeFileSync(target, html, { mode: 0o600, flag: "wx" });
+  return target;
+}
+
+try {
+  fs.writeFileSync(path.join(project, "README.md"), "# Browser acceptance\n\nInstallation, usage, and maintenance for a synthetic repository.\n".repeat(4));
+  const before = path.join(evidence, "before.json");
+  const after = path.join(evidence, "after.json");
+  review(["snapshot", project, "--output", before], 0);
+  const directory = "nested-" + "a".repeat(90);
+  const filename = "credential-" + "b".repeat(90) + ".js";
+  fs.mkdirSync(path.join(project, directory));
+  // Synthetic detector fixture assembled at runtime. No real credential is used.
+  const token = ["ghp_", "ZYXWVUTSRQPONMLKJIHGFEDCBA123456789"].join("");
+  fs.writeFileSync(path.join(project, directory, filename), "const synthetic = " + JSON.stringify(token) + ";\n");
+  review(["snapshot", project, "--output", after], 0);
+  const comparison = path.join(evidence, "comparison.html");
+  review(["compare", before, after, "--format", "html", "--output", comparison], 1);
+
+  const report = analyzeRepository(project);
+  assert.equal(report.coverage.complete, true);
+  const complete = save("complete", renderHtml(report));
+  const incompleteReport = analyzeRepository(project, { maxFileBytes: 8, failOn: "none" });
+  assert.equal(incompleteReport.coverage.complete, false);
+  const incomplete = save("incomplete", renderHtml(incompleteReport));
+
+  const attack = '<img src="https://invalid.example/fixture" onerror="globalThis.__DEVKIT_XSS=1">';
+  const hostileReport = structuredClone(report);
+  hostileReport.tool = "Synthetic <tool> & report";
+  hostileReport.generatedAt = "<script>globalThis.__DEVKIT_XSS=1</script>";
+  hostileReport.findings[0].title = attack;
+  hostileReport.findings[0].message = "Literal markup: " + attack;
+  hostileReport.findings[0].recommendation = "Review " + "<script>globalThis.__DEVKIT_XSS=1</script>";
+  hostileReport.findings[0].location.file = directory + "/" + filename + attack;
+  const hostile = save("hostile-text", renderHtml(hostileReport));
+
+  browser = await chromium.launch({ headless: true });
+  const pages = [
+    { name: "complete", file: complete, expected: /Findings/i },
+    { name: "incomplete", file: incomplete, expected: /INCOMPLETE/i },
+    { name: "comparison", file: comparison, expected: /introduced|new findings/i },
+    { name: "hostile-text", file: hostile, expected: /Literal markup:/i }
+  ];
+  let checkedPages = 0;
+  const browserErrors = [];
+  const remoteRequests = [];
+  for (const width of [360, 1280]) {
+    const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: "block" });
+    await context.route(/^https?:/i, async route => {
+      remoteRequests.push({ page: route.request().resourceType(), width });
+      await route.abort();
+    });
+    try {
+      for (const sample of pages) {
+        const page = await context.newPage();
+        page.on("pageerror", error => browserErrors.push(error.message));
+        page.on("dialog", dialog => dialog.dismiss());
+        await page.goto(pathToFileURL(sample.file).href, { waitUntil: "load", timeout: 15000 });
+        const body = await page.locator("body").innerText();
+        assert.match(body, sample.expected, sample.name + " must expose its result as visible text");
+        assert.equal(await page.locator("h1").count(), 1, sample.name + " has one primary heading");
+        assert.equal(await page.locator("main").count(), 1, sample.name + " has a main landmark");
+        assert.ok(await page.locator("h1").isVisible(), sample.name + " heading is visible");
+        assert.ok((await page.title()).trim().length > 0, sample.name + " has a page title");
+        assert.ok(await page.locator("html").getAttribute("lang"), sample.name + " declares language");
+        assert.ok(await page.locator('meta[name="viewport"]').count(), sample.name + " declares viewport");
+        assert.equal(await page.locator("script,iframe,object,embed,img").count(), 0, sample.name + " contains no injected executable or external elements");
+        assert.equal(await page.evaluate(() => globalThis.__DEVKIT_XSS), undefined, "markup stays literal");
+        const dimensions = await page.evaluate(() => ({
+          viewport: window.innerWidth,
+          document: document.documentElement.scrollWidth,
+          body: document.body.scrollWidth
+        }));
+        assert.ok(dimensions.document <= dimensions.viewport + 1 && dimensions.body <= dimensions.viewport + 1,
+          sample.name + " must fit " + width + "px without horizontal scrolling: " + JSON.stringify(dimensions));
+        assert.ok(!body.includes(token), sample.name + " must not reveal the matched synthetic credential");
+        if (sample.name === "hostile-text") assert.ok(body.includes(attack), "escaped markup remains readable");
+        checkedPages += 1;
+        await page.close();
+      }
+    } finally {
+      await context.close();
+    }
+  }
+  assert.deepEqual(remoteRequests, [], "standalone reports require no remote resources");
+  assert.deepEqual(browserErrors, [], "report pages have no runtime errors");
+  console.log(JSON.stringify({
+    suite: "report-browser-smoke", status: "passed", browser: browser.version(),
+    playwright: require("playwright/package.json").version, node: process.version,
+    pages: checkedPages, viewports: [360, 1280], remoteRequests: 0,
+    coverage: "real offline Chromium; synthetic files; complete/incomplete/comparison/hostile-text",
+    limitations: "not a physical phone, screen-reader audit, or Firefox/WebKit run"
+  }));
+} finally {
+  if (browser) await browser.close();
+  fs.rmSync(temporary, { recursive: true, force: true });
+}
