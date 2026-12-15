@@ -50,6 +50,7 @@ export function inspectRepository(root, options = {}) {
     hasCi:files.some((f)=>f.startsWith(".github/workflows/")),
     hasContributing:exists("CONTRIBUTING.md"),
     hasSecurityPolicy:exists("SECURITY.md") || exists(".github/SECURITY.md"),
+    hasChangelog:exists("CHANGELOG.md") || exists("changelog.md"),
     secrets
   };
 }

@@ -8,11 +8,14 @@ export function scoreRepository(scan) {
     ["GitHub Actions", scan.hasCi, 15, "Add CI to run checks on pushes and pull requests."],
     ["CONTRIBUTING.md", scan.hasContributing, 5, "Explain how contributors can report issues and submit changes."],
     ["Security policy", scan.hasSecurityPolicy, 5, "Add a SECURITY.md with a vulnerability reporting path."],
+    ["CHANGELOG.md", scan.hasChangelog, 5, "Add a CHANGELOG.md to document notable changes."],
     ["No detected secrets", scan.secrets.length === 0, 20, "Remove exposed credentials and rotate any real leaked secrets."]
   ];
   const earned = checks.reduce((sum, item) => sum + (item[1] ? item[2] : 0), 0);
+  const totalPossible = checks.reduce((sum, item) => sum + item[2], 0);
   return {
-    score: earned, grade: earned >= 90 ? "A" : earned >= 80 ? "B" : earned >= 70 ? "C" : earned >= 60 ? "D" : "F",
+    score: earned,
+    grade: earned >= 95 ? "A" : earned >= 85 ? "B" : earned >= 75 ? "C" : earned >= 65 ? "D" : "F",
     checks: checks.map(([name, passed, points, recommendation]) => ({ name, passed, points: passed ? points : 0, possible: points, recommendation: passed ? null : recommendation })),
     recommendations: checks.filter((item) => !item[1]).map((item) => item[3])
   };
