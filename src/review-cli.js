@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import fs from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { analyzeRepository } from "./engine.js";
 import { loadConfig } from "./config.js";
 import { TOOL_VERSION } from "./constants.js";
@@ -131,6 +131,10 @@ export function runReview(argv = process.argv.slice(2), io = process) {
     return 3;
   }
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  process.exitCode = runReview();
+function isMainModule() {
+  try {
+    return Boolean(process.argv[1]) &&
+      fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url));
+  } catch { return false; }
 }
+if (isMainModule()) process.exitCode = runReview();
