@@ -83,6 +83,7 @@ test("snapshot rejects unsupported schemas, arbitrary presentation and unknown k
   for(const mutate of [
     (s) => { s.schemaVersion=99; },
     (s) => { s.report.schemaVersion=1; },
+    (s) => { s.report.generatedAt="2026-02-31T15:00:00.000Z"; },
     (s) => { s.report.repository="/private/path"; },
     (s) => { s.report.findings[0].message="source excerpt"; },
     (s) => { s.report.findings[0].fingerprint="not-a-digest"; },
@@ -315,4 +316,24 @@ test("review CLI executes through the symlink used by installed npm binaries", (
   assert.equal(result.status,0,result.stderr);
   assert.match(result.stdout,/snapshot \[DIRECTORY\]/);
   assert.match(result.stdout,/compare BEFORE/);
+});
+
+test("legacy CLI rejects malformed configuration without echoing source excerpts", (t) => {
+  const root=temporary(t);
+  const marker="private-config-content-do-not-print";
+  fs.writeFileSync(path.join(root,"veyrost.config.json"),'{"broken": '+marker);
+  const legacy=fileURLToPath(new URL("../src/cli.js",import.meta.url));
+  const result=spawnSync(process.execPath,[legacy,root],{encoding:"utf8",timeout:10000});
+  assert.equal(result.error,undefined);
+  assert.equal(result.status,2,result.stderr);
+  assert.match(result.stderr,/Configuration is unavailable, invalid/);
+  assert.ok(!result.stderr.includes(marker));
+});
+
+test("SVG animation has a static reduced-motion state and no unbounded SMIL pulse", () => {
+  const svg=renderSvg(report());
+  assert.ok(!svg.includes("<animate"));
+  assert.match(svg,/prefers-reduced-motion:no-preference/);
+  assert.match(svg,/prefers-reduced-motion:reduce/);
+  assert.match(svg,/\.score-arc,\.pulse\{animation:none\}/);
 });

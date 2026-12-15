@@ -2,10 +2,18 @@
 
 All notable project changes are documented here.
 
-## Unreleased
+## 0.3.0 — Unreleased
 
-- Added CHANGELOG.md presence check (5 points) to the health score and rule set.
-- Updated scoring model, documentation, and tests accordingly. Maximum score is now 105.
+- Added bounded schema-2 scan coverage, explicit resource/read issues and incomplete exit code 4.
+- Added the installed veyrost-review snapshot/compare workflow with strict content-free evidence, integrity digests and conservative occurrence-based review gates.
+- Added stable material fingerprints, duplicate occurrence preservation and explicit unobserved findings for incomplete or incompatible evidence.
+- Added atomic no-clobber artifact output, sanitized terminal/Markdown/HTML presentation and prominent incomplete indicators in every visual report.
+- Preserved the animated SVG identity with a static reduced-motion state and corrected the score arc circumference.
+- Preserved CLI option-value validation from the earlier draft and the prior CHANGELOG.md presence check (5 raw points).
+- Normalized public scores to 0–100; the nine-check model has 105 possible raw points.
+- Added filesystem, hostile-artifact and CLI regressions, installed-package acceptance, browser checks and reproducible peer benchmarking. See exact CI evidence in the pull request; this entry does not claim a published release.
+- Limited npm package contents to runtime/user files, excluding development fixtures, workflows, benchmark scripts and generated local outputs.
+- Documented safe installation, scope/coverage limits, baseline privacy, comparison semantics and release preparation.
 
 ## 0.2.0 — 2026-11-11
 
