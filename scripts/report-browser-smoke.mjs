@@ -136,18 +136,55 @@ try {
         assert.ok((await page.locator("title").textContent()).trim());
         assert.ok((await page.locator("desc").textContent()).trim());
         assert.equal(await page.locator("script,animate,iframe,object,embed,image").count(), 0);
-        const animation = await page.evaluate(() => ({
-          arc: getComputedStyle(document.querySelector(".score-arc")).animationName,
-          pulse: getComputedStyle(document.querySelector(".pulse")).animationName,
-          dash: document.querySelector(".score-arc").getAttribute("stroke-dasharray").split(/\s+/).map(Number),
-          circumference: document.querySelector(".score-arc").getTotalLength()
-        }));
+        const animation = await page.evaluate(() => {
+          const arc = document.querySelector(".score-arc");
+          const reference = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          reference.setAttribute("r", "112");
+          reference.setAttribute("cx", "270");
+          reference.setAttribute("cy", "324");
+          document.documentElement.append(reference);
+          try {
+            const box = arc.getBBox();
+            // A finite CSS reveal can be sampled at its final state without a timer.
+            for (const effect of arc.getAnimations()) {
+              if (effect.animationName === "scoreReveal") effect.finish();
+            }
+            return {
+              tag: arc.localName,
+              radius: Number(arc.getAttribute("r")),
+              computedRadius: Number.parseFloat(getComputedStyle(arc).r),
+              width: box.width, height: box.height,
+              arc: getComputedStyle(arc).animationName,
+              pulse: getComputedStyle(document.querySelector(".pulse")).animationName,
+              dash: arc.getAttribute("stroke-dasharray").split(/\s+/).map(Number),
+              computedDash: getComputedStyle(arc).strokeDasharray.split(/[,\s]+/).filter(Boolean).map(Number.parseFloat),
+              circumference: arc.getTotalLength(),
+              referenceCircumference: reference.getTotalLength()
+            };
+          } finally {
+            reference.remove();
+          }
+        });
+        console.log(JSON.stringify({ suite: "svg-geometry", complete, reducedMotion, ...animation }));
+        assert.equal(animation.tag, "circle");
+        assert.equal(animation.radius, 112);
+        assert.equal(animation.computedRadius, 112);
+        assert.equal(animation.width, 224);
+        assert.equal(animation.height, 224);
         assert.equal(animation.arc, reducedMotion === "reduce" ? "none" : "scoreReveal");
         assert.equal(animation.pulse, reducedMotion === "reduce" ? "none" : "pulse");
         const circumference = 2 * Math.PI * 112;
-        assert.ok(Math.abs(animation.circumference - circumference) < 0.5);
-        assert.ok(Math.abs(animation.dash[0] - (complete ? report.summary.score / 100 * circumference : 0)) < 0.001);
+        // SVG2 getTotalLength is a user-agent approximation, not an exact 2πr API.
+        // Compare independent circles within this browser; check authored score math separately.
+        // https://www.w3.org/TR/SVG2/types.html#InterfaceSVGGeometryElement
+        assert.ok(Number.isFinite(animation.circumference) && animation.circumference > 0);
+        assert.ok(Math.abs(animation.circumference - animation.referenceCircumference) < 0.001,
+          "score circle and independent r112 reference must have the same browser geometry");
+        const expectedDash = complete ? report.summary.score / 100 * circumference : 0;
+        assert.ok(Math.abs(animation.dash[0] - expectedDash) < 0.001);
         assert.ok(Math.abs(animation.dash[1] - circumference) < 0.001);
+        assert.ok(Math.abs(animation.computedDash[0] - expectedDash) < 0.01);
+        assert.ok(Math.abs(animation.computedDash[1] - circumference) < 0.01);
         if (!complete) assert.match(await page.locator("svg").textContent(), /INCOMPLETE/);
         checkedSvgPages += 1;
         await page.close();
