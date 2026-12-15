@@ -1,0 +1,140 @@
+#!/usr/bin/env node
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { analyzeRepository } from "./engine.js";
+import { loadConfig } from "./config.js";
+import { TOOL_VERSION } from "./constants.js";
+import { createSnapshot, readSnapshot, serializeSnapshot, SnapshotError } from "./review-snapshot.js";
+import { compareSnapshots } from "./review-compare.js";
+import { renderComparison, safeTerminal } from "./review-render.js";
+import { writeOutput, validateOutputPath, OutputError } from "./output.js";
+
+class UsageError extends Error {}
+function requireValue(option, value, separated) {
+  if (!value || (separated && value.startsWith("-"))) throw new UsageError(option + " requires a value (use = or ./ for dash-prefixed paths).");
+  return value;
+}
+export function parseReviewArgs(argv) {
+  const result = {command:null,target:".",before:null,after:null,output:null,config:null,format:"text",failOn:"high",help:false,version:false};
+  if (!argv.length) { result.help = true; return result; }
+  if (argv.length === 1 && ["--help","-h"].includes(argv[0])) { result.help = true; return result; }
+  if (argv.length === 1 && argv[0] === "--version") { result.version = true; return result; }
+  result.command = argv[0];
+  if (!["snapshot","compare"].includes(result.command)) throw new UsageError("Expected snapshot or compare; use --help for examples.");
+  const positional = [], seen = new Set();
+  let afterSeparator = false;
+  for (let index = 1; index < argv.length; index += 1) {
+    const arg = argv[index];
+    if (!afterSeparator && arg === "--") { afterSeparator = true; continue; }
+    if (!afterSeparator && ["--help","-h"].includes(arg)) { result.help = true; continue; }
+    if (!afterSeparator && arg.startsWith("-")) {
+      const equal = arg.indexOf("=");
+      const flag = equal < 0 ? arg : arg.slice(0,equal);
+      const names = {"--output":"output","-o":"output","--config":"config","--format":"format","--fail-on":"failOn"};
+      const field = names[flag];
+      if (!field || (result.command === "snapshot" && !["output","config"].includes(field)) ||
+          (result.command === "compare" && field === "config")) throw new UsageError("Unsupported option for this command.");
+      if (seen.has(field)) throw new UsageError("An option was supplied more than once.");
+      seen.add(field);
+      result[field] = requireValue(flag,equal < 0 ? argv[++index] : arg.slice(equal+1),equal < 0);
+    } else positional.push(arg);
+  }
+  if (result.help) return result;
+  if (result.command === "snapshot") {
+    if (positional.length > 1) throw new UsageError("snapshot accepts one target directory.");
+    result.target = positional[0] || ".";
+    if (!result.output) throw new UsageError("snapshot requires --output FILE outside the target directory.");
+  } else {
+    if (positional.length !== 2) throw new UsageError("compare requires BEFORE.json and AFTER.json.");
+    [result.before,result.after] = positional;
+    if (!["text","terminal","json","markdown","md","html"].includes(result.format)) throw new UsageError("Comparison format must be text, json, markdown or html.");
+    if (!["critical","high","medium","low","info","none"].includes(result.failOn)) throw new UsageError("fail-on must be critical, high, medium, low, info or none.");
+  }
+  return result;
+}
+export function reviewHelp() {
+  return [
+    "VEYROST REVIEW — offline, coverage-aware repository changes",
+    "",
+    "Usage:",
+    "  veyrost-review snapshot [DIRECTORY] --output FILE [--config FILE]",
+    "  veyrost-review compare BEFORE.json AFTER.json [options]",
+    "",
+    "Snapshot captures existing debt; a complete capture exits 0 even with findings.",
+    "Choose a NEW output file OUTSIDE the scanned directory. Its parent must exist.",
+    "No output file is overwritten; output symlinks and symlink parents are refused.",
+    "Config paths are relative to DIRECTORY, unless absolute.",
+    "",
+    "Compare options:",
+    "  --format TYPE       text (default), json, markdown, html",
+    "  --output FILE, -o   Save a new report file instead of stdout",
+    "  --fail-on LEVEL    critical, high (default), medium, low, info, none",
+    "  --help, -h         Show help",
+    "  --version          Show tool version (standalone option)",
+    "",
+    "Exit codes:",
+    "  0 Complete capture, or comparison without threshold regressions",
+    "  1 Introduced/worsened findings meet the comparison threshold",
+    "  2 Invalid arguments, config, artifact or output",
+    "  3 Unexpected internal error",
+    "  4 Incomplete scan or incompatible evidence (even with --fail-on none)",
+    "",
+    "Example (create a sibling artifacts directory first):",
+    "  mkdir ../review-artifacts",
+    "  veyrost-review snapshot . --output ../review-artifacts/before.json",
+    "  # Make and test your changes",
+    "  veyrost-review snapshot . --output ../review-artifacts/after.json",
+    "  veyrost-review compare ../review-artifacts/before.json ../review-artifacts/after.json",
+    "  veyrost-review compare ../review-artifacts/before.json ../review-artifacts/after.json --format html --output ../review-artifacts/review.html",
+    "",
+    "Inputs: schema-1 snapshot envelopes containing schema-2 reports, at most 32 MiB.",
+    "Missing findings are never called resolved when evidence is incomplete/incompatible.",
+    "No network, repository code execution or runtime dependencies. Filenames remain sensitive.",
+    "Digests check integrity, not authenticity. Three credential patterns are not exhaustive coverage.",
+    ""
+  ].join("\n");
+}
+export function runReview(argv = process.argv.slice(2), io = process) {
+  try {
+    const options = parseReviewArgs(argv);
+    if (options.help) { io.stdout.write(reviewHelp()); return 0; }
+    if (options.version) { io.stdout.write(TOOL_VERSION + "\n"); return 0; }
+    if (options.command === "snapshot") {
+      const root = path.resolve(options.target);
+      let stat;
+      try { stat = fs.statSync(root); } catch { throw new UsageError("Target directory is unavailable."); }
+      if (!stat.isDirectory()) throw new UsageError("Target must be a directory.");
+      validateOutputPath(options.output,{forbiddenRoots:[root]});
+      let config;
+      try { config = loadConfig(root,options.config); }
+      catch { throw new UsageError("Configuration is unavailable, invalid or exceeds its safety limits."); }
+      const snapshot = createSnapshot(analyzeRepository(root,config));
+      const target = writeOutput(options.output,serializeSnapshot(snapshot),{forbiddenRoots:[root]});
+      io.stdout.write("Snapshot written to " + safeTerminal(target) + "\n");
+      io.stdout.write(snapshot.report.coverage.complete ?
+        "COMPLETE for the declared policy; existing findings captured: " + snapshot.report.findings.length + ".\n" :
+        "INCOMPLETE — evidence saved, but this scan cannot pass a comparison gate.\n");
+      return snapshot.report.coverage.complete ? 0 : 4;
+    }
+    const result = compareSnapshots(readSnapshot(options.before),readSnapshot(options.after),{failOn:options.failOn});
+    const output = renderComparison(result,options.format);
+    if (options.output) io.stdout.write("Review written to " + safeTerminal(writeOutput(options.output,output)) + "\n");
+    else io.stdout.write(output);
+    return result.exitCode;
+  } catch (error) {
+    if (error instanceof UsageError || error instanceof SnapshotError || error instanceof OutputError) {
+      io.stderr.write("VEYROST REVIEW: " + safeTerminal(error.message) + "\n");
+      return 2;
+    }
+    io.stderr.write("VEYROST REVIEW: Internal error. No successful gate result is available.\n");
+    return 3;
+  }
+}
+function isMainModule() {
+  try {
+    return Boolean(process.argv[1]) &&
+      fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url));
+  } catch { return false; }
+}
+if (isMainModule()) process.exitCode = runReview();

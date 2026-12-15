@@ -1,7 +1,8 @@
+import { safeTerminal, coverageNotice, coverageStatus } from "./review-render.js";
 export function createReport(scan, assessment) {
   return {
     tool:"VEYROST-DEVKIT", schemaVersion:1, generatedAt:new Date().toISOString(),
-    repository:scan.root,
+    repository:scan.root, coverage:scan.coverage,
     summary:{score:assessment.score,grade:assessment.grade,filesScanned:scan.fileCount,detectedSecrets:scan.secrets.length},
     checks:assessment.checks,recommendations:assessment.recommendations,findings:scan.secrets
   };
@@ -10,13 +11,25 @@ export function formatTerminal(report) {
   const s=report.summary;
   const findingCount=s.findings ?? report.findings?.length ?? 0;
   const highCount=(s.severity?.critical ?? 0)+(s.severity?.high ?? 0);
+  const provisional=coverageStatus(report)!=="COMPLETE";
   const lines=["","VEYROST-DEVKIT — Repository Health Report","========================================",
-    "Health score: "+s.score+"/100 (Grade "+s.grade+")",
-    "Files inspected: "+s.filesScanned,
-    "Findings: "+findingCount+" ("+highCount+" high/critical)","","Checks:"];
-  for(const check of report.checks) lines.push((check.passed?"PASS":"REVIEW")+"  "+check.id+" ("+check.points+"/"+check.possible+")");
+    coverageNotice(report),
+    (provisional?"Observed score (provisional): ":"Health score: ")+safeTerminal(s.score)+"/100 (Grade "+safeTerminal(s.grade)+")",
+    "Files enumerated: "+safeTerminal(s.filesScanned),
+    "Findings: "+findingCount+" ("+highCount+" high/critical)"];
+  if(report.coverage) {
+    lines.push("Files read: "+report.coverage.counts.filesRead+"; bytes read: "+report.coverage.counts.bytesRead);
+    for(const issue of report.coverage.issues) lines.push("COVERAGE "+safeTerminal(issue.code)+" "+safeTerminal(issue.path));
+  }
+  lines.push("","Checks:");
+  for(const check of report.checks) lines.push((check.passed?"PASS":"REVIEW")+"  "+safeTerminal(check.id || check.name)+" ("+check.points+"/"+check.possible+")");
+  if(report.findings?.length) {
+    lines.push("","Findings:");
+    for(const item of report.findings) lines.push(safeTerminal((item.severity || "info").toUpperCase()+" "+(item.ruleId || item.type || "")+" "+
+      (item.location?.file || "repository")+(item.location?.line?":"+item.location.line:"")+" — "+(item.title || "")+". "+(item.message || "")));
+  } else lines.push("","No findings were observed within the inspected scope.");
   const actions=report.findings?.filter((item)=>item.recommendation) || [];
-  if(actions.length){lines.push("","Recommended next steps:");actions.slice(0,10).forEach((item,i)=>lines.push((i+1)+". "+item.recommendation));}
+  if(actions.length){lines.push("","Recommended next steps:");actions.slice(0,10).forEach((item,i)=>lines.push((i+1)+". "+safeTerminal(item.recommendation)));}
   lines.push("");
   return lines.join("\n");
 }
