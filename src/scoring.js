@@ -1,3 +1,5 @@
+import { getScoreGrade } from "./score-explain.js";
+
 export function scoreRepository(scan) {
   const checks = [
     ["README.md", scan.hasReadme, 15, "Add a README with purpose, installation, usage, and examples."],
@@ -13,9 +15,12 @@ export function scoreRepository(scan) {
   ];
   const earned = checks.reduce((sum, item) => sum + (item[1] ? item[2] : 0), 0);
   const totalPossible = checks.reduce((sum, item) => sum + item[2], 0);
+  const score = totalPossible ? Math.round(earned / totalPossible * 100) : 0;
   return {
-    score: earned,
-    grade: earned >= 95 ? "A" : earned >= 85 ? "B" : earned >= 75 ? "C" : earned >= 65 ? "D" : "F",
+    score,
+    grade: getScoreGrade(score).grade,
+    earnedPoints: earned,
+    possiblePoints: totalPossible,
     checks: checks.map(([name, passed, points, recommendation]) => ({ name, passed, points: passed ? points : 0, possible: points, recommendation: passed ? null : recommendation })),
     recommendations: checks.filter((item) => !item[1]).map((item) => item[3])
   };
