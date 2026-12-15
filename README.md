@@ -16,18 +16,20 @@
 - Produces terminal, JSON, Markdown, standalone HTML, animated SVG score cards and SVG badges. Incomplete visual reports clearly disclose their limits.
 - Runs locally with no network calls, API keys, runtime dependencies or execution of repository code.
 
-## Install the review preview
+## Install from source
 
-The 0.3.0 review work is available for evaluation in [draft PR #7](https://github.com/Khayom1/VEYROST-DEVKIT/pull/7); it is not an npm release. Install the actual branch or a locally packed artifact.
+Version 0.3.0 is distributed as source through this repository. Pack it locally and install the resulting dependency-free tarball. No npm registry release or GitHub version tag is claimed. [PR #7](https://github.com/Khayom1/VEYROST-DEVKIT/pull/7) records the integration and exact validation commits.
 
 Requires Node.js 18 or newer. Use an actively supported Node release for normal use; the compatibility floor does not imply ongoing upstream support for every older version.
 
-    git clone --branch somon/devkit-trustworthy-review-20261215 https://github.com/Khayom1/VEYROST-DEVKIT.git
+    git clone https://github.com/Khayom1/VEYROST-DEVKIT.git
     cd VEYROST-DEVKIT
     npm test
     npm run check
-    npm pack
+    npm pack --offline --ignore-scripts
     npm install --global --offline --ignore-scripts --no-audit --no-fund ./veyrost-devkit-0.3.0.tgz
+
+To reproduce a particular validated source revision, check out its full commit SHA from the [acceptance record](docs/benchmark.md) before packing. Main may receive later changes. Installation uses local source and does not require a registry account or an API key.
 
 The package installs both commands:
 
@@ -52,6 +54,8 @@ Make and test your changes, then capture the second scan:
 
     veyrost-review snapshot . --output ../review-artifacts/after.json
     veyrost-review compare ../review-artifacts/before.json ../review-artifacts/after.json
+
+Choose snapshots of the same intended project. Portable evidence deliberately omits the repository path and does not authenticate project identity or bind a Git commit; compatible policies alone do not prove two snapshots belong together.
 
 A complete snapshot exits 0 even when it contains existing findings. A comparison exits 1 for introduced or worsened high/critical findings by default. Unchanged debt remains listed. Incomplete scans or incompatible policies return 4 even with a disabled finding threshold.
 
@@ -92,7 +96,7 @@ The public health score is normalized to 0–100 across nine checks worth 105 po
 - [Peer comparison](docs/comparison.md) and [reproducible benchmark](docs/benchmark.md)
 - [Contribution guide](CONTRIBUTING.md) and [changelog](CHANGELOG.md)
 
-Exact commits and actual CI results belong to the pull request and benchmark records. A passing scanner score is not evidence that a repository's tests ran. Physical Termux/Android device behavior is not validated by desktop CI.
+The [source-install workflow](.github/workflows/source-install.yml) also downloads the public archive of the exact commit, validates its extraction, and tests a real offline installation and review. This verifies the source distribution path as well as the locally packed package. Exact commits and actual CI results belong to the pull request and benchmark records. A passing scanner score is not evidence that a repository's tests ran. Verified runtime platforms for this version are Linux x64 and offline Chromium. Physical Termux/Android devices, Windows/macOS, Firefox/WebKit and screen readers have not been validated by these runs.
 
 ## Author
 

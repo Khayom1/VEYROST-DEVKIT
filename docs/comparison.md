@@ -6,18 +6,18 @@ Source snapshot: **2026-12-15**. These tools have different purposes and detecto
 
 | Project | Stars at source check | License | Version examined | Executed in this benchmark? |
 | --- | ---: | --- | --- | --- |
-| [Gitleaks](https://github.com/gitleaks/gitleaks) | 31,833 | MIT | 8.30.1 | Required by the acceptance workflow; see the actual result status in [benchmark.md](benchmark.md) |
+| [Gitleaks](https://github.com/gitleaks/gitleaks) | 31,833 | MIT | 8.30.1 | Yes; 15 Gitleaks invocations within the 45-execution comparison. [Actual results](benchmark.md) |
 | [detect-secrets](https://github.com/Yelp/detect-secrets) | 4,691 | Apache-2.0 | 1.5.0 | No; documentation comparison only |
 | [Secretlint](https://github.com/secretlint/secretlint) | 1,516 | MIT | 14.1.0 | No; documentation comparison only |
-| VEYROST-DEVKIT | Not a selection criterion | MIT | Old main 0.2.0 and review development version | Both versions are packaged, locally installed, and measured by the workflow |
+| VEYROST-DEVKIT | Not a selection criterion | MIT | Old main 0.2.0 and current 0.3.0 source | Yes; 0.2.0 and 0.3.0 were packaged, locally installed and measured |
 
 Star counts are a dated selection filter, not evidence of security, maintenance capacity, or detection quality. Peer code has not been copied into DEVKIT. Their licenses remain their own.
 
 ## Feature matrix
 
-DEVKIT entries describe the review branch's intended public contract. The actual executable acceptance status is recorded separately; unfinished checks must not be inferred to have passed from this matrix.
+DEVKIT entries describe the implemented 0.3.0 source. [Actual acceptance](benchmark.md) at commit 4950fb323721f9db25b235e663ba61aa62c1812e passed installed-command scenarios on Node 18/26 and offline Chromium report checks. Peer features beyond the executed Gitleaks cases are documentation comparisons, not runtime claims.
 
-| Dimension | DEVKIT review branch | Gitleaks 8.30.1 | detect-secrets 1.5.0 | Secretlint 14.1.0 |
+| Dimension | DEVKIT 0.3.0 source | Gitleaks 8.30.1 | detect-secrets 1.5.0 | Secretlint 14.1.0 |
 | --- | --- | --- | --- | --- |
 | Primary job | Local repository health plus before/after evidence review | Broad secret detection in Git history, directories and stdin | Prevent new secrets through baselines, auditing and hooks | Pluggable credential linting for files, globs, stdin and CI |
 | Detection scope | Three built-in patterns: private-key headers, GitHub token shapes, AWS access-key shapes; health rules | Extensive bundled configurable rules, keywords, entropy and allowlists | Detector plugins including service patterns, base64/hex entropy and configurable filters | Recommended and custom rules, including provider-specific detectors |
@@ -32,7 +32,7 @@ Absence of an equivalent completeness contract in the referenced peer documentat
 
 ## What is useful about the review workflow
 
-A complete capture can record existing debt without failing the capture command. Comparison then gates introduced or worsened findings at a selected severity while keeping unchanged debt visible. Incomplete evidence and mismatched scan policies cannot produce a clean review; findings that are no longer observed under incomplete coverage are not called resolved.
+A complete capture records existing debt without failing the capture command, as verified through the installed executable. Comparison then gates introduced or worsened findings at a selected severity while keeping unchanged debt visible. Incomplete evidence and mismatched scan policies cannot produce a clean review; findings that are no longer observed under incomplete coverage are not called resolved.
 
 Baselines, suppression, redaction and secret hashes already exist in other tools. DEVKIT does not claim to invent them. Its narrower contribution is combining repository-health checks with explicit bounded-scan evidence and a dependency-free local before/after workflow.
 

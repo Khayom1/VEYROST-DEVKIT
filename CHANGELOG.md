@@ -2,7 +2,7 @@
 
 All notable project changes are documented here.
 
-## 0.3.0 — Unreleased
+## 0.3.0 — 2026-12-15 (source distribution)
 
 - Added bounded schema-2 scan coverage, explicit resource/read issues and incomplete exit code 4.
 - Added the installed veyrost-review snapshot/compare workflow with strict content-free evidence, integrity digests and conservative occurrence-based review gates.
@@ -11,9 +11,10 @@ All notable project changes are documented here.
 - Preserved the animated SVG identity with a static reduced-motion state and corrected the score arc circumference.
 - Preserved CLI option-value validation from the earlier draft and the prior CHANGELOG.md presence check (5 raw points).
 - Normalized public scores to 0–100; the nine-check model has 105 possible raw points.
-- Added filesystem, hostile-artifact and CLI regressions, installed-package acceptance, browser checks and reproducible peer benchmarking. See exact CI evidence in the pull request; this entry does not claim a published release.
+- Added filesystem, hostile-artifact and CLI regressions, installed-package acceptance, browser checks and reproducible peer benchmarking. See exact commit/run evidence in [the acceptance record](docs/benchmark.md).
 - Limited npm package contents to runtime/user files, excluding development fixtures, workflows, benchmark scripts and generated local outputs.
-- Documented safe installation, scope/coverage limits, baseline privacy, comparison semantics and release preparation.
+- Documented safe installation, scope/coverage limits, baseline privacy and comparison semantics.
+- Distributed as public source with local npm packing and offline installation; no npm registry package or GitHub version tag is claimed. The source-install check verifies the exact public commit archive before installation.
 
 ## 0.2.0 — 2026-11-11
 
