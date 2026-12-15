@@ -58,9 +58,6 @@ function keys(value, expected, name) {
 function integer(value, min, max, name) {
   if (!Number.isSafeInteger(value) || value < min || value > max) invalid(name + " is outside its integer bounds");
 }
-function string(value, max, name) {
-  if (typeof value !== "string" || value.length > max || /[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value)) invalid(name + " is not bounded plain text");
-}
 function bool(value, name) { if (typeof value !== "boolean") invalid(name + " must be boolean"); }
 function fingerprint(value, name) {
   if (typeof value !== "string" || !HEX.test(value)) invalid(name + " must be a SHA-256 hex value");
@@ -122,7 +119,8 @@ function validateReport(report) {
   if (report.schemaVersion !== 2 || report.tool !== "VEYROST-DEVKIT") invalid("report schema or tool is unsupported");
   if (typeof report.version !== "string" || !/^\d{1,3}\.\d{1,3}\.\d{1,3}(?:[-+][A-Za-z0-9.-]{1,32})?$/.test(report.version)) invalid("tool version");
   if (typeof report.generatedAt !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(report.generatedAt) ||
-      !Number.isFinite(Date.parse(report.generatedAt))) invalid("generation timestamp");
+      !Number.isFinite(Date.parse(report.generatedAt)) ||
+      new Date(report.generatedAt).toISOString() !== report.generatedAt.replace(/Z$/, report.generatedAt.includes(".") ? "Z" : ".000Z")) invalid("generation timestamp");
   keys(report.summary, ["score","grade","filesScanned","checksPassed","checksTotal","findings","severity"], "summary");
   const summary = report.summary;
   integer(summary.score, 0, 100, "score");

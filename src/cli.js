@@ -9,10 +9,11 @@ import { renderMarkdown } from "./markdown-report.js";
 import { renderHtml } from "./html-report.js";
 import { renderSvg } from "./svg-report.js";
 import { renderBadge } from "./badge.js";
-import { writeOutput } from "./output.js";
+import { writeOutput, validateOutputPath, validateOutputSize, OutputError } from "./output.js";
 import { getExitCode, EXIT_CODES } from "./exit-codes.js";
 import { renderHelp } from "./cli-help.js";
 import { safeTerminal } from "./review-render.js";
+class UsageError extends Error {}
 function render(report, format) {
   if (format==="json") return JSON.stringify(report,null,2) + "\n";
   if (format==="markdown" || format==="md") return renderMarkdown(report);
@@ -22,19 +23,31 @@ function render(report, format) {
   return formatTerminal(report);
 }
 try {
-  const options=parseArgs(process.argv.slice(2));
+  let options;
+  try { options=parseArgs(process.argv.slice(2)); }
+  catch (error) { throw new UsageError(error.message); }
   if (options.help) { console.log(renderHelp()); process.exitCode=EXIT_CODES.OK; }
   else {
     const root=path.resolve(options.target);
-    if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) throw new Error("Directory not found: "+root);
-    const config=loadConfig(root,options.config);
+    let stat;
+    try { stat=fs.statSync(root); } catch { throw new UsageError("Target directory is unavailable."); }
+    if (!stat.isDirectory()) throw new UsageError("Target must be a directory.");
+    if (options.output) validateOutputPath(options.output,{forbiddenRoots:[root]});
+    let config;
+    try { config=loadConfig(root,options.config); }
+    catch { throw new UsageError("Configuration is unavailable, invalid or exceeds its safety limits."); }
     const report=analyzeRepository(root,config);
-    const output=render(report,options.format);
+    const output=validateOutputSize(render(report,options.format));
     if (options.output) console.log("Report written to "+safeTerminal(writeOutput(options.output,output,{forbiddenRoots:[root]})));
     else process.stdout.write(output.endsWith("\n")?output:output+"\n");
     process.exitCode=getExitCode(report,options.strict,config.failOn);
   }
 } catch(error) {
-  console.error("VEYROST-DEVKIT: "+safeTerminal(error.message));
-  process.exitCode=EXIT_CODES.USAGE;
+  if (error instanceof UsageError || error instanceof OutputError) {
+    console.error("VEYROST-DEVKIT: "+safeTerminal(error.message));
+    process.exitCode=EXIT_CODES.USAGE;
+  } else {
+    console.error("VEYROST-DEVKIT: Internal error. No successful scan result is available.");
+    process.exitCode=EXIT_CODES.INTERNAL;
+  }
 }

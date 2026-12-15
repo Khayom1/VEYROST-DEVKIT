@@ -37,12 +37,12 @@ test("safe readers reject symlinks that resolve outside the repository root", { 
   }
 });
 
-test("safeReadText permits symlink targets that remain inside the repository root", { skip: process.platform === "win32" }, () => {
+test("safeReadText rejects symlinks even when their targets remain inside the repository root", { skip: process.platform === "win32" }, () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "veyrost-fs-inside-"));
   fs.writeFileSync(path.join(root, "target.txt"), "inside content");
   fs.symlinkSync(path.join(root, "target.txt"), path.join(root, "alias.txt"));
   try {
-    assert.equal(safeReadText(root, "alias.txt", "blocked"), "inside content");
+    assert.equal(safeReadText(root, "alias.txt", "blocked"), "blocked");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

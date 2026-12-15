@@ -19,6 +19,10 @@ test("a well-formed sample repository receives a complete report",()=>{
   fs.writeFileSync(path.join(root,".github","workflows","ci.yml"),"on: [push, pull_request]\njobs:\n  test:\n    steps: []\n");
   try {
     const report=analyzeRepository(root);
+    assert.equal(report.schemaVersion,2);
+    assert.equal(report.coverage.complete,true);
+    assert.deepEqual(report.coverage.issues,[]);
+    assert.equal(report.coverage.counts.findings,0);
     assert.equal(report.summary.score,100);
     assert.equal(report.summary.grade,"A");
     assert.equal(report.summary.findings,0);

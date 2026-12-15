@@ -9,6 +9,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { analyzeRepository } from "../src/engine.js";
 import { renderHtml } from "../src/html-report.js";
+import { renderSvg } from "../src/svg-report.js";
 
 const repo = path.resolve(fileURLToPath(new URL("../", import.meta.url)));
 const dependencyRoot = process.env.DEVKIT_PLAYWRIGHT_DIR;
@@ -31,8 +32,8 @@ function review(args, expectedExit) {
   assert.equal(result.status, expectedExit, result.stderr || result.stdout);
   return result;
 }
-function save(name, html) {
-  const target = path.join(evidence, name + ".html");
+function save(name, html, extension = ".html") {
+  const target = path.join(evidence, name + extension);
   fs.writeFileSync(target, html, { mode: 0o600, flag: "wx" });
   return target;
 }
@@ -68,6 +69,8 @@ try {
   hostileReport.findings[0].recommendation = "Review " + "<script>globalThis.__DEVKIT_XSS=1</script>";
   hostileReport.findings[0].location.file = directory + "/" + filename + attack;
   const hostile = save("hostile-text", renderHtml(hostileReport));
+  const completeSvg = save("complete-score", renderSvg(report), ".svg");
+  const incompleteSvg = save("incomplete-score", renderSvg(incompleteReport), ".svg");
 
   browser = await chromium.launch({ headless: true });
   const pages = [
@@ -117,13 +120,50 @@ try {
       await context.close();
     }
   }
+  let checkedSvgPages = 0;
+  for (const reducedMotion of ["reduce", "no-preference"]) {
+    const context = await browser.newContext({ viewport: { width: 960, height: 540 }, reducedMotion, serviceWorkers: "block" });
+    await context.route(/^https?:/i, async route => {
+      remoteRequests.push({ page: "svg", motion: reducedMotion });
+      await route.abort();
+    });
+    try {
+      for (const [file, complete] of [[completeSvg, true], [incompleteSvg, false]]) {
+        const page = await context.newPage();
+        page.on("pageerror", error => browserErrors.push(error.message));
+        await page.goto(pathToFileURL(file).href, { waitUntil: "load", timeout: 15000 });
+        assert.equal(await page.locator('svg[role="img"]').count(), 1);
+        assert.ok((await page.locator("title").textContent()).trim());
+        assert.ok((await page.locator("desc").textContent()).trim());
+        assert.equal(await page.locator("script,animate,iframe,object,embed,image").count(), 0);
+        const animation = await page.evaluate(() => ({
+          arc: getComputedStyle(document.querySelector(".score-arc")).animationName,
+          pulse: getComputedStyle(document.querySelector(".pulse")).animationName,
+          dash: document.querySelector(".score-arc").getAttribute("stroke-dasharray").split(/\s+/).map(Number),
+          circumference: document.querySelector(".score-arc").getTotalLength()
+        }));
+        assert.equal(animation.arc, reducedMotion === "reduce" ? "none" : "scoreReveal");
+        assert.equal(animation.pulse, reducedMotion === "reduce" ? "none" : "pulse");
+        const circumference = 2 * Math.PI * 112;
+        assert.ok(Math.abs(animation.circumference - circumference) < 0.5);
+        assert.ok(Math.abs(animation.dash[0] - (complete ? report.summary.score / 100 * circumference : 0)) < 0.001);
+        assert.ok(Math.abs(animation.dash[1] - circumference) < 0.001);
+        if (!complete) assert.match(await page.locator("svg").textContent(), /INCOMPLETE/);
+        checkedSvgPages += 1;
+        await page.close();
+      }
+    } finally {
+      await context.close();
+    }
+  }
   assert.deepEqual(remoteRequests, [], "standalone reports require no remote resources");
   assert.deepEqual(browserErrors, [], "report pages have no runtime errors");
   console.log(JSON.stringify({
     suite: "report-browser-smoke", status: "passed", browser: browser.version(),
     playwright: require("playwright/package.json").version, node: process.version,
-    pages: checkedPages, viewports: [360, 1280], remoteRequests: 0,
-    coverage: "real offline Chromium; synthetic files; complete/incomplete/comparison/hostile-text",
+    htmlPages: checkedPages, svgPages: checkedSvgPages, viewports: [360, 1280], remoteRequests: 0,
+    reducedMotion: ["reduce", "no-preference"],
+    coverage: "real offline Chromium; synthetic files; complete/incomplete/comparison/hostile-text and SVG motion/score geometry",
     limitations: "not a physical phone, screen-reader audit, or Firefox/WebKit run"
   }));
 } finally {
