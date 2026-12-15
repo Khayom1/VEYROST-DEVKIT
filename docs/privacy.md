@@ -1,10 +1,21 @@
 # Privacy
 
-VEYROST-DEVKIT is designed to run locally.
+VEYROST-DEVKIT scans locally without an account, API key, analytics service, runtime dependency, or network connection. Repository text and configuration are processed by the local Node.js process. The scanner does not execute repository scripts or intentionally collect or transmit personal information.
 
-- It does not require an account, API key, analytics service, or network connection to scan a directory.
-- Repository file contents are processed by the local Node.js process.
-- Reports are written only when the operator supplies an output path.
-- The scanner does not intentionally collect or transmit personal information.
+## Data processed and retained
 
-The operator is responsible for protecting local reports, especially when they include file paths or security findings. Verify the exact output destination before sharing a report.
+Only admitted, supported text files enter a bounded per-scan cache. The same captured bytes serve metadata, hygiene and credential checks; files are not concatenated into one repository-sized string. A separately bounded configuration preflight is reused when that file is admitted to the scan. The cache is not written to disk by the analysis engine.
+
+Reports contain finding categories, explanations, severity, relative locations, coverage counters/issues, policy identity and finding fingerprints. The ordinary report retains the existing absolute repository field for local use. Portable snapshots omit the absolute repository field and source contents. Neither format includes credential values, credential prefixes, matching excerpts, or private-key bodies. Findings use fixed built-in messages rather than raw metadata strings.
+
+Filenames, paths, timestamps, project-health information, and deterministic digests can still be sensitive. A digest does not encrypt a secret or establish who produced evidence. Someone with a candidate value and the relevant rule/path can potentially confirm a guess. Do not publish private repository reports or snapshots merely because source text is omitted.
+
+## Boundaries and operator choices
+
+The selected scope excludes default/configured ignored directories, root-ignore matches, symlinks, special files, and unsupported text types. Bare and suffixed environment files are selected unless policy excludes them. Coverage therefore describes a declared local policy, not every file or every possible credential.
+
+A binary, unreadable, changed or malformed selected text input, an invalid policy, or an exhausted resource budget is recorded as incomplete. Error records contain codes and relative paths, without operating-system error messages or file contents. Configuration parse failures do not echo input.
+
+The operator controls output destinations and sharing. The CLI requires snapshots and scanner report files to be outside the scanned tree. Check output permissions before sharing evidence. Third-party CI, artifact storage, package registries, Git hosting, and commands the operator runs are separate services with their own policies; the scanner itself does not upload evidence to them.
+
+See [security-model.md](security-model.md) for precise scope, limits, fingerprints and race limitations, and the review-workflow documentation for snapshot validation and comparison.

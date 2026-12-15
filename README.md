@@ -1,68 +1,102 @@
 # VEYROST-DEVKIT
 
-**Local-first repository health, quality, and security scanner.** Inspect project hygiene, detect selected exposed-secret patterns, calculate an explainable score, and export readable reports without sending repository contents to an external service.
+**Offline repository health and change review.** Inspect project hygiene and selected credential patterns, capture portable evidence, and distinguish introduced regressions from existing debt. Every scan declares its coverage; an incomplete scan cannot pass a review gate.
 
 ![VEYROST-DEVKIT animated repository scanner](assets/animated-mark.svg)
 
-
 <p align="center"><a href="https://veyrost.com/"><img src="https://img.shields.io/badge/Part%20of-VEYROST%20Ecosystem-8b7cf6?style=for-the-badge" alt="Part of VEYROST ecosystem"></a> <a href="https://github.com/Khayom1/Veyrost">Explore VEYROST ↗</a></p>
 
-## Features
+## What it does
 
-- Repository checks for README quality, license, ignore rules, package metadata, tests, CI, and security documentation.
-- Heuristic detection for selected private-key and cloud-token formats.
-- Explainable health score with weighted checks and prioritized remediation guidance.
-- Text, JSON, Markdown, standalone HTML, SVG score-card, and compact SVG badge reports.
-- Configurable ignored paths, scan limits, and severity-based exit status.
-- Local-only execution with no API key and no runtime dependencies.
+- Checks README quality, licensing, ignore rules, package metadata, tests, CI, contribution/security documentation, and changelog presence.
+- Scans selected text files for private-key headers, GitHub token patterns and AWS access-key patterns. This is deliberately narrower than a dedicated secret scanner.
+- Bounds files, directories, entries, depth, bytes and findings. Read failures and exhausted budgets are visible coverage issues.
+- Captures content-free evidence with relative locations, stable finding fingerprints and an integrity digest.
+- Compares introduced, persisting, resolved and worsened occurrences, check changes and score changes. Existing debt remains visible without becoming a new regression.
+- Produces terminal, JSON, Markdown, standalone HTML, animated SVG score cards and SVG badges. Incomplete visual reports clearly disclose their limits.
+- Runs locally with no network calls, API keys, runtime dependencies or execution of repository code.
 
-## Installation
+## Install from source
 
-Requires Node.js 18 or newer.
+Version 0.3.0 is distributed as source through this repository. Pack it locally and install the resulting dependency-free tarball. No npm registry release or GitHub version tag is claimed. [PR #7](https://github.com/Khayom1/VEYROST-DEVKIT/pull/7) records the integration and exact validation commits.
 
-Clone the repository and enter its directory:
+Requires Node.js 18 or newer. Use an actively supported Node release for normal use; the compatibility floor does not imply ongoing upstream support for every older version.
 
     git clone https://github.com/Khayom1/VEYROST-DEVKIT.git
     cd VEYROST-DEVKIT
-
-Run the project checks:
-
     npm test
     npm run check
+    npm pack --offline --ignore-scripts
+    npm install --global --offline --ignore-scripts --no-audit --no-fund ./veyrost-devkit-0.3.0.tgz
 
-## Usage
+To reproduce a particular validated source revision, check out its full commit SHA from the [acceptance record](docs/benchmark.md) before packing. Main may receive later changes. Installation uses local source and does not require a registry account or an API key.
 
-Scan the current repository:
+The package installs both commands:
 
-    npm run scan
+    veyrost-devkit --help
+    veyrost-review --help
 
-Scan a different project:
+Global installation uses the permissions of your existing npm prefix. If it is unavailable, run the source commands directly:
 
-    node src/cli.js ./path/to/project
+    node src/cli.js /path/to/project
+    node src/review-cli.js --help
 
-Choose an output format:
+The package includes runtime source, user documentation, examples, public project metadata and visual assets. Development tests, workflow files, benchmark scripts and generated local artifacts are excluded from the package. Clone the repository for development and benchmarking.
 
-    node src/cli.js ./project --format json
-    node src/cli.js ./project --format markdown --output report.md
-    node src/cli.js ./project --format html --output report.html
-    node src/cli.js ./project --format svg --output health.svg
-    node src/cli.js ./project --format badge --output badge.svg
+## Review a change
 
-Show all command options:
+Run from the project you want to inspect. Keep evidence in a sibling directory so the next scan does not inspect its own output.
 
-    node src/cli.js --help
+    mkdir ../review-artifacts
+    veyrost-review snapshot . --output ../review-artifacts/before.json
 
-## Configuration
+Make and test your changes, then capture the second scan:
 
-Create a `veyrost.config.json` file in the target project. See [the example configuration](examples/veyrost.config.json).
+    veyrost-review snapshot . --output ../review-artifacts/after.json
+    veyrost-review compare ../review-artifacts/before.json ../review-artifacts/after.json
 
-## Score model
+Choose snapshots of the same intended project. Portable evidence deliberately omits the repository path and does not authenticate project identity or bind a Git commit; compatible policies alone do not prove two snapshots belong together.
 
-The score is built from weighted repository checks. Read [Scoring](docs/scoring.md) for the point model and interpretation. A score is a maintenance aid, not a security certification.
+A complete snapshot exits 0 even when it contains existing findings. A comparison exits 1 for introduced or worsened high/critical findings by default. Unchanged debt remains listed. Incomplete scans or incompatible policies return 4 even with a disabled finding threshold.
 
-## Security and privacy
+Export a standalone review:
 
-Scanning runs locally. Repository files are not uploaded. Secret detection is heuristic and may produce false positives or miss credentials. See [Security Model](docs/security-model.md) and [Privacy](docs/privacy.md).
+    veyrost-review compare ../review-artifacts/before.json ../review-artifacts/after.json --format html --output ../review-artifacts/review.html
+    veyrost-review compare ../review-artifacts/before.json ../review-artifacts/after.json --format json
+    veyrost-review compare ../review-artifacts/before.json ../review-artifacts/after.json --fail-on medium
+
+Output filenames must be new, with an existing parent directory. Existing files are never overwritten; output symlinks and symlink parents are refused. Snapshot and scanner report files must be outside the scanned repository. See the [complete review guide](docs/review.md) for evidence validation, privacy and gate semantics.
+
+## Inspect one repository
+
+The original scanner and formats remain available:
+
+    veyrost-devkit ./project
+    veyrost-devkit ./project --format json
+    veyrost-devkit ./project --format markdown --output ./project-report.md
+    veyrost-devkit ./project --format html --output ./project-report.html
+    veyrost-devkit ./project --format svg --output ./project-health.svg
+    veyrost-devkit ./project --format badge --output ./project-badge.svg
+
+In these examples the output is beside, not inside, the scanned project directory. The scanner gates all observed findings at the configured threshold; the review command gates changes between complete compatible snapshots.
+
+## Configuration and interpretation
+
+Create a bounded JSON configuration in the target project or pass an explicit file. See [CLI reference](docs/cli-reference.md) for every limit, default, hard cap and exit code, and [the example configuration](examples/veyrost.config.json).
+
+The public health score is normalized to 0–100 across nine checks worth 105 possible raw points. A changelog contributes five raw points. A score is a maintenance aid, not a security certification; incomplete scans have only provisional observed scores. See [Scoring](docs/scoring.md).
+
+"Complete" means complete for the declared local policy. Default excluded directories, root ignore patterns, unsupported file types and symlink exclusions still limit scope. The tool does not inspect Git history, execute tests, validate live credentials or certify security.
+
+## Verification, comparisons and maintenance
+
+- [Review workflow and limitations](docs/review.md)
+- [CLI and configuration reference](docs/cli-reference.md)
+- [Security model](docs/security-model.md), [privacy](docs/privacy.md), [architecture](docs/architecture.md)
+- [Peer comparison](docs/comparison.md) and [reproducible benchmark](docs/benchmark.md)
+- [Contribution guide](CONTRIBUTING.md) and [changelog](CHANGELOG.md)
+
+The [source-install workflow](.github/workflows/source-install.yml) also downloads the public archive of the exact commit, validates its extraction, and tests a real offline installation and review. This verifies the source distribution path as well as the locally packed package. Exact commits and actual CI results belong to the pull request and benchmark records. A passing scanner score is not evidence that a repository's tests ran. Verified runtime platforms for this version are Linux x64 and offline Chromium. Physical Termux/Android devices, Windows/macOS, Firefox/WebKit and screen readers have not been validated by these runs.
 
 ## Author
 

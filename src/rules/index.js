@@ -6,7 +6,8 @@ import { checkTests } from "./tests.js";
 import { checkWorkflows } from "./workflows.js";
 import { checkProjectDocs } from "./docs.js";
 import { checkSecrets } from "./secrets.js";
-export const RULES = Object.freeze([checkReadme, checkLicense, checkGitignore, checkPackage, checkTests, checkWorkflows, checkProjectDocs, checkSecrets]);
+import { checkChangelog } from "./changelog.js";
+export const RULES = Object.freeze([checkReadme, checkLicense, checkGitignore, checkPackage, checkTests, checkWorkflows, checkProjectDocs, checkSecrets, checkChangelog]);
 export function runRules(scan) {
   return RULES.map((rule) => rule(scan));
 }

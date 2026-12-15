@@ -1,11 +1,86 @@
 import fs from "node:fs";
 import path from "node:path";
-export function writeOutput(filePath, content) {
-  const target = path.resolve(filePath);
-  fs.mkdirSync(path.dirname(target), { recursive:true });
-  fs.writeFileSync(target, String(content), { encoding:"utf8", flag:"w" });
-  return target;
+import { randomBytes } from "node:crypto";
+
+export class OutputError extends Error {
+  constructor(message) { super(message); this.name = "OutputError"; }
 }
+
+function sameFile(a, b) { return a.dev === b.dev && a.ino === b.ino; }
+function inside(root, target) {
+  const relative = path.relative(root, target);
+  return relative === "" || (!relative.startsWith(".." + path.sep) && relative !== ".." && !path.isAbsolute(relative));
+}
+
+function checkParents(directory) {
+  const parsed = path.parse(directory);
+  let current = parsed.root;
+  for (const part of directory.slice(parsed.root.length).split(path.sep).filter(Boolean)) {
+    current = path.join(current, part);
+    const stat = fs.lstatSync(current);
+    if (stat.isSymbolicLink() || !stat.isDirectory()) throw new OutputError("Output parent must be an existing directory without symbolic links.");
+  }
+  return fs.statSync(directory);
+}
+
+export function validateOutputPath(filePath, options = {}) {
+  if (typeof filePath !== "string" || !filePath || filePath.includes("\0")) throw new OutputError("An explicit output filename is required.");
+  const target = path.resolve(filePath);
+  const parent = path.dirname(target);
+  try {
+    checkParents(parent);
+    try { fs.lstatSync(target); throw new OutputError("Output already exists. Choose a new filename; files are never overwritten."); }
+    catch (error) { if (error.code !== "ENOENT") throw error; }
+    for (const root of options.forbiddenRoots || []) {
+      if (inside(fs.realpathSync(root), fs.realpathSync(parent)) || inside(fs.realpathSync(root), target)) {
+        throw new OutputError("Output must be outside the scanned repository.");
+      }
+    }
+    return target;
+  } catch (error) {
+    if (error instanceof OutputError) throw error;
+    throw new OutputError("Output directory is unavailable. Create an existing directory without symbolic links and try again.");
+  }
+}
+
+export function validateOutputSize(content) {
+  const text = String(content);
+  if (Buffer.byteLength(text, "utf8") > 64 * 1024 * 1024) throw new OutputError("Output exceeds the 64 MiB artifact limit.");
+  return text;
+}
+
+/** Publish a complete artifact without overwriting anything or following output links. */
+export function writeOutput(filePath, content, options = {}) {
+  const target = validateOutputPath(filePath, options);
+  const parent = path.dirname(target);
+  const text = validateOutputSize(content);
+  const initialParent = checkParents(parent);
+  const temporary = path.join(parent, ".veyrost-" + randomBytes(12).toString("hex") + ".tmp");
+  let descriptor = null;
+  try {
+    descriptor = fs.openSync(temporary, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | (fs.constants.O_NOFOLLOW || 0), 0o600);
+    const stat = fs.fstatSync(descriptor);
+    if (!stat.isFile() || !sameFile(initialParent, checkParents(parent))) throw new OutputError("Output directory changed during the write.");
+    fs.writeFileSync(descriptor, text, "utf8");
+    fs.fsyncSync(descriptor);
+    fs.closeSync(descriptor);
+    descriptor = null;
+    if (!sameFile(initialParent, checkParents(parent))) throw new OutputError("Output directory changed during the write.");
+    // link is atomic and fails if target exists, including a dangling symbolic link.
+    fs.linkSync(temporary, target);
+    return target;
+  } catch (error) {
+    if (error instanceof OutputError) throw error;
+    if (error.code === "EEXIST") throw new OutputError("Output already exists. Choose a new filename; files are never overwritten.");
+    throw new OutputError("Could not publish output safely. Use an existing local directory that supports hard links.");
+  } finally {
+    if (descriptor !== null) fs.closeSync(descriptor);
+    try {
+      if (sameFile(initialParent, checkParents(parent))) fs.unlinkSync(temporary);
+    } catch { /* Do not follow a replaced parent during cleanup. */ }
+  }
+}
+
 export function outputExtension(format) {
   return ({ json:".json", markdown:".md", md:".md", html:".html", svg:".svg", text:".txt", terminal:".txt", badge:".svg" })[format] || ".txt";
 }

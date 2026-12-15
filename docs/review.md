@@ -1,0 +1,101 @@
+# Offline change review
+
+VEYROST-DEVKIT combines repository hygiene checks with a deliberately limited set of credential-pattern detectors. The review workflow records what was inspected and separates existing debt from changed risk. It runs without a network connection or repository code execution.
+
+## Capture, change, compare
+
+Install the source branch or local package as described in the README. From the target project:
+
+    mkdir ../review-artifacts
+    veyrost-review snapshot . --output ../review-artifacts/before.json
+    # Make and test your change.
+    veyrost-review snapshot . --output ../review-artifacts/after.json
+    veyrost-review compare ../review-artifacts/before.json ../review-artifacts/after.json
+
+Use a fresh filename for each capture. All output parents must already exist. Snapshot output must be outside the canonical target directory. If the tool could not fully inspect the declared scope, it still saves valid incomplete evidence and exits 4. Resolve the listed coverage issues, then capture a new file.
+
+A complete capture exits 0 even if findings exist. This allows recording an honest baseline without pretending the repository is clean. A scan with the original scanner command has different semantics: it gates all observed findings, including existing debt.
+
+## Comparison decisions
+
+The default comparison threshold is high. Use --fail-on critical, high, medium, low, info or none to change it. Disabling the finding threshold never suppresses coverage or policy failures.
+
+| Classification | Meaning |
+|---|---|
+| Introduced | An occurrence exists only in the observed after evidence. It is definitive only when both snapshots are complete and compatible. |
+| Persisting | The same material identity still exists without increased severity. Severity improvements remain in this debt list. |
+| Worsened | An existing identity has a higher severity. |
+| Resolved | An occurrence is absent after a complete scan with the same rule/scope policy, tool version and check weights. |
+| Unobserved | An old occurrence is missing from incomplete or incompatible evidence; resolution is unconfirmed. |
+
+An unchanged high-severity finding stays visible but does not fail the comparison as a new regression. A new or worsened high finding returns 1 by default. Check results and normalized score changes are always displayed; their score changes alone are not a separate comparison gate.
+
+Every occurrence counts. Two identical credentials on one line remain two occurrences. Adding a third creates one introduced occurrence. Stable fingerprints ignore line numbers, so inserting lines does not fabricate changes. Matching material at the same path remains stable; a credential rotation changes its fingerprint. PEM identity covers its bounded block, with whitespace normalized so line wrapping alone does not create new risk. Rename detection is intentionally conservative: moving a file produces introduced/resolved occurrences. The tool does not infer Git rename history.
+
+If either side is incomplete, or the policies/versions/check weights differ, the comparison returns 4. Introduced/worsened and score/check changes are labelled provisional, and missing findings enter unobserved rather than resolved. Do not use this provisional classification as proof that a risk was introduced or removed.
+
+## Coverage and policy
+
+Each schema-2 report contains:
+
+- complete: whether any inspection issues occurred.
+- limits: configured file, byte, directory, entry, depth, finding and issue budgets plus the fixed configuration byte bound.
+- counts: observed work, selected reads and exclusions.
+- issues: bounded stable codes and relative paths; no source excerpts or raw error details.
+- policyFingerprint: identity of the effective rule version, root ignore rules, configured ignores/excluded directories and declared text scope.
+
+Resource limits are reported separately from policy identity. Different budgets can be compared if both scans actually complete. Finding thresholds also do not change scanning policy. An ignore-rule or detector-policy change is incompatible even if the resulting findings happen to be identical.
+
+"Complete" is scoped. Excluded directories, ignored entries, symbolic links and unsupported types are not inspected. Those policy exclusions have counters. A selected text file that is unreadable, invalid UTF-8, binary, concurrently changed, or over budget makes coverage incomplete. The same applies to traversal failures, invalid selected metadata and exhausted work budgets. A bounded issue list uses a MAX_ISSUES marker when further issues cannot be retained.
+
+Use an immutable checkout or a quiescent working tree for reproducible evidence. Metadata checks detect obvious concurrent changes; no portable filesystem walk can promise an atomic view of an actively changing tree.
+
+## Evidence format and privacy
+
+A snapshot envelope has kind veyrost-review-snapshot and schemaVersion 1. Its report has schemaVersion 2 and only these portable fields: tool/version, UTC generation timestamp, summary, checks, findings and coverage. The envelope includes a SHA-256 integrity digest.
+
+Absolute repository paths, source text, raw credentials, token prefixes and nested copies of check findings are omitted. Finding titles/messages/recommendations are projected from an audited generic rule catalog rather than copied from arbitrary source or external reports. This can remove section-specific wording from hygiene findings; rule IDs and material fingerprints still distinguish their occurrences.
+
+Relative filenames and paths remain visible and can be sensitive. Fingerprints are deterministic opaque identifiers, not encryption or secret storage. Review artifacts before sharing them; treat them as project evidence rather than public telemetry. The legacy scanner JSON report is a full local report and can include an absolute repository path; use snapshots when portability/privacy of that field matters.
+
+The digest is computed over canonical sorted-key evidence. It detects accidental modification, not authenticity. A person who changes the evidence can recompute its digest. It does not prove that a scan happened, that the files were trustworthy, or that the declared coverage is true. Protect trusted baseline files with the same review controls as other project evidence.
+
+## Strict external input
+
+Snapshot inputs are limited to 32 MiB before reading. The reader refuses symbolic-link files, devices, directories, changing files, invalid UTF-8 and malformed JSON. It bounds reads even if an input grows.
+
+Validation rejects unknown fields/schemas, unsupported rules or presentation, invalid fingerprints, inconsistent counters/scores, oversized collections, absolute/traversal paths, backslashes, colons and terminal-control/bidirectional override characters. Paths are relative slash-separated representations at most 4096 characters. A valid digest is checked after structural validation.
+
+There is no implicit conversion from old scanner JSON to trusted review evidence. Rescan with the current tool. Re-signing an incompatible policy does not make a comparison acceptable.
+
+The JSON comparison has stable top-level status, exitCode, comparable, reasons, counts, gate and score fields, plus before/after evidence metadata and introduced/persisting/resolved/worsened/unobserved arrays. Worsened entries contain before and after findings. Other classification arrays contain findings. Check entries contain id, before, after and change.
+
+## Reports and output files
+
+Comparison supports terminal text, JSON, Markdown and standalone HTML. The original scanner also retains SVG and badge formats. Text escapes control characters, Markdown escapes active syntax, and HTML escapes untrusted text and needs no external scripts, styles or network resources. Incomplete scanner SVG/badges display INCOMPLETE rather than a green grade. SVG identity remains animated when motion is allowed and static when reduced motion is requested.
+
+File output requests mode 0600 for its temporary file, then publishes it with an atomic hard link. Unix permission bits depend on filesystem support; existing Windows directory ACLs still apply. Existing destinations, including dangling symbolic links, cannot be overwritten. Parent symlinks are refused; parent identity is checked during writing. Parents must already exist, and the filesystem must support hard links. On unsupported/network filesystems choose another existing local artifact directory. Output is limited to 64 MiB. This is not a transaction against arbitrary concurrent directory mutation; use a stable artifact directory.
+
+Shell redirection is controlled by the shell, so its overwrite behavior does not receive the CLI file-output protection. Prefer --output when preserving existing files matters.
+
+## Exit codes and automation
+
+| Code | Meaning |
+|---:|---|
+| 0 | Complete snapshot capture, or complete compatible comparison without threshold regressions |
+| 1 | Introduced/worsened findings meet the comparison threshold |
+| 2 | Invalid command, configuration, input artifact or output destination |
+| 3 | Unexpected internal error; no successful gate result exists |
+| 4 | Incomplete inspection or incompatible evidence |
+
+Keep every nonzero code visible in automation. Do not transform code 4 into success to suppress noisy scans; inspect the coverage issues and adjust the explicit scope or budgets.
+
+For review in CI, capture the trusted baseline and candidate using the same package/rule version and declared ignore policy. Store artifacts outside both repositories. Compare them and retain the exit code. Do not execute repository package scripts merely to produce a snapshot.
+
+## Verification and release preparation
+
+Run npm test and npm run check from a source clone. The acceptance workflow packs and installs the local tarball, executes both installed binaries, exercises complete/incomplete/regression cases and checks portable evidence/output boundaries. Separate benchmark and browser checks record their actual environments and limits; see benchmark.md and the pull request results.
+
+No public package publish or deployment is required to use the branch. Before any release, review the exact commit, verify the package manifest and both binaries, run the current acceptance matrix, confirm no synthetic development fixture or local output is packaged, align the version/changelog, and review any evidence-schema or policy change. Preserve the MIT license and attribution. Existing snapshots are intentionally incomparable after a rule/policy-version change; retain or regenerate baselines accordingly.
+
+Known limits include narrow pattern coverage, no live credential validation, no Git-history/staged-file model, conservative renames, no proof of scan authenticity and no atomic view of a changing repository. Physical Termux/Android device behavior requires separate validation.

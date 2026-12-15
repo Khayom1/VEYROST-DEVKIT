@@ -1,21 +1,52 @@
 {
   "name": "veyrost-devkit",
-  "version": "0.2.0",
-  "description": "Local-first repository health, quality and security scanner",
+  "version": "0.3.0",
+  "description": "Offline repository health review with bounded scan coverage and portable evidence",
   "author": "Khayom Abdurahmonov (Khayom1)",
   "license": "MIT",
   "type": "module",
-  "bin": { "veyrost-devkit": "src/cli.js" },
+  "bin": {
+    "veyrost-devkit": "src/cli.js",
+    "veyrost-review": "src/review-cli.js"
+  },
   "scripts": {
     "test": "node --test",
-    "check": "node --check src/cli.js && node --test",
+    "check": "node --check src/cli.js && node --check src/review-cli.js && node --test",
     "scan": "node src/cli.js .",
     "report:json": "node src/cli.js . --format json",
-    "report:svg": "node src/cli.js . --format svg --output health.svg"
+    "report:svg": "node src/cli.js . --format svg",
+    "review": "node src/review-cli.js"
   },
-  "engines": { "node": ">=18" },
-  "keywords": ["repository-health", "security-audit", "developer-tools", "quality-gates", "github-actions", "static-analysis"],
-  "repository": { "type": "git", "url": "https://github.com/Khayom1/VEYROST-DEVKIT.git" },
-  "bugs": { "url": "https://github.com/Khayom1/VEYROST-DEVKIT/issues" },
-  "homepage": "https://github.com/Khayom1/VEYROST-DEVKIT#readme"
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "repository-health",
+    "security-audit",
+    "developer-tools",
+    "quality-gates",
+    "github-actions",
+    "static-analysis"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Khayom1/VEYROST-DEVKIT.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Khayom1/VEYROST-DEVKIT/issues"
+  },
+  "homepage": "https://github.com/Khayom1/VEYROST-DEVKIT#readme",
+  "files": [
+    "src/",
+    "docs/",
+    "assets/",
+    "examples/",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "AUTHORS.md",
+    "SECURITY.md",
+    "CONTRIBUTING.md",
+    "CITATION.cff"
+  ]
 }
