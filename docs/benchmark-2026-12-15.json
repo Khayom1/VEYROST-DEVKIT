@@ -1,0 +1,1246 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-12-15T16:06:51.668Z",
+  "baselineCommit": "f5cce2f7fa4c33895468d40d553764702203bede",
+  "currentCommit": "4950fb323721f9db25b235e663ba61aa62c1812e",
+  "peer": {
+    "name": "Gitleaks",
+    "version": "8.30.1",
+    "assetSha256": "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+  },
+  "devkit": {
+    "before": {
+      "version": "0.2.0",
+      "packageIntegrity": "sha512-yI2Ma9kRxvS6+eW9b1bbOADqNQJUPeEJMIMUKHUR3L3FXsR6E3VU2+IZP58FKjFgSV987YWWZ1R2rVMNrGXcZg=="
+    },
+    "after": {
+      "version": "0.3.0",
+      "packageIntegrity": "sha512-0lR0F0i9fLP9ZoddvJxSI8jFE1XXmlNgzoTYIZoSZcxVkyHUwX0O8VMo4XodDTroEEXDeiGHEmgS5RXYGK1yjg=="
+    }
+  },
+  "environment": {
+    "node": "v26.13.1",
+    "platform": "linux",
+    "release": "7.0.0-1018-aws",
+    "architecture": "x64",
+    "cpus": 4,
+    "cpuModel": "Intel(R) Xeon(R) 6975P-C",
+    "totalMemoryBytes": 16464277504,
+    "npm": "11.20.0",
+    "gnuTime": "time (GNU Time) UNKNOWN",
+    "runnerImage": "ubuntu24",
+    "runnerImageVersion": "20261129.29.1",
+    "githubRunId": "49584599373"
+  },
+  "method": {
+    "repetitions": 3,
+    "toolOrder": "rotated each repetition",
+    "warmupRuns": 0,
+    "timing": "whole installed CLI invocation including startup, analysis, and JSON output; no setup/install time",
+    "memory": "GNU time maximum resident set size in KiB for each scanner invocation; not total allocation",
+    "cache": "OS filesystem cache is not flushed; first and later observations retained; no benchmark performance gate",
+    "privacy": "generated synthetic corpora only; no credential validation; no raw findings or source logged",
+    "scope": "same immutable files for all tools; different detector sets and supported resource budgets; not quality equivalence",
+    "network": "package installation uses npm --offline; scanners are local commands with no network validation configured; runner networking is not sandbox-disabled"
+  },
+  "policies": {
+    "oldDevkit": "exact baseline; three credential regexes and health checks; maxFiles honored, new byte/directory/finding settings ignored by legacy code",
+    "newDevkit": "three credential regexes plus repository health; explicit config below; .env.* included; limits and read failures fail with exit4",
+    "gitleaks": "v8.30.1 default bundled rules/allowlists, dir mode; max-target-megabytes1; redaction100%; archive/decode depth0; timeout30s; exit1 on findings; no file-count/total-byte budget equivalent"
+  },
+  "corpora": [
+    {
+      "id": "small-clean",
+      "manifest": {
+        "files": 22,
+        "bytes": 5084,
+        "sha256": "ae8efc9bae670eb463dfd598e997c504bc9374a080857570ec6c0a74bb587c89"
+      },
+      "config": {
+        "maxFiles": 5000,
+        "maxFileBytes": 1000000,
+        "maxTotalBytes": 16777216,
+        "maxDirectories": 5000,
+        "maxEntries": 50000,
+        "maxDepth": 32,
+        "maxFindings": 1000,
+        "maxIssues": 200,
+        "ignorePatterns": [
+          ".benchmark-config.json"
+        ],
+        "failOn": "none"
+      },
+      "seededLocations": [],
+      "expectedNewComplete": true,
+      "purpose": "CLI timing on identical synthetic files; detection policies differ"
+    },
+    {
+      "id": "many-small-files",
+      "manifest": {
+        "files": 2510,
+        "bytes": 242012,
+        "sha256": "7d8b7398a3d95e66b2c3acb67c88e868d0d926ccfd797d7792b076b73485c6d3"
+      },
+      "config": {
+        "maxFiles": 5000,
+        "maxFileBytes": 1000000,
+        "maxTotalBytes": 16777216,
+        "maxDirectories": 5000,
+        "maxEntries": 50000,
+        "maxDepth": 32,
+        "maxFindings": 1000,
+        "maxIssues": 200,
+        "ignorePatterns": [
+          ".benchmark-config.json"
+        ],
+        "failOn": "none"
+      },
+      "seededLocations": [],
+      "expectedNewComplete": true,
+      "purpose": "CLI timing on identical synthetic files; detection policies differ"
+    },
+    {
+      "id": "mixed-source",
+      "manifest": {
+        "files": 1015,
+        "bytes": 4098386,
+        "sha256": "71f33107b3539821788ceaefb1fa843caf6eb42b83d545e406baadfc62e9e2a5"
+      },
+      "config": {
+        "maxFiles": 5000,
+        "maxFileBytes": 1000000,
+        "maxTotalBytes": 16777216,
+        "maxDirectories": 5000,
+        "maxEntries": 50000,
+        "maxDepth": 32,
+        "maxFindings": 1000,
+        "maxIssues": 200,
+        "ignorePatterns": [
+          ".benchmark-config.json"
+        ],
+        "failOn": "none"
+      },
+      "seededLocations": [
+        {
+          "path": "credentials/github.js",
+          "pattern": "github-token"
+        },
+        {
+          "path": "credentials/aws.txt",
+          "pattern": "aws-key"
+        },
+        {
+          "path": "credentials/key.txt",
+          "pattern": "private-key"
+        },
+        {
+          "path": ".env",
+          "pattern": "github-token"
+        },
+        {
+          "path": ".env.production",
+          "pattern": "github-token"
+        }
+      ],
+      "expectedNewComplete": true,
+      "purpose": "CLI timing on identical synthetic files; detection policies differ"
+    },
+    {
+      "id": "file-count-budget",
+      "manifest": {
+        "files": 711,
+        "bytes": 91652,
+        "sha256": "aff168fa534e37ba21a275361cd085c94f94774d37c97e113cbd7cc396a24d97"
+      },
+      "config": {
+        "maxFiles": 100,
+        "maxFileBytes": 1000000,
+        "maxTotalBytes": 16777216,
+        "maxDirectories": 5000,
+        "maxEntries": 50000,
+        "maxDepth": 32,
+        "maxFindings": 1000,
+        "maxIssues": 200,
+        "ignorePatterns": [
+          ".benchmark-config.json"
+        ],
+        "failOn": "none"
+      },
+      "seededLocations": [
+        {
+          "path": "z-last.txt",
+          "pattern": "github-token"
+        }
+      ],
+      "expectedNewComplete": false,
+      "purpose": "resource-policy probe; unequal supported budgets are explicit"
+    },
+    {
+      "id": "oversized-text",
+      "manifest": {
+        "files": 12,
+        "bytes": 2002181,
+        "sha256": "ccabfa645162c3a4c4114de37866827c369bb8dc412e8cf18234c3c6a73dd32f"
+      },
+      "config": {
+        "maxFiles": 5000,
+        "maxFileBytes": 1000000,
+        "maxTotalBytes": 16777216,
+        "maxDirectories": 5000,
+        "maxEntries": 50000,
+        "maxDepth": 32,
+        "maxFindings": 1000,
+        "maxIssues": 200,
+        "ignorePatterns": [
+          ".benchmark-config.json"
+        ],
+        "failOn": "none"
+      },
+      "seededLocations": [
+        {
+          "path": "large.txt",
+          "pattern": "github-token"
+        }
+      ],
+      "expectedNewComplete": false,
+      "purpose": "resource-policy probe; unequal supported budgets are explicit"
+    }
+  ],
+  "summaries": [
+    {
+      "case": "small-clean",
+      "tool": "old-devkit",
+      "repetitions": 3,
+      "medianWallMs": 39.515,
+      "minWallMs": 36.59,
+      "maxWallMs": 39.847,
+      "medianMaxRssKiB": 58700,
+      "minMaxRssKiB": 58688,
+      "maxMaxRssKiB": 58728,
+      "exitCodes": [
+        0
+      ],
+      "observed": {
+        "schemaVersion": 1,
+        "totalFindings": 1,
+        "secretFindings": 0,
+        "rules": {},
+        "locations": [],
+        "coverage": null,
+        "coverageNote": "Legacy schema1 provides no completeness evidence"
+      }
+    },
+    {
+      "case": "small-clean",
+      "tool": "new-devkit",
+      "repetitions": 3,
+      "medianWallMs": 50.673,
+      "minWallMs": 49.994,
+      "maxWallMs": 51.576,
+      "medianMaxRssKiB": 63768,
+      "minMaxRssKiB": 63756,
+      "maxMaxRssKiB": 64028,
+      "exitCodes": [
+        0
+      ],
+      "observed": {
+        "schemaVersion": 2,
+        "totalFindings": 1,
+        "secretFindings": 0,
+        "rules": {},
+        "locations": [],
+        "coverage": {
+          "complete": true,
+          "limits": {
+            "maxFiles": 5000,
+            "maxFileBytes": 1000000,
+            "maxTotalBytes": 16777216,
+            "maxDirectories": 5000,
+            "maxEntries": 50000,
+            "maxDepth": 32,
+            "maxFindings": 1000,
+            "maxIssues": 200,
+            "maxConfigBytes": 65536
+          },
+          "counts": {
+            "entriesVisited": 26,
+            "directoriesVisited": 5,
+            "filesDiscovered": 21,
+            "filesRead": 21,
+            "bytesRead": 4868,
+            "excludedEntries": 1,
+            "symlinksSkipped": 0,
+            "unsupportedFiles": 0,
+            "binaryFiles": 0,
+            "failedReads": 0,
+            "findings": 1
+          },
+          "issues": [],
+          "policyFingerprint": "288ef3a36d9a70ee8c628ed54151a2b0496c8923122cc8f72979e7e56e3db1d8"
+        },
+        "coverageNote": "Complete applies only to the declared rule and scope policy"
+      }
+    },
+    {
+      "case": "small-clean",
+      "tool": "gitleaks",
+      "repetitions": 3,
+      "medianWallMs": 332.253,
+      "minWallMs": 328.619,
+      "maxWallMs": 337.762,
+      "medianMaxRssKiB": 64244,
+      "minMaxRssKiB": 63852,
+      "maxMaxRssKiB": 66092,
+      "exitCodes": [
+        0
+      ],
+      "observed": {
+        "totalFindings": 0,
+        "secretFindings": 0,
+        "rules": {},
+        "locations": [],
+        "coverage": null,
+        "coverageNote": "No DEVKIT coverage schema; configured size skips are not an equivalent completeness assertion"
+      }
+    },
+    {
+      "case": "many-small-files",
+      "tool": "old-devkit",
+      "repetitions": 3,
+      "medianWallMs": 147.167,
+      "minWallMs": 142.121,
+      "maxWallMs": 149.225,
+      "medianMaxRssKiB": 64764,
+      "minMaxRssKiB": 64696,
+      "maxMaxRssKiB": 64848,
+      "exitCodes": [
+        0
+      ],
+      "observed": {
+        "schemaVersion": 1,
+        "totalFindings": 1,
+        "secretFindings": 0,
+        "rules": {},
+        "locations": [],
+        "coverage": null,
+        "coverageNote": "Legacy schema1 provides no completeness evidence"
+      }
+    },
+    {
+      "case": "many-small-files",
+      "tool": "new-devkit",
+      "repetitions": 3,
+      "medianWallMs": 334.246,
+      "minWallMs": 330.61,
+      "maxWallMs": 336.501,
+      "medianMaxRssKiB": 74992,
+      "minMaxRssKiB": 74244,
+      "maxMaxRssKiB": 75096,
+      "exitCodes": [
+        0
+      ],
+      "observed": {
+        "schemaVersion": 2,
+        "totalFindings": 1,
+        "secretFindings": 0,
+        "rules": {},
+        "locations": [],
+        "coverage": {
+          "complete": true,
+          "limits": {
+            "maxFiles": 5000,
+            "maxFileBytes": 1000000,
+            "maxTotalBytes": 16777216,
+            "maxDirectories": 5000,
+            "maxEntries": 50000,
+            "maxDepth": 32,
+            "maxFindings": 1000,
+            "maxIssues": 200,
+            "maxConfigBytes": 65536
+          },
+          "counts": {
+            "entriesVisited": 2514,
+            "directoriesVisited": 5,
+            "filesDiscovered": 2509,
+            "filesRead": 2509,
+            "bytesRead": 241796,
+            "excludedEntries": 1,
+            "symlinksSkipped": 0,
+            "unsupportedFiles": 0,
+            "binaryFiles": 0,
+            "failedReads": 0,
+            "findings": 1
+          },
+          "issues": [],
+          "policyFingerprint": "288ef3a36d9a70ee8c628ed54151a2b0496c8923122cc8f72979e7e56e3db1d8"
+        },
+        "coverageNote": "Complete applies only to the declared rule and scope policy"
+      }
+    },
+    {
+      "case": "many-small-files",
+      "tool": "gitleaks",
+      "repetitions": 3,
+      "medianWallMs": 389.074,
+      "minWallMs": 383.005,
+      "maxWallMs": 481.324,
+      "medianMaxRssKiB": 87540,
+      "minMaxRssKiB": 84344,
+      "maxMaxRssKiB": 89268,
+      "exitCodes": [
+        0
+      ],
+      "observed": {
+        "totalFindings": 0,
+        "secretFindings": 0,
+        "rules": {},
+        "locations": [],
+        "coverage": null,
+        "coverageNote": "No DEVKIT coverage schema; configured size skips are not an equivalent completeness assertion"
+      }
+    },
+    {
+      "case": "mixed-source",
+      "tool": "old-devkit",
+      "repetitions": 3,
+      "medianWallMs": 106.23,
+      "minWallMs": 101.554,
+      "maxWallMs": 107.59,
+      "medianMaxRssKiB": 83848,
+      "minMaxRssKiB": 83424,
+      "maxMaxRssKiB": 84136,
+      "exitCodes": [
+        0
+      ],
+      "observed": {
+        "schemaVersion": 1,
+        "totalFindings": 5,
+        "secretFindings": 4,
+        "rules": {
+          "SECRET001": 1,
+          "SECRET002": 2,
+          "SECRET003": 1
+        },
+        "locations": [
+          ".env",
+          "credentials/aws.txt",
+          "credentials/github.js",
+          "credentials/key.txt"
+        ],
+        "coverage": null,
+        "coverageNote": "Legacy schema1 provides no completeness evidence"
+      }
+    },
+    {
+      "case": "mixed-source",
+      "tool": "new-devkit",
+      "repetitions": 3,
+      "medianWallMs": 190.608,
+      "minWallMs": 188.361,
+      "maxWallMs": 190.943,
+      "medianMaxRssKiB": 87104,
+      "minMaxRssKiB": 86228,
+      "maxMaxRssKiB": 87344,
+      "exitCodes": [
+        0
+      ],
+      "observed": {
+        "schemaVersion": 2,
+        "totalFindings": 6,
+        "secretFindings": 5,
+        "rules": {
+          "SECRET001": 1,
+          "SECRET002": 3,
+          "SECRET003": 1
+        },
+        "locations": [
+          ".env",
+          ".env.production",
+          "credentials/aws.txt",
+          "credentials/github.js",
+          "credentials/key.txt"
+        ],
+        "coverage": {
+          "complete": true,
+          "limits": {
+            "maxFiles": 5000,
+            "maxFileBytes": 1000000,
+            "maxTotalBytes": 16777216,
+            "maxDirectories": 5000,
+            "maxEntries": 50000,
+            "maxDepth": 32,
+            "maxFindings": 1000,
+            "maxIssues": 200,
+            "maxConfigBytes": 65536
+          },
+          "counts": {
+            "entriesVisited": 1020,
+            "directoriesVisited": 6,
+            "filesDiscovered": 1014,
+            "filesRead": 1014,
+            "bytesRead": 4098170,
+            "excludedEntries": 1,
+            "symlinksSkipped": 0,
+            "unsupportedFiles": 0,
+            "binaryFiles": 0,
+            "failedReads": 0,
+            "findings": 6
+          },
+          "issues": [],
+          "policyFingerprint": "288ef3a36d9a70ee8c628ed54151a2b0496c8923122cc8f72979e7e56e3db1d8"
+        },
+        "coverageNote": "Complete applies only to the declared rule and scope policy"
+      }
+    },
+    {
+      "case": "mixed-source",
+      "tool": "gitleaks",
+      "repetitions": 3,
+      "medianWallMs": 365.199,
+      "minWallMs": 363.935,
+      "maxWallMs": 370.053,
+      "medianMaxRssKiB": 79792,
+      "minMaxRssKiB": 79660,
+      "maxMaxRssKiB": 81972,
+      "exitCodes": [
+        1
+      ],
+      "observed": {
+        "totalFindings": 5,
+        "secretFindings": 5,
+        "rules": {
+          "aws-access-token": 1,
+          "github-pat": 3,
+          "private-key": 1
+        },
+        "locations": [
+          ".env",
+          ".env.production",
+          "credentials/aws.txt",
+          "credentials/github.js",
+          "credentials/key.txt"
+        ],
+        "coverage": null,
+        "coverageNote": "No DEVKIT coverage schema; configured size skips are not an equivalent completeness assertion"
+      }
+    },
+    {
+      "case": "file-count-budget",
+      "tool": "old-devkit",
+      "repetitions": 3,
+      "medianWallMs": 47.424,
+      "minWallMs": 42.468,
+      "maxWallMs": 47.847,
+      "medianMaxRssKiB": 59852,
+      "minMaxRssKiB": 59776,
+      "maxMaxRssKiB": 59976,
+      "exitCodes": [
+        0
+      ],
+      "observed": {
+        "schemaVersion": 1,
+        "totalFindings": 2,
+        "secretFindings": 0,
+        "rules": {},
+        "locations": [],
+        "coverage": null,
+        "coverageNote": "Legacy schema1 provides no completeness evidence"
+      }
+    },
+    {
+      "case": "file-count-budget",
+      "tool": "new-devkit",
+      "repetitions": 3,
+      "medianWallMs": 62.886,
+      "minWallMs": 62.799,
+      "maxWallMs": 63.077,
+      "medianMaxRssKiB": 65840,
+      "minMaxRssKiB": 65460,
+      "maxMaxRssKiB": 65976,
+      "exitCodes": [
+        4
+      ],
+      "observed": {
+        "schemaVersion": 2,
+        "totalFindings": 4,
+        "secretFindings": 0,
+        "rules": {},
+        "locations": [],
+        "coverage": {
+          "complete": false,
+          "limits": {
+            "maxFiles": 100,
+            "maxFileBytes": 1000000,
+            "maxTotalBytes": 16777216,
+            "maxDirectories": 5000,
+            "maxEntries": 50000,
+            "maxDepth": 32,
+            "maxFindings": 1000,
+            "maxIssues": 200,
+            "maxConfigBytes": 65536
+          },
+          "counts": {
+            "entriesVisited": 105,
+            "directoriesVisited": 5,
+            "filesDiscovered": 100,
+            "filesRead": 100,
+            "bytesRead": 13312,
+            "excludedEntries": 0,
+            "symlinksSkipped": 0,
+            "unsupportedFiles": 0,
+            "binaryFiles": 0,
+            "failedReads": 0,
+            "findings": 4
+          },
+          "issues": [
+            {
+              "code": "MAX_FILES",
+              "path": "src/file-00454.js"
+            }
+          ],
+          "policyFingerprint": "288ef3a36d9a70ee8c628ed54151a2b0496c8923122cc8f72979e7e56e3db1d8"
+        },
+        "coverageNote": "Complete applies only to the declared rule and scope policy"
+      }
+    },
+    {
+      "case": "file-count-budget",
+      "tool": "gitleaks",
+      "repetitions": 3,
+      "medianWallMs": 350.266,
+      "minWallMs": 346.11,
+      "maxWallMs": 352.613,
+      "medianMaxRssKiB": 76660,
+      "minMaxRssKiB": 75188,
+      "maxMaxRssKiB": 77424,
+      "exitCodes": [
+        1
+      ],
+      "observed": {
+        "totalFindings": 1,
+        "secretFindings": 1,
+        "rules": {
+          "github-pat": 1
+        },
+        "locations": [
+          "z-last.txt"
+        ],
+        "coverage": null,
+        "coverageNote": "No DEVKIT coverage schema; configured size skips are not an equivalent completeness assertion"
+      }
+    },
+    {
+      "case": "oversized-text",
+      "tool": "old-devkit",
+      "repetitions": 3,
+      "medianWallMs": 40.33,
+      "minWallMs": 39.831,
+      "maxWallMs": 46.024,
+      "medianMaxRssKiB": 61488,
+      "minMaxRssKiB": 61432,
+      "maxMaxRssKiB": 61560,
+      "exitCodes": [
+        0
+      ],
+      "observed": {
+        "schemaVersion": 1,
+        "totalFindings": 2,
+        "secretFindings": 1,
+        "rules": {
+          "SECRET002": 1
+        },
+        "locations": [
+          "large.txt"
+        ],
+        "coverage": null,
+        "coverageNote": "Legacy schema1 provides no completeness evidence"
+      }
+    },
+    {
+      "case": "oversized-text",
+      "tool": "new-devkit",
+      "repetitions": 3,
+      "medianWallMs": 46.652,
+      "minWallMs": 44.253,
+      "maxWallMs": 48.855,
+      "medianMaxRssKiB": 62968,
+      "minMaxRssKiB": 62420,
+      "maxMaxRssKiB": 63296,
+      "exitCodes": [
+        4
+      ],
+      "observed": {
+        "schemaVersion": 2,
+        "totalFindings": 1,
+        "secretFindings": 0,
+        "rules": {},
+        "locations": [],
+        "coverage": {
+          "complete": false,
+          "limits": {
+            "maxFiles": 5000,
+            "maxFileBytes": 1000000,
+            "maxTotalBytes": 16777216,
+            "maxDirectories": 5000,
+            "maxEntries": 50000,
+            "maxDepth": 32,
+            "maxFindings": 1000,
+            "maxIssues": 200,
+            "maxConfigBytes": 65536
+          },
+          "counts": {
+            "entriesVisited": 16,
+            "directoriesVisited": 5,
+            "filesDiscovered": 11,
+            "filesRead": 10,
+            "bytesRead": 1924,
+            "excludedEntries": 1,
+            "symlinksSkipped": 0,
+            "unsupportedFiles": 0,
+            "binaryFiles": 0,
+            "failedReads": 1,
+            "findings": 1
+          },
+          "issues": [
+            {
+              "code": "MAX_FILE_BYTES",
+              "path": "large.txt"
+            }
+          ],
+          "policyFingerprint": "288ef3a36d9a70ee8c628ed54151a2b0496c8923122cc8f72979e7e56e3db1d8"
+        },
+        "coverageNote": "Complete applies only to the declared rule and scope policy"
+      }
+    },
+    {
+      "case": "oversized-text",
+      "tool": "gitleaks",
+      "repetitions": 3,
+      "medianWallMs": 333.907,
+      "minWallMs": 333.716,
+      "maxWallMs": 336.71,
+      "medianMaxRssKiB": 65076,
+      "minMaxRssKiB": 63852,
+      "maxMaxRssKiB": 65964,
+      "exitCodes": [
+        0
+      ],
+      "observed": {
+        "totalFindings": 0,
+        "secretFindings": 0,
+        "rules": {},
+        "locations": [],
+        "coverage": null,
+        "coverageNote": "No DEVKIT coverage schema; configured size skips are not an equivalent completeness assertion"
+      }
+    }
+  ],
+  "samples": [
+    {
+      "case": "small-clean",
+      "tool": "old-devkit",
+      "iteration": 1,
+      "exitCode": 0,
+      "wallMs": 39.847,
+      "elapsedSeconds": 0.03,
+      "maxRssKiB": 58700,
+      "userSeconds": 0.03,
+      "systemSeconds": 0
+    },
+    {
+      "case": "small-clean",
+      "tool": "new-devkit",
+      "iteration": 1,
+      "exitCode": 0,
+      "wallMs": 49.994,
+      "elapsedSeconds": 0.04,
+      "maxRssKiB": 63756,
+      "userSeconds": 0.04,
+      "systemSeconds": 0.01
+    },
+    {
+      "case": "small-clean",
+      "tool": "gitleaks",
+      "iteration": 1,
+      "exitCode": 0,
+      "wallMs": 337.762,
+      "elapsedSeconds": 0.33,
+      "maxRssKiB": 63852,
+      "userSeconds": 0.33,
+      "systemSeconds": 0.02
+    },
+    {
+      "case": "small-clean",
+      "tool": "new-devkit",
+      "iteration": 2,
+      "exitCode": 0,
+      "wallMs": 50.673,
+      "elapsedSeconds": 0.04,
+      "maxRssKiB": 63768,
+      "userSeconds": 0.04,
+      "systemSeconds": 0.01
+    },
+    {
+      "case": "small-clean",
+      "tool": "gitleaks",
+      "iteration": 2,
+      "exitCode": 0,
+      "wallMs": 328.619,
+      "elapsedSeconds": 0.32,
+      "maxRssKiB": 64244,
+      "userSeconds": 0.31,
+      "systemSeconds": 0.02
+    },
+    {
+      "case": "small-clean",
+      "tool": "old-devkit",
+      "iteration": 2,
+      "exitCode": 0,
+      "wallMs": 39.515,
+      "elapsedSeconds": 0.03,
+      "maxRssKiB": 58728,
+      "userSeconds": 0.03,
+      "systemSeconds": 0
+    },
+    {
+      "case": "small-clean",
+      "tool": "gitleaks",
+      "iteration": 3,
+      "exitCode": 0,
+      "wallMs": 332.253,
+      "elapsedSeconds": 0.33,
+      "maxRssKiB": 66092,
+      "userSeconds": 0.33,
+      "systemSeconds": 0.01
+    },
+    {
+      "case": "small-clean",
+      "tool": "old-devkit",
+      "iteration": 3,
+      "exitCode": 0,
+      "wallMs": 36.59,
+      "elapsedSeconds": 0.03,
+      "maxRssKiB": 58688,
+      "userSeconds": 0.02,
+      "systemSeconds": 0.01
+    },
+    {
+      "case": "small-clean",
+      "tool": "new-devkit",
+      "iteration": 3,
+      "exitCode": 0,
+      "wallMs": 51.576,
+      "elapsedSeconds": 0.04,
+      "maxRssKiB": 64028,
+      "userSeconds": 0.04,
+      "systemSeconds": 0.01
+    },
+    {
+      "case": "many-small-files",
+      "tool": "old-devkit",
+      "iteration": 1,
+      "exitCode": 0,
+      "wallMs": 142.121,
+      "elapsedSeconds": 0.14,
+      "maxRssKiB": 64696,
+      "userSeconds": 0.13,
+      "systemSeconds": 0.04
+    },
+    {
+      "case": "many-small-files",
+      "tool": "new-devkit",
+      "iteration": 1,
+      "exitCode": 0,
+      "wallMs": 336.501,
+      "elapsedSeconds": 0.33,
+      "maxRssKiB": 74992,
+      "userSeconds": 0.3,
+      "systemSeconds": 0.1
+    },
+    {
+      "case": "many-small-files",
+      "tool": "gitleaks",
+      "iteration": 1,
+      "exitCode": 0,
+      "wallMs": 481.324,
+      "elapsedSeconds": 0.47,
+      "maxRssKiB": 89268,
+      "userSeconds": 0.87,
+      "systemSeconds": 0.05
+    },
+    {
+      "case": "many-small-files",
+      "tool": "new-devkit",
+      "iteration": 2,
+      "exitCode": 0,
+      "wallMs": 330.61,
+      "elapsedSeconds": 0.32,
+      "maxRssKiB": 75096,
+      "userSeconds": 0.31,
+      "systemSeconds": 0.09
+    },
+    {
+      "case": "many-small-files",
+      "tool": "gitleaks",
+      "iteration": 2,
+      "exitCode": 0,
+      "wallMs": 383.005,
+      "elapsedSeconds": 0.38,
+      "maxRssKiB": 84344,
+      "userSeconds": 0.49,
+      "systemSeconds": 0.04
+    },
+    {
+      "case": "many-small-files",
+      "tool": "old-devkit",
+      "iteration": 2,
+      "exitCode": 0,
+      "wallMs": 149.225,
+      "elapsedSeconds": 0.14,
+      "maxRssKiB": 64848,
+      "userSeconds": 0.14,
+      "systemSeconds": 0.04
+    },
+    {
+      "case": "many-small-files",
+      "tool": "gitleaks",
+      "iteration": 3,
+      "exitCode": 0,
+      "wallMs": 389.074,
+      "elapsedSeconds": 0.38,
+      "maxRssKiB": 87540,
+      "userSeconds": 0.48,
+      "systemSeconds": 0.06
+    },
+    {
+      "case": "many-small-files",
+      "tool": "old-devkit",
+      "iteration": 3,
+      "exitCode": 0,
+      "wallMs": 147.167,
+      "elapsedSeconds": 0.14,
+      "maxRssKiB": 64764,
+      "userSeconds": 0.13,
+      "systemSeconds": 0.04
+    },
+    {
+      "case": "many-small-files",
+      "tool": "new-devkit",
+      "iteration": 3,
+      "exitCode": 0,
+      "wallMs": 334.246,
+      "elapsedSeconds": 0.33,
+      "maxRssKiB": 74244,
+      "userSeconds": 0.3,
+      "systemSeconds": 0.09
+    },
+    {
+      "case": "mixed-source",
+      "tool": "old-devkit",
+      "iteration": 1,
+      "exitCode": 0,
+      "wallMs": 101.554,
+      "elapsedSeconds": 0.09,
+      "maxRssKiB": 83848,
+      "userSeconds": 0.08,
+      "systemSeconds": 0.04
+    },
+    {
+      "case": "mixed-source",
+      "tool": "new-devkit",
+      "iteration": 1,
+      "exitCode": 0,
+      "wallMs": 190.608,
+      "elapsedSeconds": 0.18,
+      "maxRssKiB": 87344,
+      "userSeconds": 0.2,
+      "systemSeconds": 0.05
+    },
+    {
+      "case": "mixed-source",
+      "tool": "gitleaks",
+      "iteration": 1,
+      "exitCode": 1,
+      "wallMs": 365.199,
+      "elapsedSeconds": 0.36,
+      "maxRssKiB": 79660,
+      "userSeconds": 0.42,
+      "systemSeconds": 0.03
+    },
+    {
+      "case": "mixed-source",
+      "tool": "new-devkit",
+      "iteration": 2,
+      "exitCode": 0,
+      "wallMs": 190.943,
+      "elapsedSeconds": 0.18,
+      "maxRssKiB": 87104,
+      "userSeconds": 0.2,
+      "systemSeconds": 0.05
+    },
+    {
+      "case": "mixed-source",
+      "tool": "gitleaks",
+      "iteration": 2,
+      "exitCode": 1,
+      "wallMs": 363.935,
+      "elapsedSeconds": 0.36,
+      "maxRssKiB": 79792,
+      "userSeconds": 0.43,
+      "systemSeconds": 0.03
+    },
+    {
+      "case": "mixed-source",
+      "tool": "old-devkit",
+      "iteration": 2,
+      "exitCode": 0,
+      "wallMs": 106.23,
+      "elapsedSeconds": 0.1,
+      "maxRssKiB": 84136,
+      "userSeconds": 0.09,
+      "systemSeconds": 0.03
+    },
+    {
+      "case": "mixed-source",
+      "tool": "gitleaks",
+      "iteration": 3,
+      "exitCode": 1,
+      "wallMs": 370.053,
+      "elapsedSeconds": 0.36,
+      "maxRssKiB": 81972,
+      "userSeconds": 0.43,
+      "systemSeconds": 0.03
+    },
+    {
+      "case": "mixed-source",
+      "tool": "old-devkit",
+      "iteration": 3,
+      "exitCode": 0,
+      "wallMs": 107.59,
+      "elapsedSeconds": 0.1,
+      "maxRssKiB": 83424,
+      "userSeconds": 0.1,
+      "systemSeconds": 0.02
+    },
+    {
+      "case": "mixed-source",
+      "tool": "new-devkit",
+      "iteration": 3,
+      "exitCode": 0,
+      "wallMs": 188.361,
+      "elapsedSeconds": 0.18,
+      "maxRssKiB": 86228,
+      "userSeconds": 0.2,
+      "systemSeconds": 0.05
+    },
+    {
+      "case": "file-count-budget",
+      "tool": "old-devkit",
+      "iteration": 1,
+      "exitCode": 0,
+      "wallMs": 47.424,
+      "elapsedSeconds": 0.04,
+      "maxRssKiB": 59776,
+      "userSeconds": 0.03,
+      "systemSeconds": 0.01
+    },
+    {
+      "case": "file-count-budget",
+      "tool": "new-devkit",
+      "iteration": 1,
+      "exitCode": 4,
+      "wallMs": 63.077,
+      "elapsedSeconds": 0.06,
+      "maxRssKiB": 65460,
+      "userSeconds": 0.04,
+      "systemSeconds": 0.02
+    },
+    {
+      "case": "file-count-budget",
+      "tool": "gitleaks",
+      "iteration": 1,
+      "exitCode": 1,
+      "wallMs": 346.11,
+      "elapsedSeconds": 0.34,
+      "maxRssKiB": 77424,
+      "userSeconds": 0.37,
+      "systemSeconds": 0.03
+    },
+    {
+      "case": "file-count-budget",
+      "tool": "new-devkit",
+      "iteration": 2,
+      "exitCode": 4,
+      "wallMs": 62.886,
+      "elapsedSeconds": 0.06,
+      "maxRssKiB": 65840,
+      "userSeconds": 0.05,
+      "systemSeconds": 0.01
+    },
+    {
+      "case": "file-count-budget",
+      "tool": "gitleaks",
+      "iteration": 2,
+      "exitCode": 1,
+      "wallMs": 350.266,
+      "elapsedSeconds": 0.34,
+      "maxRssKiB": 75188,
+      "userSeconds": 0.37,
+      "systemSeconds": 0.03
+    },
+    {
+      "case": "file-count-budget",
+      "tool": "old-devkit",
+      "iteration": 2,
+      "exitCode": 0,
+      "wallMs": 42.468,
+      "elapsedSeconds": 0.04,
+      "maxRssKiB": 59852,
+      "userSeconds": 0.03,
+      "systemSeconds": 0.01
+    },
+    {
+      "case": "file-count-budget",
+      "tool": "gitleaks",
+      "iteration": 3,
+      "exitCode": 1,
+      "wallMs": 352.613,
+      "elapsedSeconds": 0.35,
+      "maxRssKiB": 76660,
+      "userSeconds": 0.37,
+      "systemSeconds": 0.04
+    },
+    {
+      "case": "file-count-budget",
+      "tool": "old-devkit",
+      "iteration": 3,
+      "exitCode": 0,
+      "wallMs": 47.847,
+      "elapsedSeconds": 0.04,
+      "maxRssKiB": 59976,
+      "userSeconds": 0.03,
+      "systemSeconds": 0.01
+    },
+    {
+      "case": "file-count-budget",
+      "tool": "new-devkit",
+      "iteration": 3,
+      "exitCode": 4,
+      "wallMs": 62.799,
+      "elapsedSeconds": 0.06,
+      "maxRssKiB": 65976,
+      "userSeconds": 0.05,
+      "systemSeconds": 0.02
+    },
+    {
+      "case": "oversized-text",
+      "tool": "old-devkit",
+      "iteration": 1,
+      "exitCode": 0,
+      "wallMs": 40.33,
+      "elapsedSeconds": 0.03,
+      "maxRssKiB": 61560,
+      "userSeconds": 0.03,
+      "systemSeconds": 0
+    },
+    {
+      "case": "oversized-text",
+      "tool": "new-devkit",
+      "iteration": 1,
+      "exitCode": 4,
+      "wallMs": 46.652,
+      "elapsedSeconds": 0.04,
+      "maxRssKiB": 63296,
+      "userSeconds": 0.04,
+      "systemSeconds": 0
+    },
+    {
+      "case": "oversized-text",
+      "tool": "gitleaks",
+      "iteration": 1,
+      "exitCode": 0,
+      "wallMs": 336.71,
+      "elapsedSeconds": 0.33,
+      "maxRssKiB": 65964,
+      "userSeconds": 0.32,
+      "systemSeconds": 0.02
+    },
+    {
+      "case": "oversized-text",
+      "tool": "new-devkit",
+      "iteration": 2,
+      "exitCode": 4,
+      "wallMs": 48.855,
+      "elapsedSeconds": 0.04,
+      "maxRssKiB": 62420,
+      "userSeconds": 0.04,
+      "systemSeconds": 0
+    },
+    {
+      "case": "oversized-text",
+      "tool": "gitleaks",
+      "iteration": 2,
+      "exitCode": 0,
+      "wallMs": 333.716,
+      "elapsedSeconds": 0.33,
+      "maxRssKiB": 65076,
+      "userSeconds": 0.32,
+      "systemSeconds": 0.02
+    },
+    {
+      "case": "oversized-text",
+      "tool": "old-devkit",
+      "iteration": 2,
+      "exitCode": 0,
+      "wallMs": 46.024,
+      "elapsedSeconds": 0.04,
+      "maxRssKiB": 61432,
+      "userSeconds": 0.03,
+      "systemSeconds": 0
+    },
+    {
+      "case": "oversized-text",
+      "tool": "gitleaks",
+      "iteration": 3,
+      "exitCode": 0,
+      "wallMs": 333.907,
+      "elapsedSeconds": 0.33,
+      "maxRssKiB": 63852,
+      "userSeconds": 0.31,
+      "systemSeconds": 0.02
+    },
+    {
+      "case": "oversized-text",
+      "tool": "old-devkit",
+      "iteration": 3,
+      "exitCode": 0,
+      "wallMs": 39.831,
+      "elapsedSeconds": 0.03,
+      "maxRssKiB": 61488,
+      "userSeconds": 0.03,
+      "systemSeconds": 0
+    },
+    {
+      "case": "oversized-text",
+      "tool": "new-devkit",
+      "iteration": 3,
+      "exitCode": 4,
+      "wallMs": 44.253,
+      "elapsedSeconds": 0.04,
+      "maxRssKiB": 62968,
+      "userSeconds": 0.03,
+      "systemSeconds": 0.01
+    }
+  ],
+  "provenance": {
+    "workflowRun": 49584599373,
+    "workflowUrl": "https://github.com/Khayom1/VEYROST-DEVKIT/actions/runs/49584599373",
+    "benchmarkJob": 152685543220,
+    "benchmarkLogUrl": "https://github.com/Khayom1/VEYROST-DEVKIT/actions/runs/49584599373/job/152685543220",
+    "packageJobs": [
+      152684982173,
+      152684983000
+    ],
+    "formatNote": "Sample observations are identical within each case/tool, as asserted by the runner, and stored once in summaries. All 45 individual timing/RSS samples are retained."
+  }
+}

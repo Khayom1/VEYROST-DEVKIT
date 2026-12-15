@@ -2,7 +2,71 @@
 
 ## Execution status
 
-**NOT YET EXECUTED for the integrated review implementation.** The scripts and workflow are reviewable source. Replace this section with the exact commit, CI run, measured results and limitations after actual execution; do not treat a workflow definition as a passing test.
+**PASS on exact implementation commit [4950fb323721f9db25b235e663ba61aa62c1812e](https://github.com/Khayom1/VEYROST-DEVKIT/commit/4950fb323721f9db25b235e663ba61aa62c1812e).** Actual [Review acceptance run 49584599373](https://github.com/Khayom1/VEYROST-DEVKIT/actions/runs/49584599373) completed successfully on 2026-12-15. The independent [Node 18/20/22 CI run 49584599376](https://github.com/Khayom1/VEYROST-DEVKIT/actions/runs/49584599376) also passed.
+
+- Installed package scenarios: **39/39 on Node 18.20.8 and 39/39 on Node 26.13.1**, through real tarball installation and both executable symlinks.
+- Current-LTS unit/filesystem suite: **98/98 passed, zero skipped**. Repeated execution of the same suite by the legacy CI is not counted as additional unique tests.
+- Browser: **8 HTML page/viewport scenarios and 4 SVG completeness/motion scenarios**, Chromium **160.0.8195.19**, Playwright **1.66.0**. HTML ran at 360px and 1280px; SVG tested reduced motion and normal motion. No remote report requests or browser errors were observed.
+- Package: version **0.3.0**, **55 files**, **182,046 unpacked bytes**. Development scripts, tests, workflows and local evidence were excluded; the installed help, capture, comparison and legacy report commands worked.
+- Benchmark: **45 actual CLI executions**, five corpora × three tools × three repetitions; official Gitleaks archive checksum passed before execution. Recorded at **2026-12-15T16:06:51.668Z**.
+
+[Machine-readable results](benchmark-2026-12-15.json) retain every timing/RSS sample and the exact policy, manifest, environment and package integrity metadata. Repeated per-sample observation objects are normalized into one summary per case/tool. Raw job logs: [Node 26 and browser](https://github.com/Khayom1/VEYROST-DEVKIT/actions/runs/49584599373/job/152684982173), [Node 18](https://github.com/Khayom1/VEYROST-DEVKIT/actions/runs/49584599373/job/152684983000), [benchmark](https://github.com/Khayom1/VEYROST-DEVKIT/actions/runs/49584599373/job/152685543220).
+
+One acceptance-test correction was necessary. [The first run](https://github.com/Khayom1/VEYROST-DEVKIT/actions/runs/49583338321) passed the installed workflows and HTML checks, then rejected a browser-computed SVG circumference with an unjustified fixed mathematical tolerance. SVG2 defines a user-agent-computed length, which can differ from exact 2πr. The corrected test retains exact authored radius 112, computed radius, 224px bounding dimensions, mathematical score/dash values and final CSS reveal checks, and compares the measured path length with an independently created circle in the same browser. Both measured **703.0150146484375**; authored circumference is **703.7167544041137**. Product SVG source was unchanged by that test correction. [SVG2 geometry interface](https://www.w3.org/TR/SVG2/types.html#InterfaceSVGGeometryElement) and [distance-along-path guidance](https://www.w3.org/TR/SVG2/paths.html#DistanceAlongAPath) explain the distinction.
+
+## Measured observations
+
+The new scanner takes more time and, in these cases, more peak RSS than the legacy scanner. Its canonical-path/file-identity checks, strict decoding, explicit coverage accounting and changed scope have measurable cost. It is not presented as a speed or memory improvement. All three complete-corpus new-DEVKIT median invocations in this run were below 335ms; this observation is not a universal latency guarantee.
+
+| Corpus | Tool | Median wall ms | Min–max wall ms | Median peak RSS MiB |
+| --- | --- | ---: | ---: | ---: |
+| small-clean | DEVKIT 0.2.0 | 39.515 | 36.590–39.847 | 57.32 |
+| small-clean | DEVKIT 0.3.0 | 50.673 | 49.994–51.576 | 62.27 |
+| small-clean | Gitleaks 8.30.1 | 332.253 | 328.619–337.762 | 62.74 |
+| many-small-files | DEVKIT 0.2.0 | 147.167 | 142.121–149.225 | 63.25 |
+| many-small-files | DEVKIT 0.3.0 | 334.246 | 330.610–336.501 | 73.23 |
+| many-small-files | Gitleaks 8.30.1 | 389.074 | 383.005–481.324 | 85.49 |
+| mixed-source | DEVKIT 0.2.0 | 106.230 | 101.554–107.590 | 81.88 |
+| mixed-source | DEVKIT 0.3.0 | 190.608 | 188.361–190.943 | 85.06 |
+| mixed-source | Gitleaks 8.30.1 | 365.199 | 363.935–370.053 | 77.92 |
+| file-count-budget | DEVKIT 0.2.0 | 47.424 | 42.468–47.847 | 58.45 |
+| file-count-budget | DEVKIT 0.3.0 | 62.886 | 62.799–63.077 | 64.30 |
+| file-count-budget | Gitleaks 8.30.1 | 350.266 | 346.110–352.613 | 74.86 |
+| oversized-text | DEVKIT 0.2.0 | 40.330 | 39.831–46.024 | 60.05 |
+| oversized-text | DEVKIT 0.3.0 | 46.652 | 44.253–48.855 | 61.49 |
+| oversized-text | Gitleaks 8.30.1 | 333.907 | 333.716–336.710 | 63.55 |
+
+These are whole installed CLI timings, including startup and JSON generation. Gitleaks runs a much broader default rule set; faster times here do not establish equivalent detection quality. Only three samples per cell were collected on a shared host.
+
+| Corpus | Tool | Observed credential-pattern findings | Exit code | Completeness evidence |
+| --- | --- | ---: | ---: | --- |
+| mixed-source | DEVKIT 0.2.0 | 4 | 0 | No DEVKIT coverage schema |
+| mixed-source | DEVKIT 0.3.0 | 5 | 0 | Complete for declared policy |
+| mixed-source | Gitleaks 8.30.1 | 5 | 1 | No DEVKIT coverage schema |
+| file-count-budget | DEVKIT 0.2.0 | 0 | 0 | No DEVKIT coverage schema |
+| file-count-budget | DEVKIT 0.3.0 | 0 | 4 | Incomplete: MAX_FILES |
+| file-count-budget | Gitleaks 8.30.1 | 1 | 1 | No DEVKIT coverage schema |
+| oversized-text | DEVKIT 0.2.0 | 1 | 0 | No DEVKIT coverage schema |
+| oversized-text | DEVKIT 0.3.0 | 0 | 4 | Incomplete: MAX_FILE_BYTES |
+| oversized-text | Gitleaks 8.30.1 | 0 | 0 | No DEVKIT coverage schema |
+
+On the mixed corpus, old DEVKIT observed four generated shapes; new DEVKIT and Gitleaks each observed five, including .env.production. This verifies the specific fixture, not representative recall or precision. The configured DEVKIT finding threshold is none for timing, so an observed credential can coexist with exit 0 on a complete scan. Exit 4 remains mandatory for new DEVKIT's exhausted scan budgets.
+
+The file-count case demonstrates legacy clipping without completeness evidence, new DEVKIT's explicit MAX_FILES refusal, and the peer's different policy that continues to the tail token. The oversized-file case shows the old scanner reading the large file, new DEVKIT refusing a complete result, and Gitleaks skipping the file under its configured size limit. A peer exit 0 is not interpreted as a DEVKIT completeness assertion.
+
+### Corpus identity and environment
+
+| Corpus | Files on disk | Bytes on disk | Manifest SHA256 |
+| --- | ---: | ---: | --- |
+| small-clean | 22 | 5084 | ae8efc9bae670eb463dfd598e997c504bc9374a080857570ec6c0a74bb587c89 |
+| many-small-files | 2510 | 242012 | 7d8b7398a3d95e66b2c3acb67c88e868d0d926ccfd797d7792b076b73485c6d3 |
+| mixed-source | 1015 | 4098386 | 71f33107b3539821788ceaefb1fa843caf6eb42b83d545e406baadfc62e9e2a5 |
+| file-count-budget | 711 | 91652 | aff168fa534e37ba21a275361cd085c94f94774d37c97e113cbd7cc396a24d97 |
+| oversized-text | 12 | 2002181 | ccabfa645162c3a4c4114de37866827c369bb8dc412e8cf18234c3c6a73dd32f |
+
+The benchmark names small-clean and many-small-files mean no seeded credential matches. To keep bare/suffixed environment files in scope, the generated .gitignore omits the .env exclusion; this deliberately produces a low-severity health finding. The private .benchmark-config.json is explicitly ignored by DEVKIT's content rules. File counts above describe all on-disk bytes, not a claim that every tool's default policy inspects identical selected bytes.
+
+Machine: Linux x64, kernel **7.0.0-1018-aws**, **4 logical CPUs**, **Intel(R) Xeon(R) 6975P-C**, **16,464,277,504 bytes total memory**; runner image **ubuntu24 / 20261129.29.1**. Runtime: **Node 26.13.1**, **npm 11.20.0**. The installed GNU time binary reported its version as **UNKNOWN**; that value is retained rather than replaced with an assumed package version. Scanner versions and the verified peer asset digest are exact.
 
 The benchmark does not publish a package, deploy a service, validate credentials, or upload project source. It generates disposable synthetic repositories, installs local tarballs with npm's offline mode, and deletes temporary corpora afterwards. Results remain in GitHub Actions logs and may be committed as a small synthetic result JSON. The workflow does not upload artifacts or enable cache storage.
 
