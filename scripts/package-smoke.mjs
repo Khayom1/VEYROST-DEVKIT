@@ -1,0 +1,337 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { createHash } from "node:crypto";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { healthyProject, githubToken, writeFixtureFile, manifest } from "./fixtures/review-corpus.mjs";
+
+const sourceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "veyrost-package-smoke-"));
+const packDirectory = path.join(temporary, "pack");
+const consumer = path.join(temporary, "consumer");
+const evidence = path.join(temporary, "evidence");
+for (const directory of [packDirectory, consumer, evidence]) fs.mkdirSync(directory);
+const npm = process.platform === "win32" ? "npm.cmd" : "npm";
+const results = [];
+let legacyBin;
+let reviewBin;
+let sequence = 0;
+
+function run(command, args, expected = 0, cwd = temporary) {
+  const result = spawnSync(command, args, {
+    cwd, encoding: "utf8", timeout: 45000, maxBuffer: 8 * 1024 * 1024,
+    env: { ...process.env, NO_COLOR: "1", npm_config_update_notifier: "false" }
+  });
+  assert.ifError(result.error);
+  assert.equal(result.signal, null, "subprocess must terminate normally");
+  assert.equal(result.status, expected, "Unexpected exit from " + path.basename(command) + " " + args.join(" ") + "\n" + result.stderr.slice(0, 1500) + "\n" + result.stdout.slice(0, 500));
+  return result;
+}
+function check(name, body) {
+  try {
+    body();
+    results.push(name);
+    console.log("PASS " + name);
+  } catch (error) {
+    console.error("FAIL " + name);
+    throw error;
+  }
+}
+function scan(root, expected = 0) {
+  return JSON.parse(run(legacyBin, [root, "--format", "json"], expected).stdout);
+}
+function snapshot(root, name, expected = 0) {
+  const file = path.join(evidence, String(++sequence) + "-" + name + ".json");
+  run(reviewBin, ["snapshot", root, "--output", file], expected);
+  return { file, document: JSON.parse(fs.readFileSync(file, "utf8")) };
+}
+function compare(before, after, expected = 0, extra = []) {
+  return JSON.parse(run(reviewBin, ["compare", before.file, after.file, "--format", "json", ...extra], expected).stdout);
+}
+function secretFindings(report) { return report.findings.filter((item) => /^SECRET/.test(item.ruleId)); }
+function assertPrivate(document, root, tokens = []) {
+  const serialized = JSON.stringify(document);
+  assert(!serialized.includes(root), "portable evidence must not contain absolute target paths");
+  assert(!serialized.includes("privateSourceSentinel"), "portable evidence must not contain source excerpts");
+  for (const token of tokens) {
+    assert(!serialized.includes(token), "portable evidence must not contain credentials");
+    assert(!serialized.includes(token.slice(0, 12)), "portable evidence must not contain credential prefixes");
+  }
+}
+function canonical(value) {
+  if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
+  if (value && typeof value === "object") return "{" + Object.keys(value).sort().map((key) => JSON.stringify(key) + ":" + canonical(value[key])).join(",") + "}";
+  return JSON.stringify(value);
+}
+function modifiedSnapshot(original, name, mutate, resign = true) {
+  const document = JSON.parse(JSON.stringify(original.document));
+  mutate(document);
+  if (resign) {
+    const { digest, ...unsigned } = document;
+    document.digest = { algorithm: "sha256", value: createHash("sha256").update(canonical(unsigned)).digest("hex") };
+  }
+  const file = path.join(evidence, String(++sequence) + "-" + name + ".json");
+  fs.writeFileSync(file, JSON.stringify(document));
+  return { file, document };
+}
+
+try {
+  check("npm pack and offline tarball installation expose both real executables", () => {
+    const packed = JSON.parse(run(npm, ["pack", "--json", "--offline", "--ignore-scripts", "--pack-destination", packDirectory], 0, sourceRoot).stdout);
+    assert.equal(packed.length, 1);
+    for (const file of ["src/cli.js", "src/review-cli.js", "LICENSE"]) {
+      assert(packed[0].files.some((item) => item.path === file), "package missing " + file);
+    }
+    fs.writeFileSync(path.join(consumer, "package.json"), JSON.stringify({ name: "local-package-consumer", private: true }));
+    run(npm, ["install", "--offline", "--ignore-scripts", "--no-audit", "--no-fund", "--package-lock=false", "--prefix", consumer, path.join(packDirectory, packed[0].filename)]);
+    const installed = path.join(consumer, "node_modules", "veyrost-devkit");
+    const pkg = JSON.parse(fs.readFileSync(path.join(installed, "package.json"), "utf8"));
+    assert.equal(pkg.license, "MIT");
+    assert.equal(Object.keys(pkg.dependencies || {}).length, 0, "runtime dependencies require an explicit design review");
+    assert.equal(Object.keys(pkg.optionalDependencies || {}).length, 0);
+    const suffix = process.platform === "win32" ? ".cmd" : "";
+    legacyBin = path.join(consumer, "node_modules", ".bin", "veyrost-devkit" + suffix);
+    reviewBin = path.join(consumer, "node_modules", ".bin", "veyrost-review" + suffix);
+    for (const bin of [legacyBin, reviewBin]) assert(fs.existsSync(bin), "missing installed binary");
+    console.log("PACKAGE " + JSON.stringify({ name: pkg.name, version: pkg.version, files: packed[0].files.length, unpackedBytes: packed[0].unpackedSize, integrity: packed[0].integrity, install: "offline tarball; lifecycle scripts disabled" }));
+  });
+  check("both installed binaries provide usable help", () => {
+    assert.match(run(legacyBin, ["--help"]).stdout, /VEYROST/i);
+    const help = run(reviewBin, ["--help"]).stdout;
+    assert.match(help, /snapshot/);
+    assert.match(help, /compare/);
+  });
+
+  const clean = healthyProject(path.join(temporary, "clean"));
+  const cleanManifest = manifest(clean);
+  let cleanEvidence;
+  check("complete repository scan is clean and reports schema2 coverage", () => {
+    const report = scan(clean);
+    assert.equal(report.schemaVersion, 2);
+    assert.equal(report.coverage.complete, true);
+    assert.equal(report.coverage.issues.length, 0);
+    assert.equal(report.summary.score, 100);
+    assert.equal(report.findings.length, 0);
+    assert(report.checks.some((item) => item.id === "changelog" && item.passed), "preserved changelog feature must be installed");
+  });
+  check("snapshot and compare are an installed end-to-end clean workflow", () => {
+    cleanEvidence = snapshot(clean, "clean");
+    assert.equal(cleanEvidence.document.kind, "veyrost-review-snapshot");
+    assert.equal(cleanEvidence.document.report.schemaVersion, 2);
+    assert.equal(cleanEvidence.document.report.coverage.complete, true);
+    assertPrivate(cleanEvidence.document, clean);
+    const compared = compare(cleanEvidence, cleanEvidence);
+    assert.equal(compared.comparable, true);
+    assert.equal(compared.status, "pass");
+    assert.equal(compared.counts.introduced, 0);
+    assert.equal(compared.counts.resolved, 0);
+  });
+  check("analysis leaves source unchanged and executes no project scripts", () => {
+    assert.equal(manifest(clean).sha256, cleanManifest.sha256);
+    assert(!fs.existsSync(path.join(clean, "EXECUTED.flag")));
+  });
+
+  const debt = healthyProject(path.join(temporary, "debt"));
+  const tokenA = githubToken("smoke-existing");
+  const tokenB = githubToken("smoke-new");
+  writeFixtureFile(debt, "src/credential.js", 'const privateSourceSentinel = "' + tokenA + '";\n');
+  let before;
+  let after;
+  check("snapshot can capture complete existing high debt without failing the capture", () => {
+    before = snapshot(debt, "before");
+    assert.equal(secretFindings(before.document.report).length, 1);
+    assertPrivate(before.document, debt, [tokenA]);
+    const legacy = scan(debt, 1);
+    assert.equal(legacy.coverage.complete, true);
+    assert.equal(secretFindings(legacy).length, 1);
+  });
+  check("unchanged debt stays visible without becoming a new regression", () => {
+    const same = snapshot(debt, "unchanged");
+    const diff = compare(before, same);
+    assert.equal(diff.counts.persisting, 1);
+    assert.equal(diff.counts.introduced, 0);
+    assert.equal(diff.counts.resolved, 0);
+  });
+  check("new high debt fails the default gate and honors explicit none threshold", () => {
+    writeFixtureFile(debt, "src/new.js", 'const value = "' + tokenB + '";\n');
+    after = snapshot(debt, "after");
+    const diff = compare(before, after, 1);
+    assert.equal(diff.status, "fail");
+    assert.equal(diff.counts.introduced, 1);
+    assert.equal(diff.counts.persisting, 1);
+    assertPrivate(diff, debt, [tokenA, tokenB]);
+    assert.equal(compare(before, after, 0, ["--fail-on", "none"]).status, "pass");
+  });
+  check("removing a previously observed finding resolves it on a complete scan", () => {
+    fs.unlinkSync(path.join(debt, "src", "credential.js"));
+    const removed = snapshot(debt, "removed");
+    const diff = compare(after, removed);
+    assert.equal(diff.counts.resolved, 1);
+    assert.equal(diff.counts.persisting, 1);
+    assert.equal(diff.counts.introduced, 0);
+  });
+
+  const rotation = healthyProject(path.join(temporary, "rotation"));
+  writeFixtureFile(rotation, "credential.js", 'const token = "' + tokenA + '";\n');
+  const rotationBefore = snapshot(rotation, "rotation-before");
+  check("a credential change at the same location is new material debt", () => {
+    writeFixtureFile(rotation, "credential.js", 'const token = "' + tokenB + '";\n');
+    const changed = snapshot(rotation, "rotation-after");
+    const diff = compare(rotationBefore, changed, 1);
+    assert.equal(diff.counts.introduced, 1);
+    assert.equal(diff.counts.resolved, 1);
+  });
+  check("line moves alone preserve stable credential identity", () => {
+    writeFixtureFile(rotation, "credential.js", '\n\nconst token = "' + tokenA + '";\n');
+    const shifted = snapshot(rotation, "shifted");
+    const diff = compare(rotationBefore, shifted);
+    assert.equal(diff.counts.persisting, 1);
+    assert.equal(diff.counts.introduced, 0);
+    assert.equal(diff.counts.resolved, 0);
+  });
+  check("duplicate occurrences are counted and an extra copy is a regression", () => {
+    writeFixtureFile(rotation, "credential.js", 'const tokens = ["' + tokenA + '", "' + tokenA + '"];\n');
+    const duplicates = snapshot(rotation, "duplicates");
+    assert.equal(secretFindings(duplicates.document.report).length, 2);
+    const diff = compare(rotationBefore, duplicates, 1);
+    assert.equal(diff.counts.persisting, 1);
+    assert.equal(diff.counts.introduced, 1);
+  });
+
+  check("bare and suffixed environment files are inspected when not ignored", () => {
+    const env = healthyProject(path.join(temporary, "environment"), { ignoreEnv: false });
+    writeFixtureFile(env, ".env", "VALUE=" + tokenA + "\n");
+    writeFixtureFile(env, ".env.production", "VALUE=" + tokenB + "\n");
+    const report = scan(env, 1);
+    assert.equal(report.coverage.complete, true);
+    const files = secretFindings(report).map((item) => item.location.file).sort();
+    assert.deepEqual(files, [".env", ".env.production"]);
+  });
+  check("policy exclusions remain explicit without following outside symlinks", () => {
+    const excluded = healthyProject(path.join(temporary, "exclusions"));
+    const outside = writeFixtureFile(temporary, "outside.txt", tokenA);
+    writeFixtureFile(excluded, "binary.dat", Buffer.from([0, 1, 2, 3]));
+    fs.symlinkSync(outside, path.join(excluded, "outside.js"));
+    const report = scan(excluded);
+    assert.equal(report.coverage.complete, true);
+    assert.equal(secretFindings(report).length, 0);
+    assert.equal(report.coverage.counts.symlinksSkipped, 1);
+    assert.equal(report.coverage.counts.unsupportedFiles, 1);
+  });
+
+  let incompleteEvidence;
+  for (const [limit, value, issue] of [
+    ["maxFiles", 1, "MAX_FILES"],
+    ["maxFileBytes", 1, "MAX_FILE_BYTES"],
+    ["maxTotalBytes", 1, "MAX_TOTAL_BYTES"],
+    ["maxDirectories", 1, "MAX_DIRECTORIES"],
+    ["maxEntries", 1, "MAX_ENTRIES"],
+    ["maxDepth", 0, "MAX_DEPTH"],
+    ["maxFindings", 1, "MAX_FINDINGS"]
+  ]) {
+    check(limit + " exhaustion returns incomplete even with failOn none", () => {
+      const limited = healthyProject(path.join(temporary, "limited-" + limit));
+      writeFixtureFile(limited, "credential.js", tokenA + "\n" + tokenB + "\n");
+      writeFixtureFile(limited, "veyrost.config.json", JSON.stringify({ [limit]: value, failOn: "none" }));
+      const report = scan(limited, 4);
+      assert.equal(report.coverage.complete, false);
+      assert(report.coverage.issues.some((item) => item.code === issue), issue + " must be disclosed");
+      if (limit === "maxFiles") incompleteEvidence = snapshot(limited, "incomplete", 4);
+    });
+  }
+  check("incomplete comparisons are never clean and do not invent resolutions", () => {
+    const diff = compare(before, incompleteEvidence, 4, ["--fail-on", "none"]);
+    assert.equal(diff.comparable, false);
+    assert.equal(diff.status, "incomplete");
+    assert.equal(diff.counts.resolved, 0);
+    assert.equal(diff.resolved.length, 0);
+    assert(diff.counts.unobserved >= 1);
+  });
+  for (const format of ["text", "markdown", "html", "svg", "badge"]) {
+    check("legacy " + format + " prominently discloses incomplete coverage", () => {
+      const limited = path.join(temporary, "limited-maxFiles");
+      assert.match(run(legacyBin, [limited, "--format", format], 4).stdout, /INCOMPLETE/i);
+    });
+  }
+  check("binary and invalid UTF8 selected text cannot masquerade as a clean scan", () => {
+    for (const [name, bytes] of [["binary", Buffer.from([0, 1, 2])], ["utf8", Buffer.from([0xc3, 0x28])]]) {
+      const invalid = healthyProject(path.join(temporary, name));
+      writeFixtureFile(invalid, "selected.txt", bytes);
+      writeFixtureFile(invalid, "veyrost.config.json", JSON.stringify({ failOn: "none" }));
+      const report = scan(invalid, 4);
+      assert.equal(report.coverage.complete, false);
+      assert(report.coverage.issues.length > 0);
+    }
+  });
+  check("changed ignore policy is incomparable and thresholds alone are not policy", () => {
+    const policy = healthyProject(path.join(temporary, "policy"));
+    const original = snapshot(policy, "policy-before");
+    writeFixtureFile(policy, "veyrost.config.json", JSON.stringify({ failOn: "none" }));
+    const thresholdOnly = snapshot(policy, "threshold-only");
+    assert.equal(compare(original, thresholdOnly).comparable, true);
+    writeFixtureFile(policy, "veyrost.config.json", JSON.stringify({ ignorePatterns: ["unused/**"], failOn: "none" }));
+    const changedPolicy = snapshot(policy, "policy-after");
+    const diff = compare(original, changedPolicy, 4, ["--fail-on", "none"]);
+    assert.equal(diff.status, "incompatible");
+    assert.equal(diff.counts.resolved, 0);
+  });
+  check("corrupted evidence fails digest validation", () => {
+    const altered = modifiedSnapshot(before, "bad-digest", (doc) => { doc.report.findings[0].title = "changed"; }, false);
+    run(reviewBin, ["compare", before.file, altered.file], 2);
+  });
+  check("re-signed hostile snapshot paths and control strings still fail validation", () => {
+    for (const value of ["../outside.js", "/outside.js", "C:\\outside.js", "safe\u001b[31m.js"]) {
+      const invalid = modifiedSnapshot(before, "hostile-path", (doc) => { doc.report.findings[0].location.file = value; });
+      const result = run(reviewBin, ["compare", before.file, invalid.file], 2);
+      assert(!result.stderr.includes("\u001b"), "terminal diagnostics must not echo escape sequences");
+    }
+    const invalid = modifiedSnapshot(before, "hostile-message", (doc) => { doc.report.findings[0].message = "bad\u001b[31mmessage"; });
+    const result = run(reviewBin, ["compare", before.file, invalid.file], 2);
+    assert(!result.stderr.includes("\u001b"));
+  });
+  check("compare provides all documented formats with safely escaped filenames", () => {
+    const hostile = healthyProject(path.join(temporary, "hostile-filename"));
+    writeFixtureFile(hostile, "<img src=x onerror=alert(1)>.js", tokenA);
+    const hostileEvidence = snapshot(hostile, "hostile");
+    for (const format of ["text", "json", "markdown", "html"]) {
+      const rendered = run(reviewBin, ["compare", cleanEvidence.file, hostileEvidence.file, "--format", format], 1).stdout;
+      assert(rendered.length > 50);
+      if (format === "html") {
+        assert(!rendered.includes("<img src=x"), "filename must not become an HTML element");
+        assert.match(rendered, /&lt;img/);
+      }
+    }
+  });
+  check("output never overwrites source, existing evidence, or symlink targets", () => {
+    const readme = path.join(clean, "README.md");
+    const original = fs.readFileSync(readme, "utf8");
+    run(legacyBin, [clean, "--output", readme], 2);
+    run(reviewBin, ["snapshot", clean, "--output", readme], 2);
+    run(reviewBin, ["snapshot", clean, "--output", cleanEvidence.file], 2);
+    const inside = path.join(clean, "new-evidence.json");
+    run(reviewBin, ["snapshot", clean, "--output", inside], 2);
+    assert(!fs.existsSync(inside));
+    const link = path.join(evidence, "symlink.json");
+    fs.symlinkSync(readme, link);
+    run(reviewBin, ["snapshot", clean, "--output", link], 2);
+    run(legacyBin, [clean, "--output", link], 2);
+    assert.equal(fs.readFileSync(readme, "utf8"), original);
+    assert.equal(JSON.parse(fs.readFileSync(cleanEvidence.file, "utf8")).digest.value, cleanEvidence.document.digest.value);
+  });
+  check("missing CLI values are usage errors in both installed binaries", () => {
+    run(legacyBin, [clean, "--output"], 2);
+    run(legacyBin, [clean, "--config", "--format", "json"], 2);
+    run(reviewBin, ["snapshot", clean, "--output"], 2);
+    run(reviewBin, ["compare", before.file, after.file, "--fail-on"], 2);
+  });
+  console.log("PACKAGE_SMOKE_RESULT " + JSON.stringify({
+    checks: results.length, passed: results.length, failed: 0,
+    node: process.version, platform: process.platform, architecture: process.arch,
+    execution: "npm-packed, offline locally installed binaries; synthetic temporary targets",
+    cases: results
+  }));
+} finally {
+  fs.rmSync(temporary, { recursive: true, force: true });
+}
