@@ -1,23 +1,46 @@
 import { createFinding } from "../findings.js";
-const RULES = [
-  ["SECRET001", "Private key header", /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/g, "high"],
-  ["SECRET002", "GitHub token pattern", /\b(?:ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{30,})\b/g, "high"],
-  ["SECRET003", "AWS access key pattern", /\bAKIA[0-9A-Z]{16}\b/g, "high"]
-];
-export function scanSecretText(file, content) {
-  const findings = [];
+import { DEFAULT_LIMITS } from "../constants.js";
+
+export function scanSecretText(file, content, options = {}) {
   const text = String(content || "");
-  for (const [ruleId, title, regex, severity] of RULES) {
-    regex.lastIndex = 0;
-    for (const match of text.matchAll(regex)) {
-      const line = text.slice(0, match.index).split("\n").length;
-      findings.push(createFinding({ ruleId, title, severity, message:"A value matching a known credential pattern was detected. Review locally; this may be a false positive.", file, line, recommendation:"Do not commit credentials. Revoke and rotate any real exposed secret." }));
+  const findings = [];
+  const budget = options.budget || { remaining: DEFAULT_LIMITS.maxFindings, exceeded: false };
+  const matcher = /(-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----)|(\b(?:ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{30,})\b)|(\bAKIA[0-9A-Z]{16}\b)/g;
+  let cursor = 0;
+  let line = 1;
+  for (let match; (match = matcher.exec(text)) !== null;) {
+    if (budget.remaining <= 0) {
+      budget.exceeded = true;
+      options.onLimit?.();
+      break;
     }
+    while (cursor < match.index) {
+      if (text.charCodeAt(cursor) === 10) line += 1;
+      cursor += 1;
+    }
+    const ruleId = match[1] ? "SECRET001" : match[2] ? "SECRET002" : "SECRET003";
+    const title = match[1] ? "Private key header" : match[2] ? "GitHub token pattern" : "AWS access key pattern";
+    let material = match[0];
+    if (match[1]) {
+      const footer = match[0].replace("BEGIN", "END");
+      const footerAt = text.indexOf(footer, matcher.lastIndex);
+      const end = footerAt === -1 ? text.length : footerAt + footer.length;
+      // A PEM block is one occurrence; consume it once. An unterminated block
+      // consumes to EOF. Normalizing whitespace avoids line-wrap-only changes.
+      material = text.slice(match.index, end).replace(/\s/g, "");
+      matcher.lastIndex = end;
+    }
+    findings.push(createFinding({
+      ruleId, title, severity: "high", file, line, material,
+      message: "A credential-like pattern was found. No credential value is included in this report.",
+      recommendation: "Verify the match, rotate any exposed credential, and remove it from version history."
+    }));
+    budget.remaining -= 1;
   }
+  Object.defineProperty(findings, "complete", { value: !budget.exceeded, enumerable: false });
   return findings;
 }
 export function checkSecrets(scan) {
   const findings = (scan.secretFindings || []).flat();
-  const passed = findings.length===0;
-  return { id:"secrets", passed, points:passed?20:0, possible:20, findings };
+  return { id: "secrets", passed: findings.length === 0, points: findings.length === 0 ? 20 : 0, possible: 20, findings };
 }

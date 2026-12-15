@@ -37,3 +37,45 @@ test("loadConfig rejects a default config symlink that escapes the repository ro
     fs.rmSync(outside, { recursive: true, force: true });
   }
 });
+
+test("configuration rejects malformed shapes, unknown keys and every excessive limit",()=>{
+  for(const value of [null,[],true,"x",7]) assert.throws(()=>validateConfig(value),/object/);
+  assert.throws(()=>validateConfig({maxFiels:2}),/Unsupported/);
+  for(const key of ["maxFiles","maxFileBytes","maxTotalBytes","maxDirectories","maxEntries","maxDepth","maxFindings","maxIssues"]) {
+    assert.throws(()=>validateConfig({[key]:Number.MAX_SAFE_INTEGER}),new RegExp(key));
+    assert.throws(()=>validateConfig({[key]:1.5}),new RegExp(key));
+    assert.throws(()=>validateConfig({[key]:-1}),new RegExp(key));
+  }
+  assert.equal(validateConfig({maxDepth:0}).maxDepth,0);
+  assert.throws(()=>validateConfig({ignorePatterns:["bad\nline"]}),/ignorePatterns/);
+  assert.throws(()=>validateConfig({excludedDirectories:["../outside"]}),/directory names/);
+});
+test("both default and explicit config files are bounded and parse errors contain no input",()=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),"veyrost-config-limit-"));
+  const file=path.join(root,"veyrost.config.json");
+  try {
+    fs.writeFileSync(file," ".repeat(65537));
+    assert.throws(()=>loadConfig(root),/65536-byte/);
+    assert.throws(()=>loadConfig(root,file),/65536-byte/);
+    const privateText=["ghp_","Z".repeat(32)].join("");
+    fs.writeFileSync(file,'{"invalid":'+privateText+'}');
+    for(const selected of [undefined,file]) {
+      assert.throws(()=>loadConfig(root,selected),(error)=>error.message==="Configuration is not valid JSON."&&!error.message.includes(privateText));
+    }
+    fs.writeFileSync(file,Buffer.from([0xc3,0x28]));
+    assert.throws(()=>loadConfig(root),/UTF-8/);
+  } finally {fs.rmSync(root,{recursive:true,force:true});}
+});
+test("explicit configuration remains allowed outside the repository but cannot be a symlink",()=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),"veyrost-external-config-"));
+  const outside=fs.mkdtempSync(path.join(os.tmpdir(),"veyrost-external-policy-"));
+  const file=path.join(outside,"config.json");
+  try {
+    fs.writeFileSync(file,JSON.stringify({maxFiles:9}));
+    assert.equal(loadConfig(root,file).maxFiles,9);
+    if(process.platform!=="win32") {
+      fs.symlinkSync(file,path.join(outside,"alias.json"));
+      assert.throws(()=>loadConfig(root,path.join(outside,"alias.json")),/regular file/);
+    }
+  } finally {fs.rmSync(root,{recursive:true,force:true});fs.rmSync(outside,{recursive:true,force:true});}
+});
