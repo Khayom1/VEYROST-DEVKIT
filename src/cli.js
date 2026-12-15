@@ -9,7 +9,7 @@ import { renderMarkdown } from "./markdown-report.js";
 import { renderHtml } from "./html-report.js";
 import { renderSvg } from "./svg-report.js";
 import { renderBadge } from "./badge.js";
-import { writeOutput, validateOutputPath, OutputError } from "./output.js";
+import { writeOutput, validateOutputPath, validateOutputSize, OutputError } from "./output.js";
 import { getExitCode, EXIT_CODES } from "./exit-codes.js";
 import { renderHelp } from "./cli-help.js";
 import { safeTerminal } from "./review-render.js";
@@ -37,7 +37,7 @@ try {
     try { config=loadConfig(root,options.config); }
     catch { throw new UsageError("Configuration is unavailable, invalid or exceeds its safety limits."); }
     const report=analyzeRepository(root,config);
-    const output=render(report,options.format);
+    const output=validateOutputSize(render(report,options.format));
     if (options.output) console.log("Report written to "+safeTerminal(writeOutput(options.output,output,{forbiddenRoots:[root]})));
     else process.stdout.write(output.endsWith("\n")?output:output+"\n");
     process.exitCode=getExitCode(report,options.strict,config.failOn);

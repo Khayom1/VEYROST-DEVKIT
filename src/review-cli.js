@@ -8,7 +8,7 @@ import { TOOL_VERSION } from "./constants.js";
 import { createSnapshot, readSnapshot, serializeSnapshot, SnapshotError } from "./review-snapshot.js";
 import { compareSnapshots } from "./review-compare.js";
 import { renderComparison, safeTerminal } from "./review-render.js";
-import { writeOutput, validateOutputPath, OutputError } from "./output.js";
+import { writeOutput, validateOutputPath, validateOutputSize, OutputError } from "./output.js";
 
 class UsageError extends Error {}
 function requireValue(option, value, separated) {
@@ -118,7 +118,7 @@ export function runReview(argv = process.argv.slice(2), io = process) {
       return snapshot.report.coverage.complete ? 0 : 4;
     }
     const result = compareSnapshots(readSnapshot(options.before),readSnapshot(options.after),{failOn:options.failOn});
-    const output = renderComparison(result,options.format);
+    const output = validateOutputSize(renderComparison(result,options.format));
     if (options.output) io.stdout.write("Review written to " + safeTerminal(writeOutput(options.output,output)) + "\n");
     else io.stdout.write(output);
     return result.exitCode;

@@ -43,12 +43,17 @@ export function validateOutputPath(filePath, options = {}) {
   }
 }
 
+export function validateOutputSize(content) {
+  const text = String(content);
+  if (Buffer.byteLength(text, "utf8") > 64 * 1024 * 1024) throw new OutputError("Output exceeds the 64 MiB artifact limit.");
+  return text;
+}
+
 /** Publish a complete artifact without overwriting anything or following output links. */
 export function writeOutput(filePath, content, options = {}) {
   const target = validateOutputPath(filePath, options);
   const parent = path.dirname(target);
-  const text = String(content);
-  if (Buffer.byteLength(text, "utf8") > 64 * 1024 * 1024) throw new OutputError("Output exceeds the 64 MiB artifact limit.");
+  const text = validateOutputSize(content);
   const initialParent = checkParents(parent);
   const temporary = path.join(parent, ".veyrost-" + randomBytes(12).toString("hex") + ".tmp");
   let descriptor = null;

@@ -337,3 +337,9 @@ test("SVG animation has a static reduced-motion state and no unbounded SMIL puls
   assert.match(svg,/prefers-reduced-motion:reduce/);
   assert.match(svg,/\.score-arc,\.pulse\{animation:none\}/);
 });
+
+test("an oversized rendered artifact is rejected before creating any output file", (t) => {
+  const root=temporary(t), target=path.join(root,"too-large.txt");
+  assert.throws(() => writeOutput(target,"x".repeat(64*1024*1024+1)),/64 MiB/);
+  assert.deepEqual(fs.readdirSync(root),[]);
+});
