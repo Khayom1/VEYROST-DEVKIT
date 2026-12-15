@@ -1,21 +1,27 @@
-import { escapeHtml } from "./text.js";
+import { safeMarkdown as e, coverageNotice, coverageStatus } from "./review-render.js";
 export function renderMarkdown(report) {
   const s = report.summary;
-  const lines = ["# " + report.tool + " — Repository Health", "", "> Generated: " + report.generatedAt, "",
-    "## Summary", "", "| Metric | Result |", "|---|---:|",
-    "| Health score | **" + s.score + "/100 (" + s.grade + ")** |",
-    "| Files scanned | " + s.filesScanned + " |",
-    "| Checks passed | " + s.checksPassed + "/" + s.checksTotal + " |",
-    "| Findings | " + s.findings + " |", "", "## Checks", "",
-    "| Check | Result | Points |", "|---|---|---:|"];
-  for (const check of report.checks) lines.push("| " + check.id + " | " + (check.passed ? "PASS" : "REVIEW") + " | " + check.points + "/" + check.possible + " |");
+  const provisional = coverageStatus(report) !== "COMPLETE";
+  const lines = ["# " + e(report.tool) + " — Repository Health", "", "> " + e(coverageNotice(report)), "",
+    "Generated: " + e(report.generatedAt), "", "## Summary", "", "| Metric | Result |", "|---|---:|",
+    "| " + (provisional ? "Observed score (provisional)" : "Health score") + " | **" + e(s.score) + "/100 (" + e(s.grade) + ")** |",
+    "| Files enumerated | " + e(s.filesScanned) + " |",
+    "| Checks passed | " + e(s.checksPassed) + "/" + e(s.checksTotal) + " |",
+    "| Findings | " + e(s.findings) + " |"];
+  if (report.coverage) {
+    lines.push("", "## Coverage", "", "Files read: " + report.coverage.counts.filesRead + "; bytes read: " + report.coverage.counts.bytesRead + ".", "");
+    for (const issue of report.coverage.issues) lines.push("- **" + e(issue.code) + "**: " + e(issue.path));
+  }
+  lines.push("", "## Checks", "", "| Check | Result | Points |", "|---|---|---:|");
+  for (const check of report.checks) lines.push("| " + e(check.id) + " | " + (check.passed ? "PASS" : "REVIEW") + " | " + e(check.points) + "/" + e(check.possible) + " |");
   lines.push("", "## Findings", "");
-  if (!report.findings.length) lines.push("No findings from the configured checks.");
-  else for (const item of report.findings) lines.push("- **" + item.severity.toUpperCase() + " — " + item.title + "** (" + (item.location?.file || "repository") + "): " + item.message);
+  if (!report.findings.length) lines.push("No findings were observed within the inspected scope.");
+  else for (const item of report.findings) lines.push("- **" + e(item.severity.toUpperCase()) + " — " + e(item.title) + "** (" +
+    e((item.location?.file || "repository") + (item.location?.line ? ":" + item.location.line : "")) + "): " + e(item.message));
   lines.push("", "## Next steps", "");
-  const actions = report.findings.filter((item) => item.recommendation).slice(0, 12);
-  if (!actions.length) lines.push("Keep checks passing and review changes regularly.");
-  else actions.forEach((item, i) => lines.push((i + 1) + ". " + item.recommendation));
-  lines.push("", "---", "", "Generated locally by " + report.tool + ". The score is advisory, not a security certification.", "");
+  const actions = report.findings.filter((item) => item.recommendation).slice(0,12);
+  if (!actions.length) lines.push(provisional ? "Resolve coverage issues and scan again before using a gate." : "Keep checks passing and review changes regularly.");
+  else actions.forEach((item,i) => lines.push((i+1) + ". " + e(item.recommendation)));
+  lines.push("", "---", "", "Generated locally by " + e(report.tool) + ". The score is advisory, not a security certification.", "");
   return lines.join("\n");
 }

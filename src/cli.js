@@ -12,12 +12,13 @@ import { renderBadge } from "./badge.js";
 import { writeOutput } from "./output.js";
 import { getExitCode, EXIT_CODES } from "./exit-codes.js";
 import { renderHelp } from "./cli-help.js";
+import { safeTerminal } from "./review-render.js";
 function render(report, format) {
   if (format==="json") return JSON.stringify(report,null,2) + "\n";
   if (format==="markdown" || format==="md") return renderMarkdown(report);
   if (format==="html") return renderHtml(report);
   if (format==="svg") return renderSvg(report);
-  if (format==="badge") return renderBadge(report.summary.score,report.summary.grade);
+  if (format==="badge") return renderBadge(report.summary.score,report.summary.grade,report.coverage);
   return formatTerminal(report);
 }
 try {
@@ -29,11 +30,11 @@ try {
     const config=loadConfig(root,options.config);
     const report=analyzeRepository(root,config);
     const output=render(report,options.format);
-    if (options.output) console.log("Report written to "+writeOutput(options.output,output));
+    if (options.output) console.log("Report written to "+safeTerminal(writeOutput(options.output,output,{forbiddenRoots:[root]})));
     else process.stdout.write(output.endsWith("\n")?output:output+"\n");
     process.exitCode=getExitCode(report,options.strict,config.failOn);
   }
 } catch(error) {
-  console.error("VEYROST-DEVKIT: "+error.message);
+  console.error("VEYROST-DEVKIT: "+safeTerminal(error.message));
   process.exitCode=EXIT_CODES.USAGE;
 }

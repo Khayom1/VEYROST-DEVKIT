@@ -1,0 +1,123 @@
+/** Escape terminal controls and bidirectional overrides without concealing their presence. */
+export function safeTerminal(value) {
+  return String(value ?? "").replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/gu,
+    (character) => "\\u" + character.charCodeAt(0).toString(16).padStart(4,"0"));
+}
+export function safeHtml(value) {
+  return safeTerminal(value).replace(/[&<>"']/g, (character) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[character]);
+}
+export function safeMarkdown(value) {
+  return safeTerminal(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/[\\\x60*_[\]{}()#!|~]/g, "\\$&");
+}
+export function coverageStatus(report) {
+  if (report.coverage?.complete === true && Array.isArray(report.coverage.issues) && report.coverage.issues.length === 0) return "COMPLETE";
+  return report.coverage ? "INCOMPLETE" : "UNKNOWN";
+}
+export function coverageNotice(report) {
+  const state = coverageStatus(report);
+  if (state === "COMPLETE") return "COMPLETE for the declared scan policy. This is not a security certification.";
+  if (state === "UNKNOWN") return "INCOMPLETE / UNKNOWN coverage: this report has no verifiable coverage metadata.";
+  return "INCOMPLETE: the score and findings describe only inspected evidence; do not use this report as a clean gate.";
+}
+const GROUPS = [
+  ["introduced","Introduced"],["worsened","Worsened"],["persisting","Persisting debt"],
+  ["resolved","Resolved"],["unobserved","Unobserved — resolution unconfirmed"]
+];
+function location(finding) { return (finding.location?.file || "repository") + (finding.location?.line ? ":" + finding.location.line : ""); }
+function findingLine(value, key) {
+  const finding = key === "worsened" ? value.after : value;
+  const change = key === "worsened" ? value.before.severity.toUpperCase() + " → " : "";
+  return change + finding.severity.toUpperCase() + " " + finding.ruleId + " " + location(finding) +
+    " — " + finding.title + ". " + finding.message + " " + finding.recommendation;
+}
+function decision(result) {
+  if (!result.comparable) return "Comparison is provisional. Missing findings are unobserved, never confirmed resolved.";
+  if (result.status === "fail") return "Introduced or worsened findings meet the " + result.failOn + " threshold.";
+  return "No introduced or worsened findings meet the " + result.failOn + " threshold. Existing debt remains visible.";
+}
+function coverageLines(result) {
+  const lines = [];
+  for (const name of ["before","after"]) {
+    const coverage = result[name].coverage;
+    lines.push(name + ": " + (coverage.complete ? "COMPLETE" : "INCOMPLETE") + " · " +
+      coverage.counts.filesRead + "/" + coverage.counts.filesDiscovered + " files read · " + coverage.counts.bytesRead + " bytes");
+    for (const issue of coverage.issues) lines.push("  " + issue.code + " " + issue.path);
+  }
+  return lines;
+}
+function renderText(result) {
+  const lines = ["VEYROST REVIEW — " + result.status.toUpperCase(),decision(result),
+    "Exit code: " + result.exitCode + " · threshold: " + result.failOn,
+    "Score: " + result.score.before + " → " + result.score.after + " (" + (result.score.delta >= 0 ? "+" : "") +
+      result.score.delta + ")" + (result.score.provisional ? " [PROVISIONAL]" : ""),
+    "Introduced " + result.counts.introduced + " · worsened " + result.counts.worsened +
+      " · persisting " + result.counts.persisting + " · resolved " + result.counts.resolved + " · unobserved " + result.counts.unobserved];
+  if (result.reasons.length) lines.push("Reasons: " + result.reasons.join(", "));
+  lines.push("","Coverage:",...coverageLines(result).map(safeTerminal));
+  for (const [key,title] of GROUPS) {
+    lines.push("",title + " (" + result[key].length + ")" + (!result.comparable && ["introduced","worsened"].includes(key) ? " [PROVISIONAL]" : ""));
+    if (!result[key].length) lines.push("  None observed.");
+    for (const value of result[key]) lines.push("  " + safeTerminal(findingLine(value,key)));
+  }
+  lines.push("","Checks:");
+  for (const check of result.checks) {
+    const points = (value) => value ? value.points + "/" + value.possible + (value.passed ? " PASS" : " REVIEW") : "unobserved";
+    lines.push("  " + safeTerminal(check.id) + ": " + points(check.before) + " → " + points(check.after) + " [" + check.change + "]");
+  }
+  lines.push("","Evidence digests detect accidental changes; they do not authenticate a scan.","");
+  return lines.join("\n");
+}
+function renderMarkdown(result) {
+  const lines = ["# VEYROST review — " + result.status.toUpperCase(),"",decision(result),"",
+    "**Exit code:** " + result.exitCode + " · **Threshold:** " + result.failOn,
+    "**Score:** " + result.score.before + " → " + result.score.after + (result.score.provisional ? " (provisional)" : ""),"",
+    "| Classification | Occurrences |","|---|---:|"];
+  for (const [key,title] of GROUPS) lines.push("| " + safeMarkdown(title) + " | " + result[key].length + " |");
+  if (result.reasons.length) lines.push("","**Reasons:** " + result.reasons.map(safeMarkdown).join(", "));
+  lines.push("","## Coverage","");
+  for (const line of coverageLines(result)) lines.push("- " + safeMarkdown(line));
+  for (const [key,title] of GROUPS) {
+    lines.push("","## " + safeMarkdown(title) + (!result.comparable && ["introduced","worsened"].includes(key) ? " (provisional)" : ""),"");
+    if (!result[key].length) lines.push("None observed.");
+    for (const value of result[key]) lines.push("- " + safeMarkdown(findingLine(value,key)));
+  }
+  lines.push("","## Check changes","","| Check | Before | After | Change |","|---|---:|---:|---|");
+  for (const check of result.checks) {
+    const points = (value) => value ? value.points + "/" + value.possible + (value.passed ? " PASS" : " REVIEW") : "unobserved";
+    lines.push("| " + safeMarkdown(check.id) + " | " + points(check.before) + " | " + points(check.after) + " | " + check.change + " |");
+  }
+  lines.push("","Evidence digests detect accidental changes; they do not authenticate a scan.","");
+  return lines.join("\n");
+}
+function renderHtml(result) {
+  const summary = GROUPS.map(([key,title]) => "<tr><th scope=\"row\">" + safeHtml(title) + "</th><td>" + result[key].length + "</td></tr>").join("");
+  const sections = GROUPS.map(([key,title]) => "<section><h2>" + safeHtml(title) +
+    (!result.comparable && ["introduced","worsened"].includes(key) ? " (provisional)" : "") +
+    "</h2>" + (result[key].length ? "<ul>" + result[key].map((value) => "<li>" + safeHtml(findingLine(value,key)) + "</li>").join("") + "</ul>" : "<p>None observed.</p>") + "</section>").join("");
+  const checks = result.checks.map((check) => {
+    const points = (value) => value ? value.points + "/" + value.possible + (value.passed ? " PASS" : " REVIEW") : "unobserved";
+    return "<tr><th scope=\"row\">" + safeHtml(check.id) + "</th><td>" + points(check.before) + "</td><td>" + points(check.after) + "</td><td>" + check.change + "</td></tr>";
+  }).join("");
+  return "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
+    "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">" +
+    "<title>VEYROST review — " + safeHtml(result.status) + "</title><style>" +
+    "body{font:16px/1.6 system-ui,sans-serif;background:#0b1020;color:#e8edf7;margin:auto;max-width:1000px;padding:24px}main{padding:24px;border:1px solid #536680;border-radius:16px}" +
+    "h1,h2{color:#9de6ff}.status{border-left:6px solid #ffcb76;padding:12px;background:#18243a}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid #536680}" +
+    "li,p,td,th{overflow-wrap:anywhere}section{margin-top:32px}small{color:#c1cde0}@media(prefers-reduced-motion:reduce){*{animation:none}}" +
+    "</style></head><body><main><h1>VEYROST review — " + safeHtml(result.status.toUpperCase()) + "</h1>" +
+    "<p class=\"status\">" + safeHtml(decision(result)) + "</p><p>Exit " + result.exitCode + " · threshold " + safeHtml(result.failOn) +
+    " · score " + result.score.before + " → " + result.score.after + (result.score.provisional ? " (provisional)" : "") + "</p>" +
+    (result.reasons.length ? "<p>Reasons: " + result.reasons.map(safeHtml).join(", ") + "</p>" : "") +
+    "<table><caption>Finding occurrences</caption><thead><tr><th>Classification</th><th>Count</th></tr></thead><tbody>" + summary + "</tbody></table>" +
+    "<h2>Coverage</h2><ul>" + coverageLines(result).map((line) => "<li>" + safeHtml(line) + "</li>").join("") + "</ul>" + sections +
+    "<h2>Check changes</h2><table><thead><tr><th>Check</th><th>Before</th><th>After</th><th>Change</th></tr></thead><tbody>" + checks +
+    "</tbody></table><p><small>Generated locally. Evidence digests detect accidental changes; they do not authenticate a scan. Scores are advisory.</small></p></main></body></html>\n";
+}
+export function renderComparison(result, format = "text") {
+  if (format === "json") return JSON.stringify(result,null,2) + "\n";
+  if (format === "markdown" || format === "md") return renderMarkdown(result);
+  if (format === "html") return renderHtml(result);
+  if (format === "text" || format === "terminal") return renderText(result);
+  throw new TypeError("Unsupported comparison format.");
+}
