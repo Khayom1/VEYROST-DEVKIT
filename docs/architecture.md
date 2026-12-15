@@ -9,7 +9,7 @@ VEYROST-DEVKIT is a dependency-free local Node.js application. Its analysis engi
 3. Admitted supported files enter one bounded text cache. Each file's identity is checked before and after its read. Configuration bytes from preflight are reused when applicable. The cache serves all later rules without filesystem rereads.
 4. Per-file credential matching uses one forward line cursor. It hashes matched material locally, retains duplicate occurrences, and stops at the shared finding budget. It never joins all repository files or repeatedly slices the complete prefix to count lines.
 5. The nine existing rule functions consume the scan object, including `readText`, parsed package metadata, feature flags and `hasChangelog`. Existing scores and check IDs are retained.
-6. The engine deduplicates ordinary identical findings while retaining material occurrences, enforces the final finding cap across flat and nested lists, and attaches coverage plus stable fingerprints.
+6. The engine deduplicates ordinary identical findings while retaining material occurrences, enforces the final finding cap across flat and nested lists with highest-severity retention when limited, and attaches coverage plus stable fingerprints.
 7. Renderers display the report's completeness. Exit policy returns 4 for incomplete or legacy/unknown coverage before applying ordinary severity or strict-score gates. Snapshot/comparison layers validate portable evidence and preserve finding multiplicity.
 
 ## Core module responsibilities

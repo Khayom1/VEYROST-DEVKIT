@@ -28,7 +28,10 @@ export function analyzeRepository(root, config = {}) {
   // The retained report and each nested check share the same final cap.
   const cap = scan.coverage.limits.maxFindings;
   if (all.length > cap) addCoverageIssue(scan.coverage, "MAX_FINDINGS", ".");
-  const findings = all.slice(0, cap);
+  const severityRank = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
+  const findings = all.length <= cap ? all : all.map((finding, index) => ({ finding, index }))
+    .sort((a, b) => severityRank[a.finding.severity] - severityRank[b.finding.severity] || a.index - b.index)
+    .slice(0, cap).map(({ finding }) => finding);
   const retained = new Set(findings);
   for (const check of checks) check.findings = check.findings.filter((finding) => retained.has(finding));
   scan.coverage.counts.findings = findings.length;

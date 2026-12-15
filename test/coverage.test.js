@@ -326,3 +326,37 @@ test("a replaced root cannot redirect traversal into another directory",{skip:pr
     }
   });
 });
+
+test("C1 and bidi filenames produce explicit incomplete portable-path evidence",()=>{
+  fixture({["bad"+String.fromCharCode(0x0085)+".js"]:token(),["bad"+String.fromCharCode(0x202e)+".js"]:token()},root=>{
+    const report=analyzeRepository(root);
+    assert.equal(report.coverage.complete,false);
+    assert.deepEqual(report.coverage.issues,[{code:"UNSUPPORTED_PATH",path:"."}]);
+    assert.equal(report.coverage.counts.filesRead,0);
+    assert.equal(getExitCode(report,false,"none"),EXIT_CODES.INCOMPLETE);
+  });
+});
+test("private-key headers do not hide later independent credential occurrences",()=>{
+  const header=["-----BEGIN","PRIVATE KEY-----"].join(" ");
+  const footer=["-----END","PRIVATE KEY-----"].join(" ");
+  const aws=["AKIA","A".repeat(16)].join("");
+  const incomplete=scanSecretText("mixed.env",header+"\n"+token()+"\n"+aws);
+  assert.deepEqual(incomplete.map((finding)=>finding.ruleId),["SECRET001","SECRET002","SECRET003"]);
+  const repeated=scanSecretText("mixed.env",header+"\n"+token()+"\n"+header+"\n"+token()+"\n"+footer);
+  assert.equal(repeated.filter((finding)=>finding.ruleId==="SECRET001").length,2);
+  assert.equal(repeated.filter((finding)=>finding.ruleId==="SECRET002").length,2);
+  const many=scanSecretText("nested.env",Array.from({length:1000},()=>header).join("\n"));
+  assert.equal(many.length,1000);
+  assert.equal(many[999].location.line,1000);
+  assert.equal(many.complete,true);
+});
+test("a capped report retains the highest severity findings before low hygiene debt",()=>{
+  fixture({"main.js":token()},root=>{
+    const report=analyzeRepository(root,{maxFindings:1});
+    assert.equal(report.findings.length,1);
+    assert.equal(report.findings[0].ruleId,"SECRET002");
+    assert.equal(report.summary.severity.high,1);
+    assert.ok(hasIssue(report,"MAX_FINDINGS"));
+    assert.equal(getExitCode(report,false,"none"),EXIT_CODES.INCOMPLETE);
+  });
+});

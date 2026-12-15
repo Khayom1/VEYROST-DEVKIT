@@ -6,6 +6,8 @@ export function scanSecretText(file, content, options = {}) {
   const findings = [];
   const budget = options.budget || { remaining: DEFAULT_LIMITS.maxFindings, exceeded: false };
   const matcher = /(-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----)|(\b(?:ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{30,})\b)|(\bAKIA[0-9A-Z]{16}\b)/g;
+  const boundaries = /-----(BEGIN|END) (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/g;
+  let nextBoundary = boundaries.exec(text);
   let cursor = 0;
   let line = 1;
   for (let match; (match = matcher.exec(text)) !== null;) {
@@ -22,13 +24,12 @@ export function scanSecretText(file, content, options = {}) {
     const title = match[1] ? "Private key header" : match[2] ? "GitHub token pattern" : "AWS access key pattern";
     let material = match[0];
     if (match[1]) {
-      const footer = match[0].replace("BEGIN", "END");
-      const footerAt = text.indexOf(footer, matcher.lastIndex);
-      const end = footerAt === -1 ? text.length : footerAt + footer.length;
-      // A PEM block is one occurrence; consume it once. An unterminated block
-      // consumes to EOF. Normalizing whitespace avoids line-wrap-only changes.
+      // Each header hashes a disjoint range ending at the next key boundary.
+      // The boundary cursor only moves forward, avoiding repeated tail hashing
+      // for malformed/nested headers. Detection still visits every token/header.
+      while (nextBoundary && nextBoundary.index <= match.index) nextBoundary = boundaries.exec(text);
+      const end = nextBoundary ? nextBoundary.index + (nextBoundary[1] === "END" ? nextBoundary[0].length : 0) : text.length;
       material = text.slice(match.index, end).replace(/\s/g, "");
-      matcher.lastIndex = end;
     }
     findings.push(createFinding({
       ruleId, title, severity: "high", file, line, material,
