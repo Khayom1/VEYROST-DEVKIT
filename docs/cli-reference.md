@@ -98,7 +98,7 @@ Example:
 | maxIssues | 200 | 2,000 | Retained coverage issues |
 | maxConfigBytes | 65,536 | 65,536 | Fixed config input bound; not a config option |
 
-All configurable limits are positive safe integers, except maxDepth which permits zero. The fixed configuration limit applies before parsing. Raising limits can increase memory/time; reaching a budget records incomplete inspection rather than silently claiming success.
+All configurable limits are positive safe integers, except maxDepth which permits zero. The fixed configuration limit applies before parsing. Raising limits can increase memory/time; exceeding a budget records incomplete inspection rather than silently claiming success.
 
 excludedDirectories contains directory names, not paths. Default exclusions .git, node_modules, coverage, dist and build remain in force; custom names add to them. ignorePatterns adds bounded patterns to the root .gitignore policy. Each configurable array permits at most 1,000 nonempty single-line strings of at most 1,024 characters. The bounded ignore matcher has a fixed 10,000,000-step safety budget; exceeding it produces MAX_IGNORE_STEPS and incomplete coverage. This is a declared local root-ignore policy, not a complete Git index/history implementation.
 
