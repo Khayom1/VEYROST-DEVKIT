@@ -5,7 +5,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { healthyProject, githubToken, writeFixtureFile, manifest } from "./fixtures/review-corpus.mjs";
+import { healthyProject, githubToken, awsKey, privateKeyHeader, writeFixtureFile, manifest } from "./fixtures/review-corpus.mjs";
 
 const sourceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "veyrost-package-smoke-"));
@@ -205,6 +205,37 @@ try {
     assert.equal(diff.counts.introduced, 1);
   });
 
+  check("an unterminated private-key header does not hide other credential patterns", () => {
+    const mixed = healthyProject(path.join(temporary, "malformed-key"));
+    const aws = awsKey("malformed-key");
+    writeFixtureFile(mixed, "mixed.txt", privateKeyHeader() + "\n" + tokenA + "\n" + aws + "\n");
+    const captured = snapshot(mixed, "malformed-key");
+    assert.equal(captured.document.report.coverage.complete, true);
+    assert.deepEqual(secretFindings(captured.document.report).map((item) => item.ruleId).sort(), ["SECRET001", "SECRET002", "SECRET003"]);
+    assertPrivate(captured.document, mixed, [tokenA, aws]);
+  });
+  check("repeated complete private-key shapes retain occurrence multiplicity", () => {
+    const keys = healthyProject(path.join(temporary, "repeated-keys"));
+    const block = privateKeyHeader() + "\n" + "A".repeat(80) + "\n-----END PRIVATE KEY-----\n";
+    writeFixtureFile(keys, "keys.txt", block);
+    const single = snapshot(keys, "key-single");
+    writeFixtureFile(keys, "keys.txt", block + block);
+    const repeated = snapshot(keys, "key-repeated");
+    assert.equal(secretFindings(repeated.document.report).length, 2);
+    const diff = compare(single, repeated, 1);
+    assert.equal(diff.counts.introduced, 1);
+    assert.equal(diff.counts.persisting, 1);
+  });
+  check("unsupported C1 and bidi paths produce portable incomplete evidence", () => {
+    const controls = healthyProject(path.join(temporary, "unicode-controls"));
+    for (const relative of ["unsafe-\u0085.js", "unsafe-\u202e.js"]) writeFixtureFile(controls, relative, tokenA);
+    const report = scan(controls, 4);
+    assert.equal(report.coverage.complete, false);
+    assert(report.coverage.issues.some((issue) => issue.code === "UNSUPPORTED_PATH" && issue.path === "."));
+    const captured = snapshot(controls, "unicode-controls", 4);
+    assert.equal(captured.document.report.coverage.complete, false);
+    assertPrivate(captured.document, controls, [tokenA]);
+  });
   check("bare and suffixed environment files are inspected when not ignored", () => {
     const env = healthyProject(path.join(temporary, "environment"), { ignoreEnv: false });
     writeFixtureFile(env, ".env", "VALUE=" + tokenA + "\n");
