@@ -8,7 +8,7 @@ export const MAX_PATTERN_LENGTH = 1024;
 export const MAX_PATH_LENGTH = 4096;
 export const MAX_IGNORE_STEPS = 10000000;
 export const SCAN_POLICY_VERSION = "bounded-utf8-root-ignore-v2";
-export const RULE_POLICY_VERSION = "hygiene9-secret3-material-v2";
+export const RULE_POLICY_VERSION = "hygiene9-secret3-material-v3";
 export const DEFAULT_LIMITS = Object.freeze({
   maxFiles: DEFAULT_MAX_FILES, maxFileBytes: 1048576, maxTotalBytes: 16777216,
   maxDirectories: 5000, maxEntries: 50000, maxDepth: 32,
