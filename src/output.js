@@ -57,27 +57,39 @@ export function writeOutput(filePath, content, options = {}) {
   const initialParent = checkParents(parent);
   const temporary = path.join(parent, ".veyrost-" + randomBytes(12).toString("hex") + ".tmp");
   let descriptor = null;
+  let ownedTemporary = null;
+  const stillOwned = () => {
+    if (!ownedTemporary || !sameFile(initialParent, checkParents(parent))) return false;
+    const current = fs.lstatSync(temporary);
+    return current.isFile() && !current.isSymbolicLink() && sameFile(ownedTemporary, current);
+  };
   try {
     descriptor = fs.openSync(temporary, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | (fs.constants.O_NOFOLLOW || 0), 0o600);
     const stat = fs.fstatSync(descriptor);
-    if (!stat.isFile() || !sameFile(initialParent, checkParents(parent))) throw new OutputError("Output directory changed during the write.");
+    if (!stat.isFile()) throw new OutputError("Output staging file is not a regular file.");
+    ownedTemporary = stat;
+    if (!stillOwned()) throw new OutputError("Output staging file or directory changed during the write.");
     fs.writeFileSync(descriptor, text, "utf8");
     fs.fsyncSync(descriptor);
-    fs.closeSync(descriptor);
-    descriptor = null;
-    if (!sameFile(initialParent, checkParents(parent))) throw new OutputError("Output directory changed during the write.");
+    if (!stillOwned()) throw new OutputError("Output staging file or directory changed during the write.");
     // link is atomic and fails if target exists, including a dangling symbolic link.
     fs.linkSync(temporary, target);
     return target;
   } catch (error) {
     if (error instanceof OutputError) throw error;
+    if (error.code === "EEXIST" && descriptor === null) throw new OutputError("Could not reserve a new output staging file. No existing file was modified.");
     if (error.code === "EEXIST") throw new OutputError("Output already exists. Choose a new filename; files are never overwritten.");
     throw new OutputError("Could not publish output safely. Use an existing local directory that supports hard links.");
   } finally {
-    if (descriptor !== null) fs.closeSync(descriptor);
+    // Keep the descriptor open while checking ownership, so its inode cannot be recycled.
     try {
-      if (sameFile(initialParent, checkParents(parent))) fs.unlinkSync(temporary);
-    } catch { /* Do not follow a replaced parent during cleanup. */ }
+      if (stillOwned()) fs.unlinkSync(temporary);
+    } catch { /* Never intentionally remove an unowned or replaced staging entry. */ }
+    finally {
+      if (descriptor !== null) {
+        try { fs.closeSync(descriptor); } catch { /* The publication outcome is already determined. */ }
+      }
+    }
   }
 }
 
