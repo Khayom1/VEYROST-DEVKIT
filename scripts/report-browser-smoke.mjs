@@ -113,6 +113,16 @@ try {
           sample.name + " must fit " + width + "px without horizontal scrolling: " + JSON.stringify(dimensions));
         assert.ok(!body.includes(token), sample.name + " must not reveal the matched synthetic credential");
         if (sample.name === "hostile-text") assert.ok(body.includes(attack), "escaped markup remains readable");
+        const tableSpecs = sample.name === "comparison"
+          ? [["Finding occurrences", ["Classification", "Count"]], ["Before and after check results", ["Check", "Before", "After", "Change"]]]
+          : [["Repository health checks", ["Rule", "Status", "Points"]]];
+        assert.equal(await page.getByRole("table").count(), tableSpecs.length);
+        for (const [caption, headings] of tableSpecs) {
+          const table = page.getByRole("table", { name: caption, exact: true });
+          assert.ok(await table.isVisible(), "table exposes its visible caption as its name");
+          assert.deepEqual(await table.getByRole("columnheader").allTextContents(), headings);
+          assert.ok(await table.getByRole("rowheader").count() > 0, "table has row headers in the accessibility tree");
+        }
         if (sample.name === "comparison") {
           const navigation = page.getByRole("navigation", { name: "Report contents" });
           const links = navigation.getByRole("link");

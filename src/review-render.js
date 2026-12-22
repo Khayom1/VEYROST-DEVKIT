@@ -105,7 +105,7 @@ function renderHtml(result) {
     "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">" +
     "<title>VEYROST review — " + safeHtml(result.status) + "</title><style>" +
     "body{font:16px/1.6 system-ui,sans-serif;background:#0b1020;color:#e8edf7;margin:auto;max-width:1000px;padding:24px}main{padding:24px;border:1px solid #536680;border-radius:16px}" +
-    "h1,h2{color:#9de6ff}.status{border-left:6px solid #ffcb76;padding:12px;background:#18243a}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid #536680}" +
+    "h1,h2{color:#9de6ff}.status{border-left:6px solid #ffcb76;padding:12px;background:#18243a}table{width:100%;border-collapse:collapse}caption{text-align:left;font-weight:600;padding:8px}th,td{text-align:left;padding:8px;border-bottom:1px solid #536680}" +
     "li,p,td,th{overflow-wrap:anywhere}section{margin-top:32px}small{color:#c1cde0}" +
     "nav ul{display:flex;flex-wrap:wrap;gap:8px 20px;padding:0;list-style:none}nav a{color:#9de6ff;text-underline-offset:.18em}" +
     "nav a:focus-visible,h2:focus-visible{outline:2px solid #ffcb76;outline-offset:3px}@media(prefers-reduced-motion:reduce){*{animation:none}}" +
@@ -114,10 +114,10 @@ function renderHtml(result) {
     " · score " + result.score.before + " → " + result.score.after + (result.score.provisional ? " (provisional)" : "") + "</p>" +
     (result.reasons.length ? "<p>Reasons: " + result.reasons.map(safeHtml).join(", ") + "</p>" : "") +
     '<nav aria-label="Report contents"><h2>In this report</h2><ul>' + links + "</ul></nav>" +
-    "<table><caption>Finding occurrences</caption><thead><tr><th>Classification</th><th>Count</th></tr></thead><tbody>" + summary + "</tbody></table>" +
+    "<table><caption>Finding occurrences</caption><thead><tr><th scope=\"col\">Classification</th><th scope=\"col\">Count</th></tr></thead><tbody>" + summary + "</tbody></table>" +
     '<h2 id="report-coverage" tabindex="-1">Coverage</h2><ul>' + coverageLines(result).map((line) => "<li>" + safeHtml(line) + "</li>").join("") + "</ul>" + sections +
-    '<h2 id="report-checks" tabindex="-1">Check changes</h2><table><thead><tr><th>Check</th>' +
-    "<th>Before</th><th>After</th><th>Change</th></tr></thead><tbody>" + checks +
+    '<h2 id="report-checks" tabindex="-1">Check changes</h2><table><caption>Before and after check results</caption><thead><tr><th scope="col">Check</th>' +
+    "<th scope=\"col\">Before</th><th scope=\"col\">After</th><th scope=\"col\">Change</th></tr></thead><tbody>" + checks +
     "</tbody></table><p><small>Generated locally. Evidence digests detect accidental changes; they do not authenticate a scan. Scores are advisory.</small></p></main></body></html>\n";
 }
 export function renderComparison(result, format = "text") {

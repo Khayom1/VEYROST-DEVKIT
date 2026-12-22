@@ -1,0 +1,58 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const scanner = fileURLToPath(new URL("../src/cli.js", import.meta.url));
+const review = fileURLToPath(new URL("../src/review-cli.js", import.meta.url));
+
+function fixture(t) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "devkit-html-tables-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const project = path.join(root, "project");
+  fs.mkdirSync(project);
+  fs.writeFileSync(path.join(project, "README.md"), "# Example repository\n");
+  return { root, project };
+}
+
+function run(cli, ...args) {
+  const result = spawnSync(process.execPath, [cli, ...args], { encoding: "utf8", timeout: 10000 });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  return result.stdout;
+}
+
+function assertTables(html, expected) {
+  const tables = [...html.matchAll(/<table>([\s\S]*?)<\/table>/g)].map((match) => match[1]);
+  assert.equal(tables.length, expected.length);
+  for (const [i, [caption, headings]] of expected.entries()) {
+    const table = tables[i];
+    assert.ok(table.startsWith("<caption>" + caption + "</caption>"), caption + " names the table");
+    const head = /<thead>([\s\S]*?)<\/thead>/.exec(table)?.[1];
+    assert.ok(head, caption + " has a header group");
+    assert.deepEqual([...head.matchAll(/<th scope="col">([^<]+)<\/th>/g)].map((match) => match[1]), headings);
+    const rows = [...table.matchAll(/<tr>(<th scope="row">[\s\S]*?)<\/tr>/g)];
+    assert.ok(rows.length > 0, caption + " has row headers");
+    assert.equal(rows.length, (table.match(/<tbody>([\s\S]*?)<\/tbody>/)?.[1].match(/<tr>/g) ?? []).length);
+  }
+}
+
+test("scan HTML names its health-check table and identifies headers on both axes", (t) => {
+  const { project } = fixture(t);
+  assertTables(run(scanner, project, "--format", "html"), [
+    ["Repository health checks", ["Rule", "Status", "Points"]],
+  ]);
+});
+
+test("comparison HTML names findings and check-change tables and identifies headers", (t) => {
+  const { root, project } = fixture(t);
+  const snapshot = path.join(root, "snapshot.json");
+  run(review, "snapshot", project, "--output", snapshot);
+  assertTables(run(review, "compare", snapshot, snapshot, "--format", "html"), [
+    ["Finding occurrences", ["Classification", "Count"]],
+    ["Before and after check results", ["Check", "Before", "After", "Change"]],
+  ]);
+});
