@@ -91,8 +91,11 @@ try {
   let checkedPrintPages = 0;
   const browserErrors = [];
   const remoteRequests = [];
-  for (const width of [360, 1280]) {
-    const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: "block" });
+  // A 640-device-pixel surface at 2x scale still offers only 320 CSS pixels.
+  // Test effective layout width and density separately, rather than treating DPR as browser zoom.
+  const viewports = [[320, 1], [320, 2], [360, 1], [1280, 1]];
+  for (const [width, deviceScaleFactor] of viewports) {
+    const context = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor, serviceWorkers: "block" });
     await context.route(/^https?:/i, async route => {
       remoteRequests.push({ page: route.request().resourceType(), width });
       await route.abort();
@@ -131,6 +134,22 @@ try {
           assert.ok(await table.isVisible(), "table exposes its visible caption as its name");
           assert.deepEqual(await table.getByRole("columnheader").allTextContents(), headings);
           assert.ok(await table.getByRole("rowheader").count() > 0, "table has row headers in the accessibility tree");
+          if (width <= 360) {
+            const layout = await table.evaluate(element => {
+              const tableWidth = element.getBoundingClientRect().width;
+              const headers = [...element.querySelectorAll("thead th")].map(header => {
+                const range = document.createRange();
+                range.selectNodeContents(header);
+                const lines = new Set([...range.getClientRects()].map(rect => Math.round(rect.top)));
+                return { text: header.textContent, lines: lines.size };
+              });
+              return { tableWidth, headers };
+            });
+            assert.ok(layout.tableWidth >= width - 56, sample.name + " leaves enough room for its evidence");
+            for (const header of layout.headers) {
+              assert.equal(header.lines, 1, sample.name + " preserves column heading " + header.text + " at " + width + " CSS px");
+            }
+          }
         }
         if (sample.comparison) {
           const navigation = page.getByRole("navigation", { name: "Report contents" });
@@ -270,9 +289,9 @@ try {
   console.log(JSON.stringify({
     suite: "report-browser-smoke", status: "passed", browser: browser.version(),
     playwright: require("playwright/package.json").version, node: process.version,
-    htmlPages: checkedPages, printPages: checkedPrintPages, svgPages: checkedSvgPages, viewports: [360, 1280], remoteRequests: 0,
+    htmlPages: checkedPages, printPages: checkedPrintPages, svgPages: checkedSvgPages, viewports, remoteRequests: 0,
     reducedMotion: ["reduce", "no-preference"],
-    coverage: "real offline Chromium; synthetic files; complete/incomplete/comparison/hostile-text, print evidence and SVG motion/score geometry",
+    coverage: "real offline Chromium; synthetic files; complete/incomplete/comparison/hostile-text, narrow reflow, print evidence and SVG motion/score geometry",
     limitations: "not a physical phone, screen-reader audit, or Firefox/WebKit run"
   }));
 } finally {
