@@ -20,6 +20,13 @@ export function coverageNotice(report) {
   if (state === "UNKNOWN") return "INCOMPLETE / UNKNOWN coverage: this report has no verifiable coverage metadata.";
   return "INCOMPLETE: the score and findings describe only inspected evidence; do not use this report as a clean gate.";
 }
+// Keep printed/PDF evidence readable without background graphics or color ink.
+export const REPORT_PRINT_CSS = "@media print{" +
+  "@page{margin:12mm}body{max-width:none;margin:0;padding:0;background:#fff;color:#171717;font-size:11pt}" +
+  "main{background:transparent;border:0;border-radius:0;padding:0}h1,h2,strong,small{color:inherit}h1,h2,caption{break-after:avoid}" +
+  "nav{display:none}h2:focus-visible{outline:none}.coverage,.status{color:inherit;background:transparent;border:1px solid #555;border-left-width:3px;break-inside:avoid}" +
+  "th,td{border-color:#777}thead{display:table-header-group}tr{break-inside:avoid}.score{font-size:24pt}" +
+  "}";
 const GROUPS = [
   ["introduced","Introduced"],["worsened","Worsened"],["persisting","Persisting debt"],
   ["resolved","Resolved"],["unobserved","Unobserved — resolution unconfirmed"]
@@ -109,7 +116,7 @@ function renderHtml(result) {
     "li,p,td,th{overflow-wrap:anywhere}section{margin-top:32px}small{color:#c1cde0}" +
     "nav ul{display:flex;flex-wrap:wrap;gap:8px 20px;padding:0;list-style:none}nav a{color:#9de6ff;text-underline-offset:.18em}" +
     "nav a:focus-visible,h2:focus-visible{outline:2px solid #ffcb76;outline-offset:3px}@media(prefers-reduced-motion:reduce){*{animation:none}}" +
-    "</style></head><body><main><h1>VEYROST review — " + safeHtml(result.status.toUpperCase()) + "</h1>" +
+    REPORT_PRINT_CSS + "</style></head><body><main><h1>VEYROST review — " + safeHtml(result.status.toUpperCase()) + "</h1>" +
     "<p class=\"status\">" + safeHtml(decision(result)) + "</p><p>Exit " + result.exitCode + " · threshold " + safeHtml(result.failOn) +
     " · score " + result.score.before + " → " + result.score.after + (result.score.provisional ? " (provisional)" : "") + "</p>" +
     (result.reasons.length ? "<p>Reasons: " + result.reasons.map(safeHtml).join(", ") + "</p>" : "") +

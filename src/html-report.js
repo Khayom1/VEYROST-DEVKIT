@@ -1,4 +1,4 @@
-import { safeHtml as e, coverageNotice, coverageStatus } from "./review-render.js";
+import { safeHtml as e, coverageNotice, coverageStatus, REPORT_PRINT_CSS } from "./review-render.js";
 export function renderHtml(report) {
   const s = report.summary;
   const provisional = coverageStatus(report) !== "COMPLETE";
@@ -8,7 +8,7 @@ export function renderHtml(report) {
     report.coverage.issues.map((issue) => "<li>" + e(issue.code) + ": " + e(issue.path) + "</li>").join("") + "</ul>" : "";
   return "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
     "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">" +
-    "<title>" + e(report.tool) + " report</title><style>body{font:16px/1.55 system-ui,sans-serif;max-width:900px;margin:40px auto;padding:0 20px;background:#0b1020;color:#e8edf7}main{background:#141c30;border:1px solid #536680;border-radius:18px;padding:28px}h1,h2{color:#9de6ff}strong{color:#fff}.score{font-size:3rem;font-weight:800}.coverage{border-left:5px solid #ffcb76;padding:12px;background:#1d2a42}table{width:100%;border-collapse:collapse}caption{text-align:left;font-weight:600;padding:8px}td,th{text-align:left;padding:10px;border-bottom:1px solid #536680}li{margin:16px 0}small{color:#c1cde0}li,p,td,th{overflow-wrap:anywhere}</style></head><body><main><h1>" + e(report.tool) + "</h1><p>Repository health report · " + e(report.generatedAt) +
+    "<title>" + e(report.tool) + " report</title><style>body{font:16px/1.55 system-ui,sans-serif;max-width:900px;margin:40px auto;padding:0 20px;background:#0b1020;color:#e8edf7}main{background:#141c30;border:1px solid #536680;border-radius:18px;padding:28px}h1,h2{color:#9de6ff}strong{color:#fff}.score{font-size:3rem;font-weight:800}.coverage{border-left:5px solid #ffcb76;padding:12px;background:#1d2a42}table{width:100%;border-collapse:collapse}caption{text-align:left;font-weight:600;padding:8px}td,th{text-align:left;padding:10px;border-bottom:1px solid #536680}li{margin:16px 0}small{color:#c1cde0}li,p,td,th{overflow-wrap:anywhere}" + REPORT_PRINT_CSS + "</style></head><body><main><h1>" + e(report.tool) + "</h1><p>Repository health report · " + e(report.generatedAt) +
     "</p><p class=\"coverage\">" + e(coverageNotice(report)) + "</p><p class=\"score\">" + e(s.score) + "/100 <small>" + (provisional ? "Provisional observed grade " : "Grade ") + e(s.grade) +
     "</small></p><p>" + e(s.filesScanned) + " files enumerated · " + e(s.checksPassed) + "/" + e(s.checksTotal) + " checks passed · " + e(s.findings) + " findings</p>" + coverage +
     "<h2>Checks</h2><table><caption>Repository health checks</caption><thead><tr><th scope=\"col\">Rule</th><th scope=\"col\">Status</th><th scope=\"col\">Points</th></tr></thead><tbody>" + rows + "</tbody></table><h2>Findings</h2><ul>" + findings +

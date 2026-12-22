@@ -53,6 +53,13 @@ try {
   const comparison = path.join(evidence, "comparison.html");
   review(["compare", before, after, "--format", "html", "--output", comparison], 1);
 
+  const lowBudgetConfig = path.join(evidence, "low-budget.json");
+  const partial = path.join(evidence, "partial.json");
+  const partialComparison = path.join(evidence, "partial-comparison.html");
+  fs.writeFileSync(lowBudgetConfig, JSON.stringify({ maxFileBytes: 8 }));
+  review(["snapshot", project, "--config", lowBudgetConfig, "--output", partial], 4);
+  review(["compare", before, partial, "--format", "html", "--output", partialComparison], 4);
+
   const report = analyzeRepository(project);
   assert.equal(report.coverage.complete, true);
   const complete = save("complete", renderHtml(report));
@@ -76,10 +83,12 @@ try {
   const pages = [
     { name: "complete", file: complete, expected: /Findings/i },
     { name: "incomplete", file: incomplete, expected: /INCOMPLETE/i },
-    { name: "comparison", file: comparison, expected: /introduced|new findings/i },
+    { name: "comparison", file: comparison, expected: /introduced|new findings/i, comparison: true },
+    { name: "partial-comparison", file: partialComparison, expected: /comparison is provisional/i, comparison: true },
     { name: "hostile-text", file: hostile, expected: /Literal markup:/i }
   ];
   let checkedPages = 0;
+  let checkedPrintPages = 0;
   const browserErrors = [];
   const remoteRequests = [];
   for (const width of [360, 1280]) {
@@ -113,7 +122,7 @@ try {
           sample.name + " must fit " + width + "px without horizontal scrolling: " + JSON.stringify(dimensions));
         assert.ok(!body.includes(token), sample.name + " must not reveal the matched synthetic credential");
         if (sample.name === "hostile-text") assert.ok(body.includes(attack), "escaped markup remains readable");
-        const tableSpecs = sample.name === "comparison"
+        const tableSpecs = sample.comparison
           ? [["Finding occurrences", ["Classification", "Count"]], ["Before and after check results", ["Check", "Before", "After", "Change"]]]
           : [["Repository health checks", ["Rule", "Status", "Points"]]];
         assert.equal(await page.getByRole("table").count(), tableSpecs.length);
@@ -123,7 +132,7 @@ try {
           assert.deepEqual(await table.getByRole("columnheader").allTextContents(), headings);
           assert.ok(await table.getByRole("rowheader").count() > 0, "table has row headers in the accessibility tree");
         }
-        if (sample.name === "comparison") {
+        if (sample.comparison) {
           const navigation = page.getByRole("navigation", { name: "Report contents" });
           const links = navigation.getByRole("link");
           assert.equal(await links.count(), 7);
@@ -140,6 +149,43 @@ try {
           assert.equal(await page.locator(":focus").getAttribute("id"), "report-coverage");
         }
         checkedPages += 1;
+
+        const evidenceText = () => page.locator("main").evaluate((main) =>
+          [...main.children].filter((child) => child.tagName !== "NAV")
+            .map((child) => child.innerText.replace(/\s+/g, " ").trim()));
+        const screenEvidence = await evidenceText();
+        await page.emulateMedia({ media: "print" });
+        const print = await page.evaluate((comparison) => {
+          const style = (selector) => getComputedStyle(document.querySelector(selector));
+          const status = style(comparison ? ".status" : ".coverage");
+          return {
+            background: style("body").backgroundColor,
+            foreground: style("body").color,
+            heading: style("h1").color,
+            cardBackground: style("main").backgroundColor,
+            statusBackground: status.backgroundColor,
+            statusBorder: status.borderLeftStyle,
+            statusBorderWidth: parseFloat(status.borderLeftWidth),
+            headerGroup: style("thead").display,
+            rowBreak: style("tr").breakInside,
+            navigation: comparison ? style("nav").display : "none",
+            focusedHeadingOutline: comparison ? style("#report-coverage").outlineStyle : "none"
+          };
+        }, Boolean(sample.comparison));
+        assert.equal(print.background, "rgb(255, 255, 255)", sample.name + " prints on white");
+        assert.equal(print.foreground, "rgb(23, 23, 23)", sample.name + " prints dark evidence");
+        assert.equal(print.heading, print.foreground);
+        assert.equal(print.cardBackground, "rgba(0, 0, 0, 0)");
+        assert.equal(print.statusBackground, "rgba(0, 0, 0, 0)");
+        assert.equal(print.statusBorder, "solid", "status keeps a visible boundary without color");
+        assert.ok(print.statusBorderWidth >= 2);
+        assert.equal(print.headerGroup, "table-header-group");
+        assert.equal(print.rowBreak, "avoid");
+        assert.equal(print.navigation, "none");
+        assert.equal(print.focusedHeadingOutline, "none", "screen focus ring is not printed");
+        assert.deepEqual(await evidenceText(), screenEvidence, "print preserves all evidence except screen navigation");
+        assert.match(await page.locator("body").innerText(), sample.expected);
+        checkedPrintPages += 1;
         await page.close();
       }
     } finally {
@@ -224,9 +270,9 @@ try {
   console.log(JSON.stringify({
     suite: "report-browser-smoke", status: "passed", browser: browser.version(),
     playwright: require("playwright/package.json").version, node: process.version,
-    htmlPages: checkedPages, svgPages: checkedSvgPages, viewports: [360, 1280], remoteRequests: 0,
+    htmlPages: checkedPages, printPages: checkedPrintPages, svgPages: checkedSvgPages, viewports: [360, 1280], remoteRequests: 0,
     reducedMotion: ["reduce", "no-preference"],
-    coverage: "real offline Chromium; synthetic files; complete/incomplete/comparison/hostile-text and SVG motion/score geometry",
+    coverage: "real offline Chromium; synthetic files; complete/incomplete/comparison/hostile-text, print evidence and SVG motion/score geometry",
     limitations: "not a physical phone, screen-reader audit, or Firefox/WebKit run"
   }));
 } finally {
