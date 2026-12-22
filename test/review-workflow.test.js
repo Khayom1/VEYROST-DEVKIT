@@ -452,6 +452,57 @@ test("real snapshot and compare CLIs preserve the directory budget boundary", (t
   assert.deepEqual(result.after.coverage, overflow.coverage);
 });
 
+test("real snapshot and compare CLIs keep siblings when the depth cap prunes a branch", (t) => {
+  const root = temporary(t), repo = path.join(root, "repo");
+  const notes = path.join(repo, "notes");
+  const sibling = path.join(repo, "sibling");
+  const config = path.join(root, "config.json");
+  fs.mkdirSync(notes, { recursive: true });
+  fs.mkdirSync(sibling);
+  fs.writeFileSync(path.join(repo, "root.txt"), "root");
+  fs.writeFileSync(path.join(notes, "outline.txt"), "outline");
+  fs.writeFileSync(path.join(sibling, "kept.txt"), "kept");
+  fs.writeFileSync(config, JSON.stringify({ maxDepth: 1 }));
+
+  function capture(label, exit, { depth, directories, entries, files, bytes, issues }) {
+    const output = path.join(root, label + ".json");
+    const command = run(["snapshot", repo, "--config", config, "--output", output]);
+    assert.equal(command.status, exit, command.stderr || command.stdout);
+    const { coverage } = readSnapshot(output).report;
+    assert.equal(coverage.complete, exit === 0);
+    assert.equal(coverage.limits.maxDepth, depth);
+    assert.equal(coverage.counts.directoriesVisited, directories);
+    assert.equal(coverage.counts.entriesVisited, entries);
+    assert.equal(coverage.counts.filesDiscovered, files);
+    assert.equal(coverage.counts.filesRead, files);
+    assert.equal(coverage.counts.bytesRead, bytes);
+    assert.equal(coverage.counts.failedReads, 0);
+    assert.deepEqual(coverage.issues, issues);
+    return { output, coverage };
+  }
+
+  const boundary = { depth: 1, directories: 3, entries: 5, files: 3, bytes: 15, issues: [] };
+  const exact = capture("exact-depth", 0, boundary);
+  const deeper = path.join(notes, "drafts");
+  fs.mkdirSync(deeper);
+  fs.writeFileSync(path.join(deeper, "draft.txt"), "draft");
+  const pruned = capture("pruned-branch", 4, {
+    ...boundary, entries: 6, issues: [{ code: "MAX_DEPTH", path: "notes/drafts" }]
+  });
+  assert.equal(pruned.coverage.policyFingerprint, exact.coverage.policyFingerprint);
+
+  const comparison = run(["compare", exact.output, pruned.output, "--format", "json", "--fail-on", "none"]);
+  assert.equal(comparison.status, 4, comparison.stderr || comparison.stdout);
+  const result = JSON.parse(comparison.stdout);
+  assert.equal(result.comparable, false);
+  assert.equal(result.status, "incomplete");
+  assert.deepEqual(result.reasons, ["AFTER_INCOMPLETE"]);
+  assert.deepEqual(result.after.coverage, pruned.coverage);
+
+  fs.writeFileSync(config, JSON.stringify({ maxDepth: 2 }));
+  capture("expanded-depth", 0, { depth: 2, directories: 4, entries: 7, files: 4, bytes: 20, issues: [] });
+});
+
 test("real CLI blocks source outputs before scanning and refuses malformed artifact gates", (t) => {
   const root=temporary(t), source=path.join(root,"source.js");
   fs.writeFileSync(source,"original");

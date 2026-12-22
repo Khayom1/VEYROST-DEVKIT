@@ -50,6 +50,8 @@ Reaching an entry or regular-file limit exactly is complete if traversal finishe
 
 `maxDirectories` includes the repository root and empty directories. Reaching it exactly is complete if no additional directory needs to be opened. The first additional directory is counted as a visited entry, not an opened directory; `MAX_DIRECTORIES` names its relative path and the saved coverage is incomplete.
 
+`maxDepth` counts the repository root as depth zero. A directory one level beyond the cap is counted as a visited entry but is not opened. `MAX_DEPTH` names that branch, traversal still visits in-scope siblings, and the saved evidence is incomplete. Descendants of the pruned branch do not consume file or entry budgets.
+
 `maxFileBytes` and `maxTotalBytes` count on-disk bytes, not decoded characters. Reaching a byte limit exactly does not make the scan incomplete (an empty file also needs no remaining byte budget). If a selected file exceeds either bound, the scan records the applicable issue. `snapshot` still saves the evidence and exits 4; comparing it also exits 4, even with `--fail-on none`.
 
 ## Evidence and testing
