@@ -12,7 +12,9 @@ export function renderHtml(report) {
   const contents = '<nav aria-label="Report contents"><h2 id="report-contents" tabindex="-1">In this report</h2><ul>' +
     sections.map(([id, title]) => '<li><a href="#report-' + id + '">' + title + "</a></li>").join("") + "</ul></nav>";
   const back = '<a class="report-return" href="#report-contents">Back to contents</a>';
-  const coverage = report.coverage ? '<h2 id="report-coverage" tabindex="-1">Coverage</h2><p>' + report.coverage.counts.filesRead + " files read · " + report.coverage.counts.bytesRead + " bytes</p>" +
+  const counts = report.coverage?.counts;
+  const coverage = report.coverage ? '<h2 id="report-coverage" tabindex="-1">Coverage</h2><p>Read ' + e(counts.filesRead) +
+    " of " + e(counts.filesDiscovered) + " enumerated files · " + e(counts.bytesRead) + " bytes read</p>" +
     (report.coverage.issues.length
       ? "<ul>" + report.coverage.issues.map((issue) => "<li>" + e(issue.code) + ": " + e(issue.path) + "</li>").join("") + "</ul>"
       : "<p>No coverage issues were recorded.</p>") + back : "";
