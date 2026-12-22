@@ -92,6 +92,8 @@ Keep every nonzero code visible in automation. Do not transform code 4 into succ
 
 For review in CI, capture the trusted baseline and candidate using the same package/rule version and declared ignore policy. Store artifacts outside both repositories. Compare them and retain the exit code. Do not execute repository package scripts merely to produce a snapshot.
 
+The baseline and candidate can be in different checkout directories. If their observed files and effective policy are identical and both scans complete, existing findings persist even when you move the saved snapshots elsewhere. The capture time can differ; the two snapshot files need not be byte-for-byte identical.
+
 ## Verification and release preparation
 
 Run npm test and npm run check from a source clone. The acceptance workflow packs and installs the local tarball, executes both installed binaries, exercises complete/incomplete/regression cases and checks portable evidence/output boundaries. Separate benchmark and browser checks record their actual environments and limits; see benchmark.md and the pull request results.
