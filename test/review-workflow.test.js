@@ -273,6 +273,56 @@ test("real snapshot and compare CLIs preserve exact UTF-8 budget coverage", (t) 
   }
 });
 
+test("real snapshot CLI charges repository configuration once but not external policy bytes", (t) => {
+  const root = temporary(t), repo = path.join(root, "repo");
+  fs.mkdirSync(repo);
+  const content = Buffer.from("ordinary source\n");
+  fs.writeFileSync(path.join(repo, "source.txt"), content);
+
+  const defaultConfig = path.join(repo, "veyrost.config.json");
+  const repositoryBudget = 128;
+  const embeddedPolicy = JSON.stringify({ maxFiles: 2, maxTotalBytes: repositoryBudget, failOn: "none" })
+    .padEnd(repositoryBudget - content.length, " ");
+  fs.writeFileSync(defaultConfig, embeddedPolicy);
+
+  function capture(name, configArgs, { files, bytes }) {
+    const output = path.join(root, name + ".json");
+    const result = run(["snapshot", repo, "--output", output, ...configArgs]);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    const { coverage } = readSnapshot(output).report;
+    assert.equal(coverage.complete, true);
+    assert.deepEqual(coverage.issues, []);
+    assert.equal(coverage.limits.maxFiles, files);
+    assert.equal(coverage.limits.maxTotalBytes, bytes);
+    assert.equal(coverage.counts.filesDiscovered, files);
+    assert.equal(coverage.counts.filesRead, files);
+    assert.equal(coverage.counts.bytesRead, bytes);
+    assert.equal(coverage.counts.failedReads, 0);
+    return { output, fingerprint: coverage.policyFingerprint };
+  }
+
+  const before = capture("repository-config", [], { files: 2, bytes: repositoryBudget });
+
+  // Switch policy sources without changing the repository's ordinary file.
+  fs.unlinkSync(defaultConfig);
+  const externalConfig = "outside-policy.json";
+  fs.writeFileSync(path.join(root, externalConfig), JSON.stringify({
+    maxFiles: 1,
+    maxFileBytes: content.length,
+    maxTotalBytes: content.length,
+    failOn: "none"
+  }));
+  const after = capture("external-config", ["--config", path.join("..", externalConfig)],
+    { files: 1, bytes: content.length });
+
+  assert.equal(after.fingerprint, before.fingerprint);
+  const result = run(["compare", before.output, after.output, "--format", "json", "--fail-on", "none"]);
+  assert.equal(result.status, 0, result.stderr);
+  const comparison = JSON.parse(result.stdout);
+  assert.equal(comparison.status, "pass");
+  assert.deepEqual(comparison.reasons, []);
+});
+
 test("real CLI blocks source outputs before scanning and refuses malformed artifact gates", (t) => {
   const root=temporary(t), source=path.join(root,"source.js");
   fs.writeFileSync(source,"original");
