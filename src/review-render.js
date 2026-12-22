@@ -49,15 +49,27 @@ function decision(result) {
   if (result.status === "fail") return "Introduced or worsened findings meet the " + result.failOn + " threshold.";
   return "No introduced or worsened findings meet the " + result.failOn + " threshold. Existing debt remains visible.";
 }
+function coverageSummary(coverage) {
+  return (coverage.complete ? "COMPLETE" : "INCOMPLETE") + " · " +
+    coverage.counts.filesRead + "/" + coverage.counts.filesDiscovered + " files read · " + coverage.counts.bytesRead + " bytes";
+}
 function coverageLines(result) {
   const lines = [];
   for (const name of ["before","after"]) {
     const coverage = result[name].coverage;
-    lines.push(name + ": " + (coverage.complete ? "COMPLETE" : "INCOMPLETE") + " · " +
-      coverage.counts.filesRead + "/" + coverage.counts.filesDiscovered + " files read · " + coverage.counts.bytesRead + " bytes");
+    lines.push(name + ": " + coverageSummary(coverage));
     for (const issue of coverage.issues) lines.push("  " + issue.code + " " + issue.path);
   }
   return lines;
+}
+function coverageGroups(result) {
+  return [["before", "Before snapshot"],["after", "After snapshot"]].map(([name,title]) => {
+    const coverage = result[name].coverage;
+    const issues = coverage.issues.length
+      ? "<ul>" + coverage.issues.map((issue) => "<li>" + safeHtml(issue.code + " " + issue.path) + "</li>").join("") + "</ul>"
+      : "<p>No coverage issues were recorded.</p>";
+    return '<div class="snapshot-coverage"><h3>' + title + "</h3><p>" + safeHtml(coverageSummary(coverage)) + "</p>" + issues + "</div>";
+  }).join("");
 }
 function renderText(result) {
   const lines = ["VEYROST REVIEW — " + result.status.toUpperCase(),decision(result),
@@ -123,13 +135,13 @@ function renderHtml(result) {
     "li,p,td,th{overflow-wrap:anywhere}section{margin-top:32px}small{color:#c1cde0}" +
     "nav ul{display:flex;flex-wrap:wrap;gap:8px 20px;padding:0;list-style:none}nav a,.report-return{color:#9de6ff;text-underline-offset:.18em}" +
     "nav a:focus-visible,.report-return:focus-visible,h2:focus-visible{outline:2px solid #ffcb76;outline-offset:3px}@media(prefers-reduced-motion:reduce){*{animation:none}}" +
-    REPORT_NARROW_CSS + REPORT_PRINT_CSS + "</style></head><body><main><h1>VEYROST review — " + safeHtml(result.status.toUpperCase()) + "</h1>" +
+    REPORT_NARROW_CSS + REPORT_PRINT_CSS + "@media print{.snapshot-coverage h3{break-after:avoid}}" + "</style></head><body><main><h1>VEYROST review — " + safeHtml(result.status.toUpperCase()) + "</h1>" +
     "<p class=\"status\">" + safeHtml(decision(result)) + "</p><p>Exit " + result.exitCode + " · threshold " + safeHtml(result.failOn) +
     " · score " + result.score.before + " → " + result.score.after + (result.score.provisional ? " (provisional)" : "") + "</p>" +
     (result.reasons.length ? "<p>Reasons: " + result.reasons.map(safeHtml).join(", ") + "</p>" : "") +
     '<nav aria-label="Report contents"><h2 id="report-contents" tabindex="-1">In this report</h2><ul>' + links + "</ul></nav>" +
     "<table><caption>Finding occurrences</caption><thead><tr><th scope=\"col\">Classification</th><th scope=\"col\">Count</th></tr></thead><tbody>" + summary + "</tbody></table>" +
-    '<h2 id="report-coverage" tabindex="-1">Coverage</h2><ul>' + coverageLines(result).map((line) => "<li>" + safeHtml(line) + "</li>").join("") + "</ul>" + back + sections +
+    '<h2 id="report-coverage" tabindex="-1">Coverage</h2>' + coverageGroups(result) + back + sections +
     '<h2 id="report-checks" tabindex="-1">Check changes</h2><table><caption>Before and after check results</caption><thead><tr><th scope="col">Check</th>' +
     "<th scope=\"col\">Before</th><th scope=\"col\">After</th><th scope=\"col\">Change</th></tr></thead><tbody>" + checks +
     "</tbody></table>" + back + "<p><small>Generated locally. Evidence digests detect accidental changes; they do not authenticate a scan. Scores are advisory.</small></p></main></body></html>\n";

@@ -220,6 +220,23 @@ try {
           await page.keyboard.press("Tab");
           assert.equal(await page.locator(":focus").getAttribute("href"), "#report-coverage", "the contents links are reachable again");
         }
+        if (sample.comparison) {
+          const coverage = page.locator(".snapshot-coverage");
+          const before = coverage.nth(0);
+          const after = coverage.nth(1);
+          assert.equal(await coverage.count(), 2);
+          assert.ok(await before.getByRole("heading", { name: "Before snapshot", level: 3 }).isVisible());
+          assert.ok(await after.getByRole("heading", { name: "After snapshot", level: 3 }).isVisible());
+          assert.match(await before.innerText(), /COMPLETE · /);
+          assert.equal(await before.getByRole("list").count(), 0);
+          if (sample.name === "partial-comparison") {
+            assert.match(await after.innerText(), /INCOMPLETE · /);
+            assert.ok((await after.getByRole("listitem").count()) > 0, "coverage issues are grouped only with After");
+          } else {
+            assert.match(await after.innerText(), /COMPLETE · /);
+            assert.equal(await after.getByRole("list").count(), 0);
+          }
+        }
         checkedPages += 1;
 
         const evidenceText = () => page.locator("main").evaluate((main) => {
