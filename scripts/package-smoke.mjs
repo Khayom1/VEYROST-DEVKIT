@@ -124,6 +124,17 @@ try {
     assert.doesNotMatch(compareHelp.stdout, /--config/);
   });
 
+  check("installed review options point to the right subcommand without printing values", () => {
+    const capture = run(reviewBin, ["snapshot", "--format=example-format"], 2);
+    assert.equal(capture.stdout, "");
+    assert.equal(capture.stderr,
+      "VEYROST REVIEW: Unsupported option for this command: --format is only available with compare. Run veyrost-review compare --help.\n");
+    const review = run(reviewBin, ["compare", "--config", "example-config.json"], 2);
+    assert.equal(review.stdout, "");
+    assert.equal(review.stderr,
+      "VEYROST REVIEW: Unsupported option for this command: --config is only available with snapshot. Run veyrost-review snapshot --help.\n");
+  });
+
   const clean = healthyProject(path.join(temporary, "clean"));
   const cleanManifest = manifest(clean);
   let cleanEvidence;

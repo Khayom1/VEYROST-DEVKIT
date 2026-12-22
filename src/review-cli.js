@@ -33,8 +33,12 @@ export function parseReviewArgs(argv) {
       const flag = equal < 0 ? arg : arg.slice(0,equal);
       const names = {"--output":"output","-o":"output","--config":"config","--format":"format","--fail-on":"failOn"};
       const field = names[flag];
-      if (!field || (result.command === "snapshot" && !["output","config"].includes(field)) ||
-          (result.command === "compare" && field === "config")) throw new UsageError("Unsupported option for this command.");
+      if (!field) throw new UsageError("Unsupported option for this command.");
+      const requiredCommand = {config:"snapshot",format:"compare",failOn:"compare"}[field];
+      if (requiredCommand && result.command !== requiredCommand) {
+        throw new UsageError("Unsupported option for this command: " + flag + " is only available with " + requiredCommand +
+          ". Run veyrost-review " + requiredCommand + " --help.");
+      }
       if (seen.has(field)) throw new UsageError("An option was supplied more than once.");
       seen.add(field);
       result[field] = requireValue(flag,equal < 0 ? argv[++index] : arg.slice(equal+1),equal < 0);

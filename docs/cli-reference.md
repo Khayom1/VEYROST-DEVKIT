@@ -57,6 +57,8 @@ The standalone --version option prints the package/tool version. The review CLI 
     veyrost-review compare ./before.json ./after.json --format json
     veyrost-review compare ./before.json ./after.json --fail-on medium --format html --output ./review.html
 
+Use `--config` with `snapshot`; it sets the capture policy. Use `--format` and `--fail-on` with `compare` to select how the saved evidence is reviewed. If an option belongs to the other command, the CLI points to that command’s help without printing the option value.
+
 The after snapshot should represent actual changes made after before. Repeated scans without changes preserve existing debt. For detailed semantics, see [Offline change review](review.md).
 
 ## Exit codes
