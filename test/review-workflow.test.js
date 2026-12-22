@@ -330,10 +330,12 @@ test("legacy CLI rejects malformed configuration without echoing source excerpts
   assert.ok(!result.stderr.includes(marker));
 });
 
-test("SVG animation has a static reduced-motion state and no unbounded SMIL pulse", () => {
+test("SVG animation settles after two pulses and stays static with reduced motion", () => {
   const svg=renderSvg(report());
   assert.ok(!svg.includes("<animate"));
   assert.match(svg,/prefers-reduced-motion:no-preference/);
+  assert.match(svg,/\.pulse\{animation:pulse 2\.2s ease-in-out 2\}/);
+  assert.doesNotMatch(svg,/infinite/);
   assert.match(svg,/prefers-reduced-motion:reduce/);
   assert.match(svg,/\.score-arc,\.pulse\{animation:none\}/);
 });

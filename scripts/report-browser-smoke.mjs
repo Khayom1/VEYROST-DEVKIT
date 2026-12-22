@@ -331,7 +331,15 @@ try {
             for (const effect of arc.getAnimations()) {
               if (effect.animationName === "scoreReveal") effect.finish();
             }
+            const pulse = document.querySelector(".pulse");
+            const decoration = pulse.getAnimations().find(effect => effect.animationName === "pulse");
+            const pulseEndMs = decoration ? decoration.effect.getComputedTiming().endTime : null;
+            // Advance to the natural end without a real-time sleep.
+            if (decoration && Number.isFinite(pulseEndMs)) decoration.finish();
             return {
+              pulseEndMs,
+              pulseState: decoration?.playState ?? "disabled",
+              pulseRadius: parseFloat(getComputedStyle(pulse).r),
               tag: arc.localName,
               radius: Number(arc.getAttribute("r")),
               computedRadius: Number.parseFloat(getComputedStyle(arc).r),
@@ -355,6 +363,15 @@ try {
         assert.equal(animation.height, 224);
         assert.equal(animation.arc, reducedMotion === "reduce" ? "none" : "scoreReveal");
         assert.equal(animation.pulse, reducedMotion === "reduce" ? "none" : "pulse");
+        if (reducedMotion === "reduce") {
+          assert.equal(animation.pulseEndMs, null, "decorative pulse is never started in reduced motion");
+          assert.equal(animation.pulseState, "disabled");
+        } else {
+          assert.ok(animation.pulseEndMs > 0 && animation.pulseEndMs <= 5000,
+            "decorative pulse must stop within five seconds; browser effect ends after " + animation.pulseEndMs + "ms");
+          assert.equal(animation.pulseState, "finished");
+        }
+        assert.equal(animation.pulseRadius, 8, "the dot stays at its normal radius after motion");
         const circumference = 2 * Math.PI * 112;
         // SVG2 getTotalLength is a user-agent approximation, not an exact 2πr API.
         // Compare independent circles within this browser; check authored score math separately.
