@@ -16,6 +16,14 @@ Use a fresh filename for each capture. All output parents must already exist. Sn
 
 A complete capture exits 0 even if findings exist. This allows recording an honest baseline without pretending the repository is clean. A scan with the original scanner command has different semantics: it gates all observed findings, including existing debt.
 
+### Which snapshot goes first?
+
+Pass the trusted baseline first and the candidate second. The command does not sort snapshots by filename or capture time. If you capture the candidate first and later recover the original baseline from a separate checkout, still pass the baseline first:
+
+    veyrost-review compare ../review-artifacts/baseline.json ../review-artifacts/candidate.json --fail-on low
+
+Swapping the files reverses the question. For example, if the candidate introduced a short-README finding, the correct order reports it as introduced and returns 1 at this threshold. The reversed order reports it as resolved and can return 0. Check the snapshot roles before interpreting a pass.
+
 ### Filenames that begin with a dash
 
 Put compare options before the `--` separator so that the remaining arguments are read as literal filenames, not as options. From the directory holding the saved snapshots:
