@@ -70,6 +70,14 @@ Incomplete has priority over finding thresholds and failOn none. A comparison ne
 
 The default filename is veyrost.config.json in the target repository. An explicit --config path is resolved against that repository unless absolute. A user-selected external config remains bounded and must be a readable UTF-8 regular file; symlink config files are refused. Missing default config uses defaults. Missing explicit config, malformed JSON, unsupported keys or invalid values return 2.
 
+Relative paths do not all use the same starting directory. For example, from the parent of `project/`:
+
+    mkdir review-artifacts
+    veyrost-devkit ./project --config settings/scan.json --format json --output review-artifacts/scan.json
+    veyrost-review snapshot ./project --config settings/scan.json --output review-artifacts/before.json
+
+Both commands read `project/settings/scan.json`, but write into `review-artifacts/` beside `project/`. Relative target and output paths start at the shell's working directory, not the target directory. Relative BEFORE and AFTER paths for `veyrost-review compare` also start at the shell's working directory.
+
 Example:
 
     {
