@@ -38,6 +38,47 @@ function save(name, html, extension = ".html") {
   return target;
 }
 
+function computedColor(color) {
+  const channels = color.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*(\d*\.?\d+))?\)$/);
+  assert.ok(channels, "expected a computed RGB color, got " + color);
+  return { rgb: channels.slice(1, 4).map(Number), alpha: Number(channels[4] ?? 1) };
+}
+
+function colorLuminance(rgb) {
+  const [red, green, blue] = rgb.map(channel => {
+    const value = channel / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+async function checkForcedFocus(page, name) {
+  const ring = await page.evaluate(() => {
+    const focus = document.activeElement;
+    const outline = getComputedStyle(focus);
+    return {
+      focusVisible: focus.matches(":focus-visible"),
+      style: outline.outlineStyle,
+      width: parseFloat(outline.outlineWidth),
+      offset: parseFloat(outline.outlineOffset),
+      foreground: outline.outlineColor,
+      // Navigation and section backgrounds are transparent; the offset ring sits over the page canvas.
+      background: getComputedStyle(document.body).backgroundColor
+    };
+  });
+  assert.ok(ring.focusVisible, name + " receives visible keyboard focus");
+  assert.equal(ring.style, "solid", name + " keeps a solid focus outline");
+  assert.ok(ring.width >= 2 && ring.offset >= 1, name + " keeps a separated focus outline");
+  const ink = computedColor(ring.foreground);
+  const canvas = computedColor(ring.background);
+  assert.equal(canvas.alpha, 1, "the page canvas must be opaque");
+  // Chromium can use a semitransparent system focus color; measure after compositing over the canvas.
+  const outline = ink.rgb.map((channel, i) => channel * ink.alpha + canvas.rgb[i] * (1 - ink.alpha));
+  const [dark, light] = [colorLuminance(outline), colorLuminance(canvas.rgb)].sort((a, b) => a - b);
+  const contrast = (light + 0.05) / (dark + 0.05);
+  assert.ok(contrast >= 3, name + " outline contrasts with the forced-color canvas (" + contrast.toFixed(2) + ":1)");
+}
+
 try {
   fs.writeFileSync(path.join(project, "README.md"), "# Browser acceptance\n\nInstallation, usage, and maintenance for a synthetic repository.\n".repeat(4));
   const before = path.join(evidence, "before.json");
@@ -89,6 +130,7 @@ try {
   ];
   let checkedPages = 0;
   let checkedPrintPages = 0;
+  let checkedForcedColorPages = 0;
   const browserErrors = [];
   const remoteRequests = [];
   // A 640-device-pixel surface at 2x scale still offers only 320 CSS pixels.
@@ -206,6 +248,32 @@ try {
         assert.match(await page.locator("body").innerText(), sample.expected);
         checkedPrintPages += 1;
         await page.close();
+
+        if (sample.comparison) {
+          const forcedPage = await context.newPage();
+          forcedPage.on("pageerror", error => browserErrors.push(error.message));
+          try {
+            await forcedPage.emulateMedia({ forcedColors: "active" });
+            await forcedPage.goto(pathToFileURL(sample.file).href, { waitUntil: "load", timeout: 15000 });
+            assert.ok(await forcedPage.evaluate(() => matchMedia("(forced-colors: active)").matches));
+            const navigation = forcedPage.getByRole("navigation", { name: "Report contents" });
+            const links = navigation.getByRole("link");
+            // Visit every section link with a real Tab key; Enter on the last link moves focus to its heading.
+            for (const link of await links.all()) {
+              await forcedPage.keyboard.press("Tab");
+              assert.equal(await forcedPage.locator(":focus").getAttribute("href"), await link.getAttribute("href"));
+              await checkForcedFocus(forcedPage, await link.innerText());
+            }
+            const fragment = await links.last().getAttribute("href");
+            await forcedPage.keyboard.press("Enter");
+            await forcedPage.waitForFunction(expected => location.hash === expected, fragment);
+            assert.equal(await forcedPage.locator(":focus").getAttribute("id"), fragment.slice(1));
+            await checkForcedFocus(forcedPage, "destination heading");
+            checkedForcedColorPages += 1;
+          } finally {
+            await forcedPage.close();
+          }
+        }
       }
     } finally {
       await context.close();
@@ -289,9 +357,9 @@ try {
   console.log(JSON.stringify({
     suite: "report-browser-smoke", status: "passed", browser: browser.version(),
     playwright: require("playwright/package.json").version, node: process.version,
-    htmlPages: checkedPages, printPages: checkedPrintPages, svgPages: checkedSvgPages, viewports, remoteRequests: 0,
+    htmlPages: checkedPages, printPages: checkedPrintPages, forcedColorPages: checkedForcedColorPages, svgPages: checkedSvgPages, viewports, remoteRequests: 0,
     reducedMotion: ["reduce", "no-preference"],
-    coverage: "real offline Chromium; synthetic files; complete/incomplete/comparison/hostile-text, narrow reflow, print evidence and SVG motion/score geometry",
+    coverage: "real offline Chromium; synthetic files; complete/incomplete/comparison/hostile-text, narrow reflow, forced-color keyboard focus, print evidence and SVG motion/score geometry",
     limitations: "not a physical phone, screen-reader audit, or Firefox/WebKit run"
   }));
 } finally {
