@@ -71,6 +71,8 @@ The after snapshot should represent actual changes made after before. Repeated s
 | 3 | Unexpected internal error | Unexpected internal error | Unexpected internal error |
 | 4 | Incomplete declared inspection | Incomplete evidence saved | Incomplete or incompatible evidence |
 
+If a review output pipe closes early (for example, when a downstream reader stops), the executable exits with status 1 without a stack trace. This is an output failure, not a completed comparison; use a reader that consumes the full report for automation.
+
 Incomplete has priority over finding thresholds and failOn none. A comparison never treats unobserved findings as confirmed resolved. Missing coverage in a legacy report is not evidence of a complete scan.
 
 ## Configuration

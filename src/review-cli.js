@@ -197,4 +197,11 @@ function isMainModule() {
       fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url));
   } catch { return false; }
 }
-if (isMainModule()) process.exitCode = runReview();
+if (isMainModule()) {
+  process.stdout.on("error", (error) => {
+    if (error.code !== "EPIPE") throw error;
+    // Preserve the existing failure status without a stack trace when a downstream reader exits.
+    process.exitCode = 1;
+  });
+  process.exitCode = runReview();
+}

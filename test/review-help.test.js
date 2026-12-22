@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
 import { fileURLToPath } from "node:url";
 
 const cli = fileURLToPath(new URL("../src/review-cli.js", import.meta.url));
@@ -82,4 +83,29 @@ test("unknown flags still fail generically without echoing the option or value",
   assert.equal(result.status, 2);
   assert.equal(result.stdout, "");
   assert.equal(result.stderr, "VEYROST REVIEW: Unsupported option for this command.\n");
+});
+
+test("the review executable exits without a stack trace when its stdout reader closes", async () => {
+  const wrapper = [
+    'import { pathToFileURL } from "node:url";',
+    "for await (const chunk of process.stdin) { if (chunk.length) break; }",
+    "await import(pathToFileURL(process.argv[1]));"
+  ].join("\n");
+  const child = spawn(process.execPath, ["--input-type=module", "-e", wrapper, "--", cli, "--help"], {
+    stdio: ["pipe", "pipe", "pipe"],
+    timeout: 5000
+  });
+  child.stdin.on("error", () => {});
+  const completed = once(child, "close");
+  child.stderr.setEncoding("utf8");
+  let stderr = "";
+  child.stderr.on("data", (chunk) => { stderr += chunk; });
+  const pipeClosed = once(child.stdout, "close");
+  child.stdout.destroy();
+  await pipeClosed;
+  child.stdin.end("start");
+  const [status, signal] = await completed;
+  assert.equal(signal, null);
+  assert.equal(status, 1);
+  assert.equal(stderr, "");
 });
