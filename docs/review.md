@@ -38,6 +38,12 @@ The default comparison threshold is high. Use --fail-on critical, high, medium, 
 
 An unchanged high-severity finding stays visible but does not fail the comparison as a new regression. A new or worsened high finding returns 1 by default. Check results and normalized score changes are always displayed; their score changes alone are not a separate comparison gate.
 
+For example, a newly shortened README can introduce a low-severity finding. With the default threshold, that finding remains in the report but does not fail an otherwise complete and compatible comparison. To fail on new findings of low severity or higher, compare the same saved snapshots:
+
+    veyrost-review compare ../review-artifacts/before.json ../review-artifacts/after.json --fail-on low --format json
+
+Changing the comparison threshold does not require a new capture. The JSON still reports the same introduced findings; `gate.threshold` and `gate.failedFindings` explain why the exit code changed.
+
 Every occurrence counts. Two identical credentials on one line remain two occurrences. Adding a third creates one introduced occurrence. Stable fingerprints ignore line numbers, so inserting lines does not fabricate changes. Matching material at the same path remains stable; a credential rotation changes its fingerprint. PEM identity covers its bounded block, with whitespace normalized so line wrapping alone does not create new risk. Rename detection is intentionally conservative: moving a file produces introduced/resolved occurrences. The tool does not infer Git rename history.
 
 If either side is incomplete, or the policies/versions/check weights differ, the comparison returns 4. Introduced/worsened and score/check changes are labelled provisional, and missing findings enter unobserved rather than resolved. Do not use this provisional classification as proof that a risk was introduced or removed.
