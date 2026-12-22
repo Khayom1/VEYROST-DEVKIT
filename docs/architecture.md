@@ -46,6 +46,8 @@ Every issue is `{code,path}`, where the path is portable and relative, or `.` fo
 
 Counters never exceed their corresponding configured admission/read budgets. A fixed ten-million-step ignore guard and bounded policy/path sizes supplement configurable resource limits. Findings and issues have final hard caps; ordinary hygiene temporary arrays also remain bounded by file admission. Incomplete traversal selection may depend on filesystem enumeration order and must not be used as a complete comparison baseline.
 
+Reaching an entry or regular-file limit exactly is complete if traversal finishes there. If another entry exceeds `maxEntries`, the scan records `MAX_ENTRIES` at the containing directory without counting the extra entry. If traversal has room for the entry but admission would exceed `maxFiles`, the extra entry is counted as visited, not admitted, and `MAX_FILES` names that relative file. Both cases save incomplete snapshot evidence and prevent a clean comparison.
+
 `maxFileBytes` and `maxTotalBytes` count on-disk bytes, not decoded characters. Reaching a byte limit exactly does not make the scan incomplete (an empty file also needs no remaining byte budget). If a selected file exceeds either bound, the scan records the applicable issue. `snapshot` still saves the evidence and exits 4; comparing it also exits 4, even with `--fail-on none`.
 
 ## Evidence and testing

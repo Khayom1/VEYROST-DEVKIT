@@ -360,6 +360,57 @@ test("real snapshot CLI preserves the issue overflow marker and incomplete gate"
   assert.deepEqual(decision.after.coverage, overflow.coverage);
 });
 
+for (const [limit, maxEntries, maxFiles, code, entriesAtOverflow] of [
+  ["traversal", 3, 3, "MAX_ENTRIES", 3],
+  ["file admission", 4, 2, "MAX_FILES", 4]
+]) {
+  test(`real snapshot and compare CLIs preserve the ${limit} boundary`, (t) => {
+    const root = temporary(t), repo = path.join(root, "repo");
+    const notes = path.join(repo, "notes");
+    const config = path.join(root, "config.json");
+    const names = ["a.txt", "b.txt", "c.txt"];
+    fs.mkdirSync(notes, { recursive: true });
+    fs.writeFileSync(config, JSON.stringify({ maxEntries, maxFiles }));
+    for (const name of names.slice(0, 2)) fs.writeFileSync(path.join(notes, name), "note");
+
+    function capture(label, status, entriesVisited) {
+      const output = path.join(root, label + ".json");
+      const command = run(["snapshot", repo, "--config", config, "--output", output]);
+      assert.equal(command.status, status, command.stderr || command.stdout);
+      const { coverage } = readSnapshot(output).report;
+      assert.equal(coverage.complete, status === 0);
+      assert.equal(coverage.limits.maxEntries, maxEntries);
+      assert.equal(coverage.limits.maxFiles, maxFiles);
+      assert.equal(coverage.counts.entriesVisited, entriesVisited);
+      assert.equal(coverage.counts.directoriesVisited, 2);
+      assert.equal(coverage.counts.filesDiscovered, 2);
+      assert.equal(coverage.counts.filesRead, 2);
+      assert.equal(coverage.counts.bytesRead, 8);
+      assert.equal(coverage.counts.failedReads, 0);
+      return { output, coverage };
+    }
+
+    const exact = capture("exact", 0, 3);
+    assert.deepEqual(exact.coverage.issues, []);
+    fs.writeFileSync(path.join(notes, names[2]), "note");
+    const overflow = capture("one-extra", 4, entriesAtOverflow);
+    assert.equal(overflow.coverage.policyFingerprint, exact.coverage.policyFingerprint);
+    assert.equal(overflow.coverage.issues.length, 1);
+    assert.equal(overflow.coverage.issues[0].code, code);
+    // Which regular file is seen last is filesystem-dependent.
+    const issuePaths = code === "MAX_ENTRIES" ? ["notes"] : names.map((name) => `notes/${name}`);
+    assert.ok(issuePaths.includes(overflow.coverage.issues[0].path));
+
+    const comparison = run(["compare", exact.output, overflow.output, "--format", "json", "--fail-on", "none"]);
+    assert.equal(comparison.status, 4, comparison.stderr || comparison.stdout);
+    const result = JSON.parse(comparison.stdout);
+    assert.equal(result.comparable, false);
+    assert.equal(result.status, "incomplete");
+    assert.deepEqual(result.reasons, ["AFTER_INCOMPLETE"]);
+    assert.deepEqual(result.after.coverage, overflow.coverage);
+  });
+}
+
 test("real CLI blocks source outputs before scanning and refuses malformed artifact gates", (t) => {
   const root=temporary(t), source=path.join(root,"source.js");
   fs.writeFileSync(source,"original");
