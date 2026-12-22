@@ -44,6 +44,8 @@ For example, a newly shortened README can introduce a low-severity finding. With
 
 Changing the comparison threshold does not require a new capture. The JSON still reports the same introduced findings; `gate.threshold` and `gate.failedFindings` explain why the exit code changed.
 
+The comparison gate and the full-project scanner answer different questions. If you repair a short README without introducing other findings, a complete comparison can pass and list the repair under `resolved`. The score can improve and still be below 80. Running `veyrost-devkit . --strict --format json` on that candidate can still return 1 for the low overall score or remaining findings. A passing comparison means the change cleared its regression gate, not that the candidate passed a strict full-project scan.
+
 Every occurrence counts. Two identical credentials on one line remain two occurrences. Adding a third creates one introduced occurrence. Stable fingerprints ignore line numbers, so inserting lines does not fabricate changes. Matching material at the same path remains stable; a credential rotation changes its fingerprint. PEM identity covers its bounded block, with whitespace normalized so line wrapping alone does not create new risk. Rename detection is intentionally conservative: moving a file produces introduced/resolved occurrences. The tool does not infer Git rename history.
 
 If either side is incomplete, or the policies/versions/check weights differ, the comparison returns 4. Introduced/worsened and score/check changes are labelled provisional, and missing findings enter unobserved rather than resolved. Do not use this provisional classification as proof that a risk was introduced or removed.
