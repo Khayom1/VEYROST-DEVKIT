@@ -54,6 +54,13 @@ Each schema-2 report contains:
 
 Resource limits are reported separately from policy identity. Different budgets can be compared if both scans actually complete. Finding thresholds also do not change scanning policy. An ignore-rule or detector-policy change is incompatible even if the resulting findings happen to be identical.
 
+For example, if an existing baseline completed with `maxFiles: 5000`, you can capture the candidate with `maxFiles: 6000` without recreating the baseline, provided the candidate also completes and uses the same tool and scope. Copy the baseline configuration, change only that limit, and keep the copy beside the artifacts, outside the project. From the parent directory:
+
+    veyrost-review snapshot ./project --config ../review-artifacts/candidate-config.json --output review-artifacts/after.json
+    veyrost-review compare review-artifacts/before.json review-artifacts/after.json --format json
+
+The relative configuration path above starts inside `project/`; the output and comparison paths start where the commands are run. The JSON records the two budgets separately in `before.coverage.limits` and `after.coverage.limits`. A larger candidate budget does not repair an incomplete baseline: capture that baseline again from the original checkout.
+
 "Complete" is scoped. Excluded directories, ignored entries, symbolic links and unsupported types are not inspected. Those policy exclusions have counters. A selected text file that is unreadable, invalid UTF-8, binary, concurrently changed, or over budget makes coverage incomplete. The same applies to traversal failures, invalid selected metadata and exhausted work budgets. A bounded issue list uses a MAX_ISSUES marker when further issues cannot be retained.
 
 Use an immutable checkout or a quiescent working tree for reproducible evidence. Metadata checks detect obvious concurrent changes; no portable filesystem walk can promise an atomic view of an actively changing tree.
