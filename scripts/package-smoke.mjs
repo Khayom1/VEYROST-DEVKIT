@@ -99,7 +99,12 @@ try {
     const suffix = process.platform === "win32" ? ".cmd" : "";
     legacyBin = path.join(consumer, "node_modules", ".bin", "veyrost-devkit" + suffix);
     reviewBin = path.join(consumer, "node_modules", ".bin", "veyrost-review" + suffix);
-    for (const bin of [legacyBin, reviewBin]) assert(fs.existsSync(bin), "missing installed binary");
+    for (const bin of [legacyBin, reviewBin]) {
+      assert(fs.existsSync(bin), "missing installed binary");
+      const version = run(bin, ["--version"]);
+      assert.equal(version.stdout, pkg.version + "\n");
+      assert.equal(version.stderr, "");
+    }
     console.log("PACKAGE " + JSON.stringify({ name: pkg.name, version: pkg.version, files: packed[0].files.length, unpackedBytes: packed[0].unpackedSize, integrity: packed[0].integrity, install: "offline tarball; lifecycle scripts disabled" }));
   });
   check("both installed binaries provide usable help", () => {

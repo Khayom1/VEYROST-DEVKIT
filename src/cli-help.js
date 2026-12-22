@@ -12,6 +12,7 @@ export function renderHelp() {
     "  --config <file>    Load a JSON configuration file",
     "  --strict           Fail on low+ findings or a score below 80",
     "  --help, -h         Show this help",
+    "  --version          Show tool version (standalone option)",
     "  --                 End options before a dash-prefixed directory",
     "",
     "Examples:",

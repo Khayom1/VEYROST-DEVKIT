@@ -20,6 +20,7 @@ DIRECTORY defaults to the current directory. The scanner reports all observed fi
 | --config FILE | Read bounded JSON config; relative to DIRECTORY unless absolute |
 | --strict | Fail on low-or-higher findings or score below 80; incomplete still returns 4 |
 | --help, -h | Usage and examples |
+| --version | Print the tool version without scanning; use on its own |
 
 Use `--` to end options before a dash-prefixed DIRECTORY; place options before the separator. For option values such as an output path, use `--output=-report.json` or `--output ./-report.json`. Separated option values cannot consume another option or the separator itself. Empty option values and unknown arguments are errors.
 
@@ -27,6 +28,7 @@ Use `--` to end options before a dash-prefixed DIRECTORY; place options before t
     veyrost-devkit ./project --config ./settings/scan.json
     veyrost-devkit ./project --json
     veyrost-devkit --json -- -project
+    veyrost-devkit --version
 
 ## Review
 

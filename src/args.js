@@ -6,7 +6,8 @@ function requireValue(option, value, separated = false) {
 }
 
 export function parseArgs(argv) {
-  const result = { target:".", format:"text", output:null, config:null, help:false, strict:false };
+  const result = { target:".", format:"text", output:null, config:null, help:false, version:false, strict:false };
+  if (argv.length === 1 && argv[0] === "--version") { result.version = true; return result; }
   let targetSet = false;
   let afterSeparator = false;
   for (let i=0;i<argv.length;i+=1) {

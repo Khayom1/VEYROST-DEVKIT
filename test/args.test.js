@@ -8,12 +8,20 @@ import { spawnSync } from "node:child_process";
 import { parseArgs } from "../src/args.js";
 test("parses target, format, output, and strict mode",()=>{
   assert.deepEqual(parseArgs(["./demo","--format","markdown","--output","report.md","--strict"]),{
-    target:"./demo",format:"markdown",output:"report.md",config:null,help:false,strict:true
+    target:"./demo",format:"markdown",output:"report.md",config:null,help:false,version:false,strict:true
   });
 });
 test("supports concise JSON and help options",()=>{
   assert.equal(parseArgs(["--json"]).format,"json");
   assert.equal(parseArgs(["-h"]).help,true);
+});
+test("recognizes version only as a standalone option",()=>{
+  assert.equal(parseArgs(["--version"]).version,true);
+  assert.equal(parseArgs(["--","--version"]).target,"--version");
+  assert.equal(parseArgs(["--","--version"]).version,false);
+  for (const argv of [["--version","."],["--json","--version"],["--version","--help"]]) {
+    assert.throws(()=>parseArgs(argv),/Unknown option: --version/);
+  }
 });
 test("rejects unknown options and unsupported formats",()=>{
   assert.throws(()=>parseArgs(["--unknown"]),/Unknown option/);
@@ -38,7 +46,7 @@ test("never consumes another option as a separated value",()=>{
 });
 test("preserves explicit values including dash-prefixed paths",()=>{
   assert.deepEqual(parseArgs(["./demo","--format=json","--output=--strict","--config=--local.json","--strict"]),{
-    target:"./demo",format:"json",output:"--strict",config:"--local.json",help:false,strict:true
+    target:"./demo",format:"json",output:"--strict",config:"--local.json",help:false,version:false,strict:true
   });
   assert.equal(parseArgs(["-o","./-report.json"]).output,"./-report.json");
   assert.equal(parseArgs(["--config","local config.json"]).config,"local config.json");
@@ -71,4 +79,22 @@ test("scanner entry point scans a directory named like its help flag",(t)=>{
   assert.equal(report.repository,repository);
   assert.equal(report.coverage.complete,true);
   assert.equal(report.summary.filesScanned,1);
+});
+
+test("scanner prints the package version without scanning or emitting a report",(t)=>{
+  const cli = fileURLToPath(new URL("../src/cli.js",import.meta.url));
+  const packageJson = JSON.parse(fs.readFileSync(new URL("../package.json",import.meta.url),"utf8"));
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(),"veyrost-version-"));
+  t.after(()=>fs.rmSync(cwd,{recursive:true,force:true}));
+  fs.writeFileSync(path.join(cwd,"veyrost.config.json"),"{invalid");
+  const result = spawnSync(process.execPath,[cli,"--version"],{cwd,encoding:"utf8",timeout:10000});
+  assert.equal(result.error,undefined);
+  assert.equal(result.status,0,result.stderr);
+  assert.equal(result.stderr,"");
+  assert.equal(result.stdout,packageJson.version+"\n");
+
+  const help = spawnSync(process.execPath,[cli,"--help"],{cwd,encoding:"utf8",timeout:10000});
+  assert.equal(help.error,undefined);
+  assert.equal(help.status,0,help.stderr);
+  assert.match(help.stdout,/--version/);
 });

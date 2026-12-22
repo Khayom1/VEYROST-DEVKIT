@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "./args.js";
+import { TOOL_VERSION } from "./constants.js";
 import { analyzeRepository } from "./engine.js";
 import { loadConfig } from "./config.js";
 import { formatTerminal } from "./report.js";
@@ -26,7 +27,8 @@ try {
   let options;
   try { options=parseArgs(process.argv.slice(2)); }
   catch (error) { throw new UsageError(error.message); }
-  if (options.help) { console.log(renderHelp()); process.exitCode=EXIT_CODES.OK; }
+  if (options.version) { process.stdout.write(TOOL_VERSION + "\n"); process.exitCode=EXIT_CODES.OK; }
+  else if (options.help) { console.log(renderHelp()); process.exitCode=EXIT_CODES.OK; }
   else {
     const root=path.resolve(options.target);
     let stat;
