@@ -7,6 +7,8 @@
 
 Omit DIRECTORY or use `.` to scan the current directory. An explicitly empty directory argument (for example, an empty quoted shell variable) returns exit 2 in both the scanner and `veyrost-review snapshot`. The scanner reports all observed findings and gates them at the configured threshold.
 
+For both the scanner and snapshot, a missing target returns exit 2. If the filesystem identifies a non-directory path component, the CLI explains that instead. These diagnostics do not repeat the supplied path.
+
 | Option | Meaning |
 |---|---|
 | --format text | Terminal report; default (terminal alias also supported) |

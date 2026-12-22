@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { analyzeRepository } from "./engine.js";
 import { loadConfig } from "./config.js";
 import { TOOL_VERSION } from "./constants.js";
+import { describeTargetStatError } from "./target-diagnostic.js";
 import { createSnapshot, readSnapshot, serializeSnapshot, SnapshotError } from "./review-snapshot.js";
 import { compareSnapshots } from "./review-compare.js";
 import { renderComparison, safeTerminal } from "./review-render.js";
@@ -171,7 +172,7 @@ export function runReview(argv = process.argv.slice(2), io = process) {
     if (options.command === "snapshot") {
       const root = path.resolve(options.target);
       let stat;
-      try { stat = fs.statSync(root); } catch { throw new UsageError("Target directory is unavailable."); }
+      try { stat = fs.statSync(root); } catch (error) { throw new UsageError(describeTargetStatError(error)); }
       if (!stat.isDirectory()) throw new UsageError("Target must be a directory.");
       validateOutputPath(options.output,{forbiddenRoots:[root]});
       let config;

@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "./args.js";
 import { TOOL_VERSION } from "./constants.js";
+import { describeTargetStatError } from "./target-diagnostic.js";
 import { analyzeRepository } from "./engine.js";
 import { loadConfig } from "./config.js";
 import { formatTerminal } from "./report.js";
@@ -33,7 +34,7 @@ try {
     if (options.target === "") throw new UsageError("Target directory cannot be empty. Omit it or use .");
     const root=path.resolve(options.target);
     let stat;
-    try { stat=fs.statSync(root); } catch { throw new UsageError("Target directory is unavailable."); }
+    try { stat=fs.statSync(root); } catch (error) { throw new UsageError(describeTargetStatError(error)); }
     if (!stat.isDirectory()) throw new UsageError("Target must be a directory.");
     if (options.output) validateOutputPath(options.output,{forbiddenRoots:[root]});
     let config;
