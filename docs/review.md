@@ -76,6 +76,8 @@ Comparison supports terminal text, JSON, Markdown and standalone HTML. The origi
 
 File output requests mode 0600 for its temporary file, then publishes it with an atomic hard link. Unix permission bits depend on filesystem support; existing Windows directory ACLs still apply. Existing destinations, including dangling symbolic links, cannot be overwritten. Parent symlinks are refused; parent identity is checked during writing. Parents must already exist, and the filesystem must support hard links. On unsupported/network filesystems choose another existing local artifact directory. Output is limited to 64 MiB. This is not a transaction against arbitrary concurrent directory mutation; use a stable artifact directory.
 
+With `--output`, compare writes the same report it would print. The terminal shows only where it was saved. A saved report is not a passing gate: the command still exits 1 for threshold regressions or 4 for an incomplete or incompatible comparison. Keep the report for review and check the exit code separately.
+
 Shell redirection is controlled by the shell, so its overwrite behavior does not receive the CLI file-output protection. Prefer --output when preserving existing files matters.
 
 ## Exit codes and automation
