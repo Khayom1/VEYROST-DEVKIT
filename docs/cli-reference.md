@@ -21,11 +21,12 @@ DIRECTORY defaults to the current directory. The scanner reports all observed fi
 | --strict | Fail on low-or-higher findings or score below 80; incomplete still returns 4 |
 | --help, -h | Usage and examples |
 
-Separated option values cannot consume another option. For dash-prefixed paths use --output=-report.json or ./-report.json. Empty option values and unknown arguments are errors. Existing argument-validation behavior is retained.
+Use `--` to end options before a dash-prefixed DIRECTORY; place options before the separator. For option values such as an output path, use `--output=-report.json` or `--output ./-report.json`. Separated option values cannot consume another option or the separator itself. Empty option values and unknown arguments are errors.
 
     veyrost-devkit ./project --format html --output ./review.html
     veyrost-devkit ./project --config ./settings/scan.json
     veyrost-devkit ./project --json
+    veyrost-devkit --json -- -project
 
 ## Review
 

@@ -8,8 +8,16 @@ function requireValue(option, value, separated = false) {
 export function parseArgs(argv) {
   const result = { target:".", format:"text", output:null, config:null, help:false, strict:false };
   let targetSet = false;
+  let afterSeparator = false;
   for (let i=0;i<argv.length;i+=1) {
     const arg = argv[i];
+    if (!afterSeparator && arg==="--") { afterSeparator=true; continue; }
+    if (afterSeparator || !arg.startsWith("-")) {
+      if (targetSet) throw new Error("Unexpected argument: " + arg);
+      result.target=arg;
+      targetSet=true;
+      continue;
+    }
     if (arg==="--help" || arg==="-h") result.help=true;
     else if (arg==="--strict") result.strict=true;
     else if (arg==="--json") result.format="json";
@@ -19,9 +27,7 @@ export function parseArgs(argv) {
     else if (arg.startsWith("--output=")) result.output=requireValue("--output", arg.slice(9));
     else if (arg==="--config") result.config=requireValue(arg, argv[++i], true);
     else if (arg.startsWith("--config=")) result.config=requireValue("--config", arg.slice(9));
-    else if (arg.startsWith("-")) throw new Error("Unknown option: " + arg);
-    else if (!targetSet) { result.target=arg; targetSet=true; }
-    else throw new Error("Unexpected argument: " + arg);
+    else throw new Error("Unknown option: " + arg);
   }
   if (!["text","terminal","json","markdown","md","html","svg","badge"].includes(result.format)) throw new Error("Unsupported format: " + result.format);
   return result;
