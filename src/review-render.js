@@ -64,11 +64,13 @@ function coverageLines(result) {
 }
 function coverageGroups(result) {
   return [["before", "Before snapshot"],["after", "After snapshot"]].map(([name,title]) => {
-    const coverage = result[name].coverage;
+    const { coverage, generatedAt } = result[name];
+    const captured = safeHtml(generatedAt.replace("T", " ").replace(/Z$/, " UTC"));
     const issues = coverage.issues.length
       ? "<ul>" + coverage.issues.map((issue) => "<li>" + safeHtml(issue.code + " " + issue.path) + "</li>").join("") + "</ul>"
       : "<p>No coverage issues were recorded.</p>";
-    return '<div class="snapshot-coverage"><h3>' + title + "</h3><p>" + safeHtml(coverageSummary(coverage)) + "</p>" + issues + "</div>";
+    return '<div class="snapshot-coverage"><h3>' + title + '</h3><p>Captured: <time datetime="' + safeHtml(generatedAt) +
+      '">' + captured + "</time></p><p>" + safeHtml(coverageSummary(coverage)) + "</p>" + issues + "</div>";
   }).join("");
 }
 function renderText(result) {
