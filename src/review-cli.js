@@ -213,7 +213,7 @@ if (isMainModule()) {
   process.stdout.on("error", (error) => {
     if (error.code !== "EPIPE") throw error;
     // Preserve the existing failure status without a stack trace when a downstream reader exits.
-    process.exitCode = 1;
+    process.exitCode ||= 1;
   });
   process.exitCode = runReview();
 }
