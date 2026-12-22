@@ -28,6 +28,8 @@ Choose one report format. Conflicting `--format` and `--json` selections exit 2 
 
 Use `--` to end options before a dash-prefixed DIRECTORY; place options before the separator. For dash-prefixed output filenames, use `--output=-report.json`, `-o=-report.json`, or `--output ./-report.json` from outside the scanned directory. Separated option values cannot consume another option or the separator itself. Empty option values and unknown arguments are errors. Specify the output option only once: repeats of either alias return exit 2 without writing a file.
 
+If the receiving program closes a stdout pipe before the scanner finishes writing, the scanner stops without a stack trace. It returns 1 if the scan otherwise succeeded, or keeps the existing nonzero result.
+
     veyrost-devkit ./project --format html --output ./review.html
     veyrost-devkit ./project --config ./settings/scan.json
     veyrost-devkit ./project --json

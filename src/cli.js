@@ -16,6 +16,11 @@ import { getExitCode, EXIT_CODES } from "./exit-codes.js";
 import { renderHelp } from "./cli-help.js";
 import { safeTerminal } from "./review-render.js";
 class UsageError extends Error {}
+process.stdout.on("error", error => {
+  if (error.code !== "EPIPE") throw error;
+  // A downstream reader closed early. Keep an existing scan failure status.
+  process.exitCode ||= 1;
+});
 function render(report, format) {
   if (format==="json") return JSON.stringify(report,null,2) + "\n";
   if (format==="markdown" || format==="md") return renderMarkdown(report);
