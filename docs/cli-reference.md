@@ -59,6 +59,8 @@ The standalone --version option prints the package/tool version. The review CLI 
 
 Use `--config` with `snapshot`; it sets the capture policy. Use `--format` and `--fail-on` with `compare` to select how the saved evidence is reviewed. If an option belongs to the other command, the CLI points to that command’s help without printing the option value.
 
+If a snapshot cannot be read or validated, the error identifies the rejected position (`BEFORE.json` or `AFTER.json`) without printing the path. Both cases return exit 2.
+
 The after snapshot should represent actual changes made after before. Repeated scans without changes preserve existing debt. For detailed semantics, see [Offline change review](review.md).
 
 ## Exit codes

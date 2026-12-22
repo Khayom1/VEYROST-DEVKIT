@@ -156,6 +156,13 @@ export function reviewHelp(command) {
     ""
   ].join("\n");
 }
+function readComparisonInput(filename, label) {
+  try { return readSnapshot(filename); }
+  catch (error) {
+    if (!(error instanceof SnapshotError)) throw error;
+    throw new SnapshotError(label + ": " + error.message);
+  }
+}
 export function runReview(argv = process.argv.slice(2), io = process) {
   try {
     const options = parseReviewArgs(argv);
@@ -178,7 +185,9 @@ export function runReview(argv = process.argv.slice(2), io = process) {
         "INCOMPLETE — evidence saved, but this scan cannot pass a comparison gate.\n");
       return snapshot.report.coverage.complete ? 0 : 4;
     }
-    const result = compareSnapshots(readSnapshot(options.before),readSnapshot(options.after),{failOn:options.failOn});
+    const before = readComparisonInput(options.before, "BEFORE.json");
+    const after = readComparisonInput(options.after, "AFTER.json");
+    const result = compareSnapshots(before,after,{failOn:options.failOn});
     const output = validateOutputSize(renderComparison(result,options.format));
     if (options.output) io.stdout.write("Review written to " + safeTerminal(writeOutput(options.output,output)) + "\n");
     else io.stdout.write(output);
