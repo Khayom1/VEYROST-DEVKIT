@@ -61,4 +61,5 @@ test("scan HTML exposes no findings as text and keeps real results in lists", (t
   const populated = scan(0);
   assert.match(populated, / · 1 findings?/);
   assert.match(reportSection(populated, "findings"), /<ul><li><strong>MEDIUM — License missing<\/strong>.*<\/li><\/ul>$/);
+  assert.match(reportSection(populated, "findings"), /<p><strong>Recommendation:<\/strong> Choose a license that matches the project&#39;s intended reuse\.<\/p>/);
 });

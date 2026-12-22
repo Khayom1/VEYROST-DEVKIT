@@ -3,7 +3,11 @@ export function renderHtml(report) {
   const s = report.summary;
   const provisional = coverageStatus(report) !== "COMPLETE";
   const rows = report.checks.map((c) => "<tr><th scope=\"row\">" + e(c.id) + "</th><td>" + (c.passed ? "Passed" : "Review") + "</td><td>" + e(c.points) + "/" + e(c.possible) + "</td></tr>").join("");
-  const findings = report.findings.length ? "<ul>" + report.findings.map((f) => "<li><strong>" + e(f.severity.toUpperCase()) + " — " + e(f.title) + "</strong><p>" + e(f.message) + "</p><small>" + e(f.location?.file || "repository") + (f.location?.line ? ":" + e(f.location.line) : "") + "</small></li>").join("") + "</ul>" : "<p>No findings were observed within the inspected scope.</p>";
+  const findings = report.findings.length ? "<ul>" + report.findings.map((f) =>
+    "<li><strong>" + e(f.severity.toUpperCase()) + " — " + e(f.title) + "</strong><p>" + e(f.message) + "</p><small>" +
+    e(f.location?.file || "repository") + (f.location?.line ? ":" + e(f.location.line) : "") + "</small>" +
+    (f.recommendation ? "<p><strong>Recommendation:</strong> " + e(f.recommendation) + "</p>" : "") + "</li>"
+  ).join("") + "</ul>" : "<p>No findings were observed within the inspected scope.</p>";
   const sections = [...(report.coverage ? [["coverage", "Coverage"]] : []), ["checks", "Checks"], ["findings", "Findings"]];
   const contents = '<nav aria-label="Report contents"><h2 id="report-contents" tabindex="-1">In this report</h2><ul>' +
     sections.map(([id, title]) => '<li><a href="#report-' + id + '">' + title + "</a></li>").join("") + "</ul></nav>";
