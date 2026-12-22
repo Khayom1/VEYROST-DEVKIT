@@ -30,6 +30,7 @@ try {
   if (options.version) { process.stdout.write(TOOL_VERSION + "\n"); process.exitCode=EXIT_CODES.OK; }
   else if (options.help) { console.log(renderHelp()); process.exitCode=EXIT_CODES.OK; }
   else {
+    if (options.target === "") throw new UsageError("Target directory cannot be empty. Omit it or use .");
     const root=path.resolve(options.target);
     let stat;
     try { stat=fs.statSync(root); } catch { throw new UsageError("Target directory is unavailable."); }

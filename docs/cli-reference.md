@@ -5,7 +5,7 @@
     veyrost-devkit [DIRECTORY] [options]
     node src/cli.js [DIRECTORY] [options]
 
-DIRECTORY defaults to the current directory. The scanner reports all observed findings and gates them at the configured threshold.
+Omit DIRECTORY or use `.` to scan the current directory. An explicitly empty directory argument (for example, an empty quoted shell variable) returns exit 2 in both the scanner and `veyrost-review snapshot`. The scanner reports all observed findings and gates them at the configured threshold.
 
 | Option | Meaning |
 |---|---|

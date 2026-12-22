@@ -47,7 +47,8 @@ export function parseReviewArgs(argv) {
   if (result.help) return result;
   if (result.command === "snapshot") {
     if (positional.length > 1) throw new UsageError("snapshot accepts one target directory.");
-    result.target = positional[0] || ".";
+    if (positional[0] === "") throw new UsageError("Target directory cannot be empty. Omit it or use .");
+    result.target = positional[0] ?? ".";
     if (!result.output) throw new UsageError("snapshot requires --output FILE outside the target directory.");
   } else {
     if (positional.length !== 2) throw new UsageError("compare requires BEFORE.json and AFTER.json.");
