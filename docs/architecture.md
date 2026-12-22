@@ -48,6 +48,8 @@ Counters never exceed their corresponding configured admission/read budgets. A f
 
 Reaching an entry or regular-file limit exactly is complete if traversal finishes there. If another entry exceeds `maxEntries`, the scan records `MAX_ENTRIES` at the containing directory without counting the extra entry. If traversal has room for the entry but admission would exceed `maxFiles`, the extra entry is counted as visited, not admitted, and `MAX_FILES` names that relative file. Both cases save incomplete snapshot evidence and prevent a clean comparison.
 
+`maxDirectories` includes the repository root and empty directories. Reaching it exactly is complete if no additional directory needs to be opened. The first additional directory is counted as a visited entry, not an opened directory; `MAX_DIRECTORIES` names its relative path and the saved coverage is incomplete.
+
 `maxFileBytes` and `maxTotalBytes` count on-disk bytes, not decoded characters. Reaching a byte limit exactly does not make the scan incomplete (an empty file also needs no remaining byte budget). If a selected file exceeds either bound, the scan records the applicable issue. `snapshot` still saves the evidence and exits 4; comparing it also exits 4, even with `--fail-on none`.
 
 ## Evidence and testing
