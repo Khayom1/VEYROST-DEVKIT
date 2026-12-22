@@ -136,6 +136,14 @@ try {
     assert.equal(report.findings.length, 0);
     assert(report.checks.some((item) => item.id === "changelog" && item.passed), "preserved changelog feature must be installed");
   });
+  check("both installed binaries accept attached short output filenames", () => {
+    run(legacyBin, [clean, "--json", "-o=-scan=copy.json"], 0, evidence);
+    run(reviewBin, ["snapshot", clean, "-o=-snapshot=copy.json"], 0, evidence);
+    const saved = JSON.parse(fs.readFileSync(path.join(evidence, "-scan=copy.json"), "utf8"));
+    const captured = JSON.parse(fs.readFileSync(path.join(evidence, "-snapshot=copy.json"), "utf8"));
+    assert.equal(saved.coverage.complete, true);
+    assert.equal(captured.report.coverage.complete, true);
+  });
   check("snapshot and compare are an installed end-to-end clean workflow", () => {
     cleanEvidence = snapshot(clean, "clean");
     assert.equal(cleanEvidence.document.kind, "veyrost-review-snapshot");

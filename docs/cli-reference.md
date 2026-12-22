@@ -22,7 +22,7 @@ DIRECTORY defaults to the current directory. The scanner reports all observed fi
 | --help, -h | Usage and examples |
 | --version | Print the tool version without scanning; use on its own |
 
-Use `--` to end options before a dash-prefixed DIRECTORY; place options before the separator. For option values such as an output path, use `--output=-report.json` or `--output ./-report.json`. Separated option values cannot consume another option or the separator itself. Empty option values and unknown arguments are errors.
+Use `--` to end options before a dash-prefixed DIRECTORY; place options before the separator. For dash-prefixed output filenames, use `--output=-report.json`, `-o=-report.json`, or `--output ./-report.json` from outside the scanned directory. Separated option values cannot consume another option or the separator itself. Empty option values and unknown arguments are errors.
 
     veyrost-devkit ./project --format html --output ./review.html
     veyrost-devkit ./project --config ./settings/scan.json

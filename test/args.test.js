@@ -33,7 +33,7 @@ test("rejects missing or empty option values instead of falling back",()=>{
     assert.throws(()=>parseArgs([option]),/requires a value/);
     assert.throws(()=>parseArgs([option,""]),/requires a value/);
   }
-  for (const option of ["--format","--output","--config"]) {
+  for (const option of ["--format","--output","-o","--config"]) {
     assert.throws(()=>parseArgs([option+"="]),/requires a value/);
   }
 });
@@ -49,6 +49,7 @@ test("preserves explicit values including dash-prefixed paths",()=>{
     target:"./demo",format:"json",output:"--strict",config:"--local.json",help:false,version:false,strict:true
   });
   assert.equal(parseArgs(["-o","./-report.json"]).output,"./-report.json");
+  assert.equal(parseArgs(["-o=-report=copy.json"]).output,"-report=copy.json");
   assert.equal(parseArgs(["--config","local config.json"]).config,"local config.json");
 });
 
@@ -97,4 +98,29 @@ test("scanner prints the package version without scanning or emitting a report",
   assert.equal(help.error,undefined);
   assert.equal(help.status,0,help.stderr);
   assert.match(help.stdout,/--version/);
+});
+
+test("scanner writes a dash-prefixed report through the attached short output option",(t)=>{
+  const cli = fileURLToPath(new URL("../src/cli.js",import.meta.url));
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(),"veyrost-short-output-"));
+  t.after(()=>fs.rmSync(cwd,{recursive:true,force:true}));
+  const repository = path.join(cwd,"project");
+  const output = path.join(cwd,"-report=copy.json");
+  fs.mkdirSync(repository);
+  fs.writeFileSync(path.join(repository,"README.md"),"# Local fixture\n");
+  const run = (outputOption) => spawnSync(process.execPath,[cli,"project","--json",outputOption],{
+    cwd,encoding:"utf8",timeout:10000
+  });
+  const result = run("-o=-report=copy.json");
+  assert.equal(result.error,undefined);
+  assert.equal(result.status,0,result.stderr);
+  const saved = fs.readFileSync(output,"utf8");
+  const report = JSON.parse(saved);
+  assert.equal(report.repository,repository);
+  assert.equal(report.coverage.complete,true);
+  assert.equal(report.summary.filesScanned,1);
+  assert.equal(run("-o=-report=copy.json").status,2);
+  assert.equal(fs.readFileSync(output,"utf8"),saved);
+  assert.equal(run("-o=project/inside.json").status,2);
+  assert(!fs.existsSync(path.join(repository,"inside.json")));
 });
