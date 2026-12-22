@@ -34,6 +34,8 @@ Use `--` to end options before a dash-prefixed DIRECTORY; place options before t
 
     veyrost-review snapshot [DIRECTORY] --output FILE [--config FILE]
     veyrost-review compare BEFORE.json AFTER.json [options]
+    veyrost-review snapshot --help
+    veyrost-review compare --help
     node src/review-cli.js --help
 
 Snapshot requires a new explicit output file outside the target directory. A complete capture succeeds even with debt. It saves incomplete evidence but exits 4. Snapshot accepts output/config/help options only; it does not suppress findings with a threshold.

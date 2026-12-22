@@ -114,6 +114,16 @@ try {
     assert.match(help, /compare/);
   });
 
+  check("installed snapshot and compare help list only their own options", () => {
+    const snapshotHelp = run(reviewBin, ["snapshot", "--help"]);
+    const compareHelp = run(reviewBin, ["compare", "-h"]);
+    assert.equal(snapshotHelp.stderr + compareHelp.stderr, "");
+    assert.match(snapshotHelp.stdout, /--config FILE/);
+    assert.doesNotMatch(snapshotHelp.stdout, /--fail-on/);
+    assert.match(compareHelp.stdout, /--fail-on LEVEL/);
+    assert.doesNotMatch(compareHelp.stdout, /--config/);
+  });
+
   const clean = healthyProject(path.join(temporary, "clean"));
   const cleanManifest = manifest(clean);
   let cleanEvidence;

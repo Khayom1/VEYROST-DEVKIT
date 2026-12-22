@@ -53,13 +53,69 @@ export function parseReviewArgs(argv) {
   }
   return result;
 }
-export function reviewHelp() {
+export function reviewHelp(command) {
+  if (command === "snapshot") {
+    return [
+      "VEYROST REVIEW SNAPSHOT — capture portable repository evidence",
+      "",
+      "Usage:",
+      "  veyrost-review snapshot [DIRECTORY] --output FILE [--config FILE]",
+      "",
+      "Options:",
+      "  --output FILE, -o   Required: save evidence to a new file outside the scanned directory",
+      "  --config FILE       Read config relative to DIRECTORY, unless absolute",
+      "  --help, -h          Show snapshot help",
+      "",
+      "DIRECTORY defaults to the current directory. The output parent must exist.",
+      "Existing output files, output symlinks and symlink parents are refused.",
+      "A complete snapshot captures existing findings without applying a comparison threshold.",
+      "",
+      "Exit codes:",
+      "  0 Complete capture, including existing findings",
+      "  2 Invalid arguments, target, config or output",
+      "  3 Unexpected internal error",
+      "  4 Incomplete scan; evidence is saved but cannot pass a comparison gate",
+      "",
+      "Example (create the sibling artifacts directory first):",
+      "  veyrost-review snapshot . --output ../review-artifacts/before.json",
+      ""
+    ].join("\n");
+  }
+  if (command === "compare") {
+    return [
+      "VEYROST REVIEW COMPARE — compare two saved snapshots",
+      "",
+      "Usage:",
+      "  veyrost-review compare BEFORE.json AFTER.json [options]",
+      "",
+      "Options:",
+      "  --format TYPE       text (default; terminal alias), json, markdown (md alias), html",
+      "  --output FILE, -o   Save to a new file instead of stdout; its parent must exist",
+      "  --fail-on LEVEL    critical, high (default), medium, low, info, none",
+      "  --help, -h          Show compare help",
+      "",
+      "Inputs must be schema-1 snapshots containing schema-2 reports, at most 32 MiB each.",
+      "Findings are never called resolved when evidence is incomplete or incompatible.",
+      "",
+      "Exit codes:",
+      "  0 Complete compatible evidence without threshold regressions",
+      "  1 Introduced or worsened findings meet the threshold",
+      "  2 Invalid arguments, artifact or output",
+      "  3 Unexpected internal error",
+      "  4 Incomplete or incompatible evidence, even with --fail-on none",
+      "",
+      "Example:",
+      "  veyrost-review compare ../review-artifacts/before.json ../review-artifacts/after.json --format json",
+      ""
+    ].join("\n");
+  }
   return [
     "VEYROST REVIEW — offline, coverage-aware repository changes",
     "",
     "Usage:",
     "  veyrost-review snapshot [DIRECTORY] --output FILE [--config FILE]",
     "  veyrost-review compare BEFORE.json AFTER.json [options]",
+    "  Use snapshot --help or compare --help for command-specific examples.",
     "",
     "Snapshot captures existing debt; a complete capture exits 0 even with findings.",
     "Choose a NEW output file OUTSIDE the scanned directory. Its parent must exist.",
@@ -98,7 +154,7 @@ export function reviewHelp() {
 export function runReview(argv = process.argv.slice(2), io = process) {
   try {
     const options = parseReviewArgs(argv);
-    if (options.help) { io.stdout.write(reviewHelp()); return 0; }
+    if (options.help) { io.stdout.write(reviewHelp(options.command)); return 0; }
     if (options.version) { io.stdout.write(TOOL_VERSION + "\n"); return 0; }
     if (options.command === "snapshot") {
       const root = path.resolve(options.target);
