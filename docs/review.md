@@ -16,6 +16,14 @@ Use a fresh filename for each capture. All output parents must already exist. Sn
 
 A complete capture exits 0 even if findings exist. This allows recording an honest baseline without pretending the repository is clean. A scan with the original scanner command has different semantics: it gates all observed findings, including existing debt.
 
+### Filenames that begin with a dash
+
+Put compare options before the `--` separator so that the remaining arguments are read as literal filenames, not as options. From the directory holding the saved snapshots:
+
+    veyrost-review compare --format json --output=-review.json -- -before.json -after.json
+
+You can also prefix the filenames with `./` (for example, `./-before.json`) and omit the separator. For a dash-prefixed option value, use the attached form above or pass `--output ./-review.json`.
+
 ## Comparison decisions
 
 The default comparison threshold is high. Use --fail-on critical, high, medium, low, info or none to change it. Disabling the finding threshold never suppresses coverage or policy failures.
