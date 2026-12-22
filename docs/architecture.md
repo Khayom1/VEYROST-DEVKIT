@@ -42,7 +42,7 @@ VEYROST-DEVKIT is a dependency-free local Node.js application. Its analysis engi
 - `binaryFiles`, `failedReads`: selected inputs that could not provide usable text; binary/invalid encoding reads are included in failed reads.
 - `findings`: retained flat findings, equal to the report's finding count.
 
-Every issue is `{code,path}`, where the path is portable and relative, or `.` for a global/root issue. Codes distinguish resource limits, read/directory/root errors, changed files, encoding/binary failures, unsupported paths and invalid metadata/policy. Issue records never copy raw filesystem errors. An overflow marker makes truncation explicit.
+Every issue is `{code,path}`, where the path is portable and relative, or `.` for a global/root issue. Codes distinguish resource limits, read/directory/root errors, changed files, encoding/binary failures, unsupported paths and invalid metadata/policy. Issue records never copy raw filesystem errors. When distinct issues exceed `maxIssues`, a `MAX_ISSUES` marker at `.` replaces the last issue slot without exceeding the cap. Snapshots and comparisons keep the marker and still report incomplete coverage.
 
 Counters never exceed their corresponding configured admission/read budgets. A fixed ten-million-step ignore guard and bounded policy/path sizes supplement configurable resource limits. Findings and issues have final hard caps; ordinary hygiene temporary arrays also remain bounded by file admission. Incomplete traversal selection may depend on filesystem enumeration order and must not be used as a complete comparison baseline.
 

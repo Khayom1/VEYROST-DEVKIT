@@ -323,6 +323,43 @@ test("real snapshot CLI charges repository configuration once but not external p
   assert.deepEqual(comparison.reasons, []);
 });
 
+test("real snapshot CLI preserves the issue overflow marker and incomplete gate", (t) => {
+  const root = temporary(t), repo = path.join(root, "repo");
+  const config = path.join(root, "config.json");
+  fs.mkdirSync(repo);
+  fs.writeFileSync(config, JSON.stringify({ maxIssues: 2, maxFileBytes: 2 }));
+  fs.writeFileSync(path.join(repo, "small.txt"), "ok");
+
+  function capture(name, expectedExit, failedReads, issues) {
+    const output = path.join(root, name + ".json");
+    const result = run(["snapshot", repo, "--config", config, "--output", output]);
+    assert.equal(result.status, expectedExit, result.stderr || result.stdout);
+    const { coverage } = readSnapshot(output).report;
+    assert.equal(coverage.complete, expectedExit === 0);
+    assert.equal(coverage.limits.maxIssues, 2);
+    assert.equal(coverage.counts.failedReads, failedReads);
+    assert.equal(coverage.counts.filesRead, 1);
+    assert.deepEqual(coverage.issues, issues);
+    return { output, coverage };
+  }
+
+  const baseline = capture("complete", 0, 0, []);
+  fs.writeFileSync(path.join(repo, "first.txt"), "one");
+  fs.writeFileSync(path.join(repo, "second.txt"), "two");
+  const firstIssue = { code: "MAX_FILE_BYTES", path: "first.txt" };
+  capture("at-cap", 4, 2, [firstIssue, { code: "MAX_FILE_BYTES", path: "second.txt" }]);
+
+  fs.writeFileSync(path.join(repo, "third.txt"), "three");
+  const overflow = capture("overflow", 4, 3, [firstIssue, { code: "MAX_ISSUES", path: "." }]);
+  const comparison = run(["compare", baseline.output, overflow.output, "--format", "json", "--fail-on", "none"]);
+  assert.equal(comparison.status, 4, comparison.stderr || comparison.stdout);
+  const decision = JSON.parse(comparison.stdout);
+  assert.equal(decision.status, "incomplete");
+  assert.equal(decision.comparable, false);
+  assert.deepEqual(decision.reasons, ["AFTER_INCOMPLETE"]);
+  assert.deepEqual(decision.after.coverage, overflow.coverage);
+});
+
 test("real CLI blocks source outputs before scanning and refuses malformed artifact gates", (t) => {
   const root=temporary(t), source=path.join(root,"source.js");
   fs.writeFileSync(source,"original");
