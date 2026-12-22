@@ -24,9 +24,12 @@ export function parseArgs(argv) {
     else if (arg==="--json") result.format="json";
     else if (arg==="--format") { result.format=requireValue(arg, argv[++i], true); }
     else if (arg.startsWith("--format=")) result.format=requireValue("--format", arg.slice(9));
-    else if (arg==="--output" || arg==="-o") result.output=requireValue(arg, argv[++i], true);
-    else if (arg.startsWith("--output=")) result.output=requireValue("--output", arg.slice(9));
-    else if (arg.startsWith("-o=")) result.output=requireValue("-o", arg.slice(3));
+    else if (arg==="--output" || arg==="-o" || arg.startsWith("--output=") || arg.startsWith("-o=")) {
+      if (result.output !== null) throw new Error("Specify the output file only once (use --output or -o).");
+      const equal = arg.indexOf("=");
+      result.output = equal < 0 ? requireValue(arg, argv[++i], true) :
+        requireValue(arg.slice(0, equal), arg.slice(equal + 1));
+    }
     else if (arg==="--config") result.config=requireValue(arg, argv[++i], true);
     else if (arg.startsWith("--config=")) result.config=requireValue("--config", arg.slice(9));
     else throw new Error("Unknown option: " + arg);

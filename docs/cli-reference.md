@@ -16,13 +16,13 @@ Omit DIRECTORY or use `.` to scan the current directory. An explicitly empty dir
 | --format svg | Animated SVG card; static with reduced motion |
 | --format badge | Compact SVG badge |
 | --json | Shortcut for --format json |
-| --output FILE, -o FILE | Write a new file outside DIRECTORY; parent must already exist |
+| --output FILE, -o FILE | Write one new file outside DIRECTORY; parent must already exist |
 | --config FILE | Read bounded JSON config; relative to DIRECTORY unless absolute |
 | --strict | Fail on low-or-higher findings or score below 80; incomplete still returns 4 |
 | --help, -h | Usage and examples |
 | --version | Print the tool version without scanning; use on its own |
 
-Use `--` to end options before a dash-prefixed DIRECTORY; place options before the separator. For dash-prefixed output filenames, use `--output=-report.json`, `-o=-report.json`, or `--output ./-report.json` from outside the scanned directory. Separated option values cannot consume another option or the separator itself. Empty option values and unknown arguments are errors.
+Use `--` to end options before a dash-prefixed DIRECTORY; place options before the separator. For dash-prefixed output filenames, use `--output=-report.json`, `-o=-report.json`, or `--output ./-report.json` from outside the scanned directory. Separated option values cannot consume another option or the separator itself. Empty option values and unknown arguments are errors. Specify the output option only once: repeats of either alias return exit 2 without writing a file.
 
     veyrost-devkit ./project --format html --output ./review.html
     veyrost-devkit ./project --config ./settings/scan.json
