@@ -222,6 +222,16 @@ try {
           assert.equal(await page.locator(":focus").getAttribute("href"), "#report-coverage", "the contents links are reachable again");
         }
         if (sample.comparison) {
+          const score = page.locator(".score-change");
+          assert.ok(await score.isVisible(), "comparison exposes readable score evidence");
+          const scoreText = await score.innerText();
+          assert.match(scoreText, /Before \d+\/100; after \d+\/100\./);
+          if (sample.name === "partial-comparison") {
+            assert.match(scoreText, /Observed scores \(provisional\).*not a verified score change/);
+            assert.doesNotMatch(scoreText, /increased|decreased|no change/i);
+          } else {
+            assert.match(scoreText, /Health score:.*(?:Increased by \d+ points?|Decreased by \d+ points?|No change)\./);
+          }
           const coverage = page.locator(".snapshot-coverage");
           const before = coverage.nth(0);
           const after = coverage.nth(1);

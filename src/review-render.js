@@ -115,6 +115,15 @@ function renderMarkdown(result) {
   lines.push("","Evidence digests detect accidental changes; they do not authenticate a scan.","");
   return lines.join("\n");
 }
+function htmlScoreSummary(score) {
+  const label = score.provisional ? "Observed scores (provisional)" : "Health score";
+  const points = Math.abs(score.delta);
+  const change = score.provisional ? "This is not a verified score change."
+    : score.delta === 0 ? "No change."
+    : (score.delta > 0 ? "Increased by " : "Decreased by ") + points + (points === 1 ? " point." : " points.");
+  return '<p class="score-change"><strong>' + label + ":</strong> Before " + safeHtml(score.before) +
+    "/100; after " + safeHtml(score.after) + "/100. " + change + "</p>";
+}
 function renderHtml(result) {
   const summary = GROUPS.map(([key,title]) => "<tr><th scope=\"row\">" + safeHtml(title) + "</th><td>" + result[key].length + "</td></tr>").join("");
   const links = [["coverage","Coverage"], ...GROUPS, ["checks","Check changes"]].map(([key,title]) =>
@@ -137,7 +146,7 @@ function renderHtml(result) {
     "nav a:focus-visible,.report-return:focus-visible,h2:focus-visible{outline:2px solid #ffcb76;outline-offset:3px}@media(prefers-reduced-motion:reduce){*{animation:none}}" +
     REPORT_NARROW_CSS + REPORT_PRINT_CSS + "@media print{.snapshot-coverage h3{break-after:avoid}}" + "</style></head><body><main><h1>VEYROST review — " + safeHtml(result.status.toUpperCase()) + "</h1>" +
     "<p class=\"status\">" + safeHtml(decision(result)) + "</p><p>Exit " + result.exitCode + " · threshold " + safeHtml(result.failOn) +
-    " · score " + result.score.before + " → " + result.score.after + (result.score.provisional ? " (provisional)" : "") + "</p>" +
+    "</p>" + htmlScoreSummary(result.score) +
     (result.reasons.length ? "<p>Reasons: " + result.reasons.map(safeHtml).join(", ") + "</p>" : "") +
     '<nav aria-label="Report contents"><h2 id="report-contents" tabindex="-1">In this report</h2><ul>' + links + "</ul></nav>" +
     "<table><caption>Finding occurrences</caption><thead><tr><th scope=\"col\">Classification</th><th scope=\"col\">Count</th></tr></thead><tbody>" + summary + "</tbody></table>" +
