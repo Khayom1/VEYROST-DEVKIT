@@ -46,6 +46,8 @@ Every issue is `{code,path}`, where the path is portable and relative, or `.` fo
 
 Counters never exceed their corresponding configured admission/read budgets. A fixed ten-million-step ignore guard and bounded policy/path sizes supplement configurable resource limits. Findings and issues have final hard caps; ordinary hygiene temporary arrays also remain bounded by file admission. Incomplete traversal selection may depend on filesystem enumeration order and must not be used as a complete comparison baseline.
 
+`maxFileBytes` and `maxTotalBytes` count on-disk bytes, not decoded characters. Reaching a byte limit exactly does not make the scan incomplete (an empty file also needs no remaining byte budget). If a selected file exceeds either bound, the scan records the applicable issue. `snapshot` still saves the evidence and exits 4; comparing it also exits 4, even with `--fail-on none`.
+
 ## Evidence and testing
 
 Report schema changes require matching strict snapshot validation. Finding identity excludes line number and severity so moved findings and severity changes remain comparable, while matched credential material changes identity. The comparison layer must treat repeated fingerprints as a multiset.

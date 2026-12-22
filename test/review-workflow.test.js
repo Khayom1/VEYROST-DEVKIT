@@ -233,6 +233,46 @@ test("real compare CLI renders JSON/HTML and returns the regression gate code", 
   assert.equal(run(["compare"]).status,2);
 });
 
+test("real snapshot and compare CLIs preserve exact UTF-8 budget coverage", (t) => {
+  const root = temporary(t), repo = path.join(root, "repo");
+  fs.mkdirSync(repo);
+  fs.writeFileSync(path.join(repo, "greeting.txt"), "Салом 👋\n"); // 16 UTF-8 bytes, not nine UTF-16 units.
+  fs.writeFileSync(path.join(repo, "zero.txt"), "");
+
+  function capture(name, maxFileBytes, maxTotalBytes, expectedExit) {
+    const config = path.join(root, name + "-config.json");
+    const output = path.join(root, name + ".json");
+    fs.writeFileSync(config, JSON.stringify({ maxFileBytes, maxTotalBytes, failOn: "none" }));
+    const result = run(["snapshot", repo, "--config", config, "--output", output]);
+    assert.equal(result.status, expectedExit, result.stderr);
+    return { output, coverage: readSnapshot(output).report.coverage };
+  }
+
+  const exact = capture("exact", 16, 16, 0);
+  assert.equal(exact.coverage.complete, true);
+  assert.deepEqual(exact.coverage.issues, []);
+  assert.equal(exact.coverage.counts.filesRead, 2);
+  assert.equal(exact.coverage.counts.bytesRead, 16);
+
+  for (const [name, perFile, total, code] of [
+    ["per-file-short", 15, 16, "MAX_FILE_BYTES"],
+    ["total-short", 16, 15, "MAX_TOTAL_BYTES"]
+  ]) {
+    const short = capture(name, perFile, total, 4);
+    assert.equal(short.coverage.complete, false);
+    assert.deepEqual(short.coverage.issues, [{ code, path: "greeting.txt" }]);
+    assert.equal(short.coverage.counts.filesRead, 1);
+    assert.equal(short.coverage.counts.failedReads, 1);
+    assert.equal(short.coverage.counts.bytesRead, 0);
+    assert.equal(short.coverage.policyFingerprint, exact.coverage.policyFingerprint);
+    const result = run(["compare", exact.output, short.output, "--format", "json", "--fail-on", "none"]);
+    assert.equal(result.status, 4, result.stderr);
+    const comparison = JSON.parse(result.stdout);
+    assert.equal(comparison.status, "incomplete");
+    assert.deepEqual(comparison.reasons, ["AFTER_INCOMPLETE"]);
+  }
+});
+
 test("real CLI blocks source outputs before scanning and refuses malformed artifact gates", (t) => {
   const root=temporary(t), source=path.join(root,"source.js");
   fs.writeFileSync(source,"original");
