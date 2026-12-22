@@ -92,7 +92,9 @@ function renderMarkdown(result) {
 }
 function renderHtml(result) {
   const summary = GROUPS.map(([key,title]) => "<tr><th scope=\"row\">" + safeHtml(title) + "</th><td>" + result[key].length + "</td></tr>").join("");
-  const sections = GROUPS.map(([key,title]) => "<section><h2>" + safeHtml(title) +
+  const links = [["coverage","Coverage"], ...GROUPS, ["checks","Check changes"]].map(([key,title]) =>
+    '<li><a href="#report-' + key + '">' + safeHtml(title) + "</a></li>").join("");
+  const sections = GROUPS.map(([key,title]) => '<section><h2 id="report-' + key + '" tabindex="-1">' + safeHtml(title) +
     (!result.comparable && ["introduced","worsened"].includes(key) ? " (provisional)" : "") +
     "</h2>" + (result[key].length ? "<ul>" + result[key].map((value) => "<li>" + safeHtml(findingLine(value,key)) + "</li>").join("") + "</ul>" : "<p>None observed.</p>") + "</section>").join("");
   const checks = result.checks.map((check) => {
@@ -104,14 +106,18 @@ function renderHtml(result) {
     "<title>VEYROST review — " + safeHtml(result.status) + "</title><style>" +
     "body{font:16px/1.6 system-ui,sans-serif;background:#0b1020;color:#e8edf7;margin:auto;max-width:1000px;padding:24px}main{padding:24px;border:1px solid #536680;border-radius:16px}" +
     "h1,h2{color:#9de6ff}.status{border-left:6px solid #ffcb76;padding:12px;background:#18243a}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid #536680}" +
-    "li,p,td,th{overflow-wrap:anywhere}section{margin-top:32px}small{color:#c1cde0}@media(prefers-reduced-motion:reduce){*{animation:none}}" +
+    "li,p,td,th{overflow-wrap:anywhere}section{margin-top:32px}small{color:#c1cde0}" +
+    "nav ul{display:flex;flex-wrap:wrap;gap:8px 20px;padding:0;list-style:none}nav a{color:#9de6ff;text-underline-offset:.18em}" +
+    "nav a:focus-visible,h2:focus-visible{outline:2px solid #ffcb76;outline-offset:3px}@media(prefers-reduced-motion:reduce){*{animation:none}}" +
     "</style></head><body><main><h1>VEYROST review — " + safeHtml(result.status.toUpperCase()) + "</h1>" +
     "<p class=\"status\">" + safeHtml(decision(result)) + "</p><p>Exit " + result.exitCode + " · threshold " + safeHtml(result.failOn) +
     " · score " + result.score.before + " → " + result.score.after + (result.score.provisional ? " (provisional)" : "") + "</p>" +
     (result.reasons.length ? "<p>Reasons: " + result.reasons.map(safeHtml).join(", ") + "</p>" : "") +
+    '<nav aria-label="Report contents"><h2>In this report</h2><ul>' + links + "</ul></nav>" +
     "<table><caption>Finding occurrences</caption><thead><tr><th>Classification</th><th>Count</th></tr></thead><tbody>" + summary + "</tbody></table>" +
-    "<h2>Coverage</h2><ul>" + coverageLines(result).map((line) => "<li>" + safeHtml(line) + "</li>").join("") + "</ul>" + sections +
-    "<h2>Check changes</h2><table><thead><tr><th>Check</th><th>Before</th><th>After</th><th>Change</th></tr></thead><tbody>" + checks +
+    '<h2 id="report-coverage" tabindex="-1">Coverage</h2><ul>' + coverageLines(result).map((line) => "<li>" + safeHtml(line) + "</li>").join("") + "</ul>" + sections +
+    '<h2 id="report-checks" tabindex="-1">Check changes</h2><table><thead><tr><th>Check</th>' +
+    "<th>Before</th><th>After</th><th>Change</th></tr></thead><tbody>" + checks +
     "</tbody></table><p><small>Generated locally. Evidence digests detect accidental changes; they do not authenticate a scan. Scores are advisory.</small></p></main></body></html>\n";
 }
 export function renderComparison(result, format = "text") {

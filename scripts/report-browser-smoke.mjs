@@ -113,6 +113,22 @@ try {
           sample.name + " must fit " + width + "px without horizontal scrolling: " + JSON.stringify(dimensions));
         assert.ok(!body.includes(token), sample.name + " must not reveal the matched synthetic credential");
         if (sample.name === "hostile-text") assert.ok(body.includes(attack), "escaped markup remains readable");
+        if (sample.name === "comparison") {
+          const navigation = page.getByRole("navigation", { name: "Report contents" });
+          const links = navigation.getByRole("link");
+          assert.equal(await links.count(), 7);
+          for (const link of await links.all()) {
+            const fragment = await link.getAttribute("href");
+            assert.match(fragment, /^#report-[a-z]+$/);
+            assert.equal(await page.locator('h2' + fragment + '[tabindex="-1"]').count(), 1);
+          }
+          await page.keyboard.press("Tab");
+          assert.equal(await page.locator(":focus").getAttribute("href"), "#report-coverage");
+          assert.equal(await links.first().evaluate((link) => getComputedStyle(link).outlineStyle), "solid");
+          await page.keyboard.press("Enter");
+          await page.waitForFunction(() => location.hash === "#report-coverage");
+          assert.equal(await page.locator(":focus").getAttribute("id"), "report-coverage");
+        }
         checkedPages += 1;
         await page.close();
       }
