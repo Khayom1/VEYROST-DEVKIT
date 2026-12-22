@@ -186,6 +186,7 @@ export function runReview(argv = process.argv.slice(2), io = process) {
         "INCOMPLETE — evidence saved, but this scan cannot pass a comparison gate.\n");
       return snapshot.report.coverage.complete ? 0 : 4;
     }
+    if (options.output) validateOutputPath(options.output);
     const before = readComparisonInput(options.before, "BEFORE.json");
     const after = readComparisonInput(options.after, "AFTER.json");
     const result = compareSnapshots(before,after,{failOn:options.failOn});
