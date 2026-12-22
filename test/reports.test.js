@@ -28,3 +28,18 @@ test("SVG report and badge contain accessible labels and bounded values",()=>{
   assert.match(renderSvg(sample),/aria-labelledby/);
   assert.match(renderBadge(140,"A"),/100\/100/);
 });
+
+test("SVG paints progress only for a positive, complete score", () => {
+  const complete = { complete: true, issues: [] };
+  const partial = { complete: false, issues: [{ code: "LIMIT", path: "notes.md" }] };
+  const zero = renderSvg({ ...sample, summary: { ...sample.summary, score: 0 }, coverage: complete });
+  const withheld = renderSvg({ ...sample, coverage: partial });
+  const earned = renderSvg({ ...sample, coverage: complete });
+  const arc = (svg) => svg.match(/<circle[^>]*class="score-arc"[^>]*>/)[0];
+  assert.match(arc(zero), /visibility="hidden"/);
+  assert.match(arc(withheld), /visibility="hidden"/);
+  assert.doesNotMatch(arc(earned), /visibility="hidden"/);
+  assert.match(zero, /Repository health score 0 out of 100/);
+  assert.match(withheld, /INCOMPLETE scan. Provisional observed score 88 out of 100/);
+  assert.match(earned, /Repository health score 88 out of 100/);
+});

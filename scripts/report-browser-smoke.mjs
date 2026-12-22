@@ -119,6 +119,7 @@ try {
   const hostile = save("hostile-text", renderHtml(hostileReport));
   const completeSvg = save("complete-score", renderSvg(report), ".svg");
   const incompleteSvg = save("incomplete-score", renderSvg(incompleteReport), ".svg");
+  const zeroSvg = save("zero-score", renderSvg({ ...report, summary: { ...report.summary, score: 0 } }), ".svg");
 
   browser = await chromium.launch({ headless: true });
   const pages = [
@@ -327,7 +328,7 @@ try {
       await route.abort();
     });
     try {
-      for (const [file, complete] of [[completeSvg, true], [incompleteSvg, false]]) {
+      for (const [file, complete, score] of [[completeSvg, true, report.summary.score], [incompleteSvg, false, 0], [zeroSvg, true, 0]]) {
         const page = await context.newPage();
         page.on("pageerror", error => browserErrors.push(error.message));
         await page.goto(pathToFileURL(file).href, { waitUntil: "load", timeout: 15000 });
@@ -362,6 +363,7 @@ try {
               computedRadius: Number.parseFloat(getComputedStyle(arc).r),
               width: box.width, height: box.height,
               arc: getComputedStyle(arc).animationName,
+              arcVisibility: getComputedStyle(arc).visibility,
               pulse: getComputedStyle(document.querySelector(".pulse")).animationName,
               dash: arc.getAttribute("stroke-dasharray").split(/\s+/).map(Number),
               computedDash: getComputedStyle(arc).strokeDasharray.split(/[,\s]+/).filter(Boolean).map(Number.parseFloat),
@@ -396,7 +398,8 @@ try {
         assert.ok(Number.isFinite(animation.circumference) && animation.circumference > 0);
         assert.ok(Math.abs(animation.circumference - animation.referenceCircumference) < 0.001,
           "score circle and independent r112 reference must have the same browser geometry");
-        const expectedDash = complete ? report.summary.score / 100 * circumference : 0;
+        const expectedDash = complete ? score / 100 * circumference : 0;
+        assert.equal(animation.arcVisibility, expectedDash > 0 ? "visible" : "hidden", "the rounded stroke cannot paint a progress dot when no progress is shown");
         assert.ok(Math.abs(animation.dash[0] - expectedDash) < 0.001);
         assert.ok(Math.abs(animation.dash[1] - circumference) < 0.001);
         assert.ok(Math.abs(animation.computedDash[0] - expectedDash) < 0.01);

@@ -7,6 +7,8 @@ export function renderSvg(report) {
   const label = complete ? escapeHtml(report.summary.label || "Repository health") : "INCOMPLETE SCAN";
   const circumference = 2 * Math.PI * 112;
   const dash = complete ? (score / 100) * circumference : 0;
+  // A round cap paints a dot even for a zero-length SVG dash. Keep only the track in that state.
+  const arcVisibility = dash === 0 ? ' visibility="hidden"' : "";
   return '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-labelledby="title desc">' +
     '<title id="title">' + title + ' health score</title><desc id="desc">' + (complete ? 'Repository health score ' : 'INCOMPLETE scan. Provisional observed score ') + score + ' out of 100, grade ' + grade + '.</desc>' +
     '<style>@keyframes scoreReveal{from{stroke-dasharray:0 ' + circumference + '}to{stroke-dasharray:' + dash + ' ' + circumference + '}}@keyframes pulse{0%,100%{r:8px}50%{r:13px}}@media(prefers-reduced-motion:no-preference){.score-arc{animation:scoreReveal 1.4s ease-out both}.pulse{animation:pulse 2.2s ease-in-out 2}}@media(prefers-reduced-motion:reduce){.score-arc,.pulse{animation:none}}</style>' +
@@ -16,7 +18,7 @@ export function renderSvg(report) {
     '<path d="M0 0H960V540H0Z" fill="none" stroke="#39506f" stroke-width="3"/>' +
     '<text x="64" y="86" fill="#8ee7e0" font-family="system-ui,sans-serif" font-size="22" letter-spacing="5">REPOSITORY INTELLIGENCE</text>' +
     '<text x="64" y="144" fill="#f4f8ff" font-family="system-ui,sans-serif" font-weight="700" font-size="42">' + title + '</text>' +
-    '<circle cx="270" cy="324" r="112" stroke="#263d59" stroke-width="18" fill="none"/><circle cx="270" cy="324" r="112" class="score-arc" stroke="url(#accent)" stroke-width="18" fill="none" stroke-linecap="round" stroke-dasharray="' + dash + ' ' + circumference + '" transform="rotate(-90 270 324)"></circle>' +
+    '<circle cx="270" cy="324" r="112" stroke="#263d59" stroke-width="18" fill="none"/><circle cx="270" cy="324" r="112" class="score-arc"' + arcVisibility + ' stroke="url(#accent)" stroke-width="18" fill="none" stroke-linecap="round" stroke-dasharray="' + dash + ' ' + circumference + '" transform="rotate(-90 270 324)"></circle>' +
     '<text x="270" y="332" fill="#ffffff" text-anchor="middle" font-family="system-ui,sans-serif" font-size="64" font-weight="800">' + (complete ? score : '?') + '</text>' +
     '<text x="270" y="370" fill="#9db4d0" text-anchor="middle" font-family="system-ui,sans-serif" font-size="18">OUT OF 100</text>' +
     '<text x="470" y="264" fill="#a9bfdc" font-family="system-ui,sans-serif" font-size="22">HEALTH GRADE</text>' +
