@@ -208,12 +208,23 @@ try {
           await page.keyboard.press("Enter");
           await page.waitForFunction(() => location.hash === "#report-coverage");
           assert.equal(await page.locator(":focus").getAttribute("id"), "report-coverage");
+          assert.equal(await page.getByRole("link", { name: "Back to contents", exact: true }).count(), 7);
+          await page.keyboard.press("Tab");
+          assert.equal(await page.locator(":focus").getAttribute("href"), "#report-contents");
+          await page.keyboard.press("Enter");
+          await page.waitForFunction(() => location.hash === "#report-contents");
+          assert.equal(await page.locator(":focus").getAttribute("id"), "report-contents");
+          await page.keyboard.press("Tab");
+          assert.equal(await page.locator(":focus").getAttribute("href"), "#report-coverage", "the contents links are reachable again");
         }
         checkedPages += 1;
 
-        const evidenceText = () => page.locator("main").evaluate((main) =>
-          [...main.children].filter((child) => child.tagName !== "NAV")
-            .map((child) => child.innerText.replace(/\s+/g, " ").trim()));
+        const evidenceText = () => page.locator("main").evaluate((main) => {
+          const text = child => child.innerText.replace(/\s+/g, " ").trim();
+          const isEvidence = child => !child.matches("nav,.report-return");
+          return [...main.children].filter(isEvidence).flatMap(child => child.tagName === "SECTION"
+            ? [...child.children].filter(isEvidence).map(text) : [text(child)]);
+        });
         const screenEvidence = await evidenceText();
         await page.emulateMedia({ media: "print" });
         const print = await page.evaluate((comparison) => {
@@ -243,6 +254,10 @@ try {
         assert.equal(print.headerGroup, "table-header-group");
         assert.equal(print.rowBreak, "avoid");
         assert.equal(print.navigation, "none");
+        if (sample.comparison) {
+          assert.deepEqual(await page.locator(".report-return").evaluateAll(
+            links => links.map(link => getComputedStyle(link).display)), Array(7).fill("none"), "return links are not printed");
+        }
         assert.equal(print.focusedHeadingOutline, "none", "screen focus ring is not printed");
         assert.deepEqual(await evidenceText(), screenEvidence, "print preserves all evidence except screen navigation");
         assert.match(await page.locator("body").innerText(), sample.expected);
@@ -269,6 +284,13 @@ try {
             await forcedPage.waitForFunction(expected => location.hash === expected, fragment);
             assert.equal(await forcedPage.locator(":focus").getAttribute("id"), fragment.slice(1));
             await checkForcedFocus(forcedPage, "destination heading");
+            await forcedPage.keyboard.press("Tab");
+            assert.equal(await forcedPage.locator(":focus").getAttribute("href"), "#report-contents");
+            await checkForcedFocus(forcedPage, "return link");
+            await forcedPage.keyboard.press("Enter");
+            await forcedPage.waitForFunction(() => location.hash === "#report-contents");
+            assert.equal(await forcedPage.locator(":focus").getAttribute("id"), "report-contents");
+            await checkForcedFocus(forcedPage, "contents heading");
             checkedForcedColorPages += 1;
           } finally {
             await forcedPage.close();

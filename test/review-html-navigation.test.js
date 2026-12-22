@@ -8,7 +8,7 @@ import { spawnSync } from "node:child_process";
 
 const cli = fileURLToPath(new URL("../src/review-cli.js", import.meta.url));
 
-test("comparison HTML links every report section to a unique focusable heading", (t) => {
+test("comparison HTML supports round trips between contents and all section headings", (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "devkit-html-navigation-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const project = path.join(root, "project");
@@ -28,6 +28,8 @@ test("comparison HTML links every report section to a unique focusable heading",
   const nav = html.match(/<nav aria-label="Report contents">([\s\S]*?)<\/nav>/)?.[1];
   assert.ok(nav, "HTML comparison has a named navigation landmark");
   const ids = [...nav.matchAll(/<a href="#([^"]+)">[^<]+<\/a>/g)].map((match) => match[1]);
+  assert.ok(nav.includes('<h2 id="report-contents" tabindex="-1">In this report</h2>'), "return target is the focusable contents heading");
+  assert.equal(html.split('id="report-contents"').length - 1, 1, "contents target is unique");
   assert.deepEqual(ids, [
     "report-coverage", "report-introduced", "report-worsened", "report-persisting",
     "report-resolved", "report-unobserved", "report-checks",
@@ -36,5 +38,11 @@ test("comparison HTML links every report section to a unique focusable heading",
     assert.equal(html.split('id="' + id + '"').length - 1, 1, id + " exists once");
     assert.ok(html.includes('<h2 id="' + id + '" tabindex="-1">'), id + " targets a focusable heading");
   }
-  assert.doesNotMatch(run("compare", snapshot, snapshot, "--format", "markdown").stdout, /Report contents|report-introduced/);
+  const returns = '<a class="report-return" href="#report-contents">Back to contents</a>';
+  for (const [i, id] of ids.entries()) {
+    const start = html.indexOf('<h2 id="' + id + '"');
+    const end = i + 1 < ids.length ? html.indexOf('<h2 id="' + ids[i + 1] + '"') : html.length;
+    assert.equal(html.slice(start, end).split(returns).length - 1, 1, id + " offers one return after its content");
+  }
+  assert.doesNotMatch(run("compare", snapshot, snapshot, "--format", "markdown").stdout, /Report contents|report-introduced|Back to contents/);
 });
