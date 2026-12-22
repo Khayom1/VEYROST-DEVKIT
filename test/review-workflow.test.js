@@ -503,6 +503,53 @@ test("real snapshot and compare CLIs keep siblings when the depth cap prunes a b
   capture("expanded-depth", 0, { depth: 2, directories: 4, entries: 7, files: 4, bytes: 20, issues: [] });
 });
 
+test("real snapshot and compare CLIs distinguish unsupported formats from explicit exclusions", (t) => {
+  const root = temporary(t), repo = path.join(root, "repo");
+  const config = path.join(root, "config.json");
+  const note = Buffer.from("ordinary note\n");
+  fs.mkdirSync(repo);
+  fs.writeFileSync(path.join(repo, "note.txt"), note);
+  fs.writeFileSync(config, JSON.stringify({
+    ignorePatterns: ["draft.txt"],
+    maxEntries: 3,
+    maxFiles: 2,
+    maxTotalBytes: note.length
+  }));
+
+  function capture(label, { entries, files, excluded, unsupported }) {
+    const output = path.join(root, label + ".json");
+    const command = run(["snapshot", repo, "--config", config, "--output", output]);
+    assert.equal(command.status, 0, command.stderr || command.stdout);
+    const { coverage } = readSnapshot(output).report;
+    assert.equal(coverage.complete, true);
+    assert.deepEqual(coverage.issues, []);
+    assert.equal(coverage.counts.entriesVisited, entries);
+    assert.equal(coverage.counts.filesDiscovered, files);
+    assert.equal(coverage.counts.excludedEntries, excluded);
+    assert.equal(coverage.counts.unsupportedFiles, unsupported);
+    assert.equal(coverage.counts.filesRead, 1);
+    assert.equal(coverage.counts.bytesRead, note.length);
+    assert.equal(coverage.counts.binaryFiles, 0);
+    assert.equal(coverage.counts.failedReads, 0);
+    return { output, coverage };
+  }
+
+  const before = capture("before", { entries: 1, files: 1, excluded: 0, unsupported: 0 });
+  fs.writeFileSync(path.join(repo, "draft.txt"), "optional draft\n");
+  fs.writeFileSync(path.join(repo, "palette.bin"), Buffer.from([0x20, 0x60, 0xb0]));
+  const after = capture("after", { entries: 3, files: 2, excluded: 1, unsupported: 1 });
+  assert.equal(after.coverage.policyFingerprint, before.coverage.policyFingerprint);
+
+  const comparison = run(["compare", before.output, after.output, "--format", "json"]);
+  assert.equal(comparison.status, 0, comparison.stderr || comparison.stdout);
+  const result = JSON.parse(comparison.stdout);
+  assert.equal(result.comparable, true);
+  assert.equal(result.status, "pass");
+  assert.deepEqual(result.reasons, []);
+  assert.deepEqual(result.before.coverage, before.coverage);
+  assert.deepEqual(result.after.coverage, after.coverage);
+});
+
 test("real CLI blocks source outputs before scanning and refuses malformed artifact gates", (t) => {
   const root=temporary(t), source=path.join(root,"source.js");
   fs.writeFileSync(source,"original");

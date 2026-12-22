@@ -38,7 +38,7 @@ VEYROST-DEVKIT is a dependency-free local Node.js application. Its analysis engi
 - `filesDiscovered`: admitted regular files, including unsupported text types.
 - `filesRead`: completed bounded byte reads admitted to the scan cache, including completed reads rejected as binary/invalid UTF-8.
 - `bytesRead`: bytes actually consumed for those reads and partial failed reads, including reused preflight bytes when admitted. An admitted repository config counts once, against the same per-file and total read limits. An explicitly selected config outside the scanned repository has its own fixed preflight limit and does not consume repository scan budgets.
-- `excludedEntries`, `symlinksSkipped`, `unsupportedFiles`: deliberate scope exclusions; pruned descendants are not enumerated.
+- `excludedEntries`, `symlinksSkipped`, `unsupportedFiles`: deliberate scope exclusions; pruned descendants are not enumerated. An explicitly excluded file counts as a visited entry but is not admitted. A regular file with an unsupported format counts toward file admission but not toward completed reads or bytes read. Neither case alone makes the declared coverage incomplete.
 - `binaryFiles`, `failedReads`: selected inputs that could not provide usable text; binary/invalid encoding reads are included in failed reads.
 - `findings`: retained flat findings, equal to the report's finding count.
 
