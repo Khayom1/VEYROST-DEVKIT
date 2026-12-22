@@ -47,8 +47,11 @@ export function parseArgs(argv) {
       result.output = equal < 0 ? requireValue(arg, argv[++i], true) :
         requireValue(arg.slice(0, equal), arg.slice(equal + 1));
     }
-    else if (arg==="--config") result.config=requireValue(arg, argv[++i], true);
-    else if (arg.startsWith("--config=")) result.config=requireValue("--config", arg.slice(9));
+    else if (arg==="--config" || arg.startsWith("--config=")) {
+      if (result.config !== null) throw new Error("Specify the configuration file only once (use --config).");
+      result.config = arg === "--config" ? requireValue(arg, argv[++i], true) :
+        requireValue("--config", arg.slice(9));
+    }
     else throw new Error("Unknown option: " + arg);
   }
   return result;

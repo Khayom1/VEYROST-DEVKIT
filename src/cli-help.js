@@ -9,7 +9,7 @@ export function renderHelp() {
     "  --format <type>    text, json, markdown, html, svg, badge",
     "  --json             Shortcut for --format json",
     "  --output <file>, -o <file>  Write one NEW file outside the scanned directory (specify once)",
-    "  --config <file>    Load a JSON configuration file",
+    "  --config <file>    Load one JSON configuration file (specify once)",
     "  --strict           Fail on low+ findings or a score below 80",
     "  --help, -h         Show this help",
     "  --version          Show tool version (standalone option)",
