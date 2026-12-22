@@ -193,22 +193,25 @@ try {
             }
           }
         }
-        if (sample.comparison) {
+        {
           const navigation = page.getByRole("navigation", { name: "Report contents" });
           const links = navigation.getByRole("link");
-          assert.equal(await links.count(), 7);
+          const sectionCount = sample.comparison ? 7 : 3;
+          assert.equal(await links.count(), sectionCount);
           for (const link of await links.all()) {
             const fragment = await link.getAttribute("href");
             assert.match(fragment, /^#report-[a-z]+$/);
             assert.equal(await page.locator('h2' + fragment + '[tabindex="-1"]').count(), 1);
           }
-          await page.keyboard.press("Tab");
-          assert.equal(await page.locator(":focus").getAttribute("href"), "#report-coverage");
-          assert.equal(await links.first().evaluate((link) => getComputedStyle(link).outlineStyle), "solid");
+          const destination = sample.comparison ? "report-coverage" : "report-findings";
+          const steps = sample.comparison ? 1 : sectionCount;
+          for (let i = 0; i < steps; i += 1) await page.keyboard.press("Tab");
+          assert.equal(await page.locator(":focus").getAttribute("href"), "#" + destination);
+          assert.equal(await page.locator(":focus").evaluate((link) => getComputedStyle(link).outlineStyle), "solid");
           await page.keyboard.press("Enter");
-          await page.waitForFunction(() => location.hash === "#report-coverage");
-          assert.equal(await page.locator(":focus").getAttribute("id"), "report-coverage");
-          assert.equal(await page.getByRole("link", { name: "Back to contents", exact: true }).count(), 7);
+          await page.waitForFunction(expected => location.hash === "#" + expected, destination);
+          assert.equal(await page.locator(":focus").getAttribute("id"), destination);
+          assert.equal(await page.getByRole("link", { name: "Back to contents", exact: true }).count(), sectionCount);
           await page.keyboard.press("Tab");
           assert.equal(await page.locator(":focus").getAttribute("href"), "#report-contents");
           await page.keyboard.press("Enter");
@@ -240,8 +243,8 @@ try {
             statusBorderWidth: parseFloat(status.borderLeftWidth),
             headerGroup: style("thead").display,
             rowBreak: style("tr").breakInside,
-            navigation: comparison ? style("nav").display : "none",
-            focusedHeadingOutline: comparison ? style("#report-coverage").outlineStyle : "none"
+            navigation: style("nav").display,
+            focusedHeadingOutline: style("#report-coverage").outlineStyle
           };
         }, Boolean(sample.comparison));
         assert.equal(print.background, "rgb(255, 255, 255)", sample.name + " prints on white");
@@ -254,10 +257,8 @@ try {
         assert.equal(print.headerGroup, "table-header-group");
         assert.equal(print.rowBreak, "avoid");
         assert.equal(print.navigation, "none");
-        if (sample.comparison) {
-          assert.deepEqual(await page.locator(".report-return").evaluateAll(
-            links => links.map(link => getComputedStyle(link).display)), Array(7).fill("none"), "return links are not printed");
-        }
+        assert.deepEqual(await page.locator(".report-return").evaluateAll(
+          links => links.map(link => getComputedStyle(link).display)), Array(sample.comparison ? 7 : 3).fill("none"), "return links are not printed");
         assert.equal(print.focusedHeadingOutline, "none", "screen focus ring is not printed");
         assert.deepEqual(await evidenceText(), screenEvidence, "print preserves all evidence except screen navigation");
         assert.match(await page.locator("body").innerText(), sample.expected);
