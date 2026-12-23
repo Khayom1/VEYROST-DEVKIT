@@ -42,17 +42,23 @@ function assertTables(html, expected) {
 
 test("scan HTML names its health-check table and identifies headers on both axes", (t) => {
   const { project } = fixture(t);
-  assertTables(run(scanner, project, "--format", "html"), [
+  const html = run(scanner, project, "--format", "html");
+  assertTables(html, [
     ["Repository health checks", ["Rule", "Status", "Points"]],
   ]);
+  assert.match(html, /<th scope="row">README<\/th>/);
+  assert.match(html, /<th scope="row">Project documentation <small>\(project-docs\)<\/small><\/th>/);
 });
 
 test("comparison HTML names findings and check-change tables and identifies headers", (t) => {
   const { root, project } = fixture(t);
   const snapshot = path.join(root, "snapshot.json");
   run(review, "snapshot", project, "--output", snapshot);
-  assertTables(run(review, "compare", snapshot, snapshot, "--format", "html"), [
+  const html = run(review, "compare", snapshot, snapshot, "--format", "html");
+  assertTables(html, [
     ["Finding occurrences", ["Classification", "Count"]],
     ["Before and after check results", ["Check", "Before", "After", "Change"]],
   ]);
+  assert.match(html, /<th scope="row">Automated tests <small>\(tests\)<\/small><\/th>/);
+  assert.match(html, /<th scope="row">CI workflow <small>\(ci\)<\/small><\/th>/);
 });

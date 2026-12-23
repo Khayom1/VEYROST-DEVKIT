@@ -92,7 +92,9 @@ try {
       assert(!/^(?:before|after|snapshot|benchmark-result|report|health)\.(?:json|html|svg)$/.test(file.path), "generated local evidence must not ship");
     }
     fs.writeFileSync(path.join(consumer, "package.json"), JSON.stringify({ name: "local-package-consumer", private: true }));
-    run(npm, ["install", "--offline", "--ignore-scripts", "--no-audit", "--no-fund", "--package-lock=false", "--prefix", consumer, path.join(packDirectory, packed[0].filename)]);
+    // This disposable install tests npm's generated launchers even if a user's npm config disables them.
+    run(npm, ["install", "--offline", "--ignore-scripts", "--no-audit", "--no-fund",
+      "--bin-links", "--package-lock=false", "--prefix", consumer, path.join(packDirectory, packed[0].filename)]);
     const installed = path.join(consumer, "node_modules", "veyrost-devkit");
     const pkg = JSON.parse(fs.readFileSync(path.join(installed, "package.json"), "utf8"));
     assert.equal(pkg.license, "MIT");
