@@ -1,0 +1,82 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const cli = fileURLToPath(new URL("../src/review-cli.js", import.meta.url));
+function run(cwd, ...args) {
+  const result = spawnSync(process.execPath, [cli, ...args], { encoding: "utf8", cwd, timeout: 10000 });
+  assert.ifError(result.error);
+  assert.equal(result.signal, null);
+  return result;
+}
+function fixture(t) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "veyrost-inspect-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const project = path.join(root, "example project");
+  fs.mkdirSync(project);
+  fs.writeFileSync(path.join(project, "README.md"), "# Ordinary local project\n\nTest file.\n");
+  return { root, project };
+}
+
+test("inspect validates one saved snapshot and gives a brief summary without paths or rewriting it", (t) => {
+  const { root, project } = fixture(t);
+  const snapshot = path.join(root, "-private-name.json");
+  const capture = run(root, "snapshot", project, "-o", snapshot);
+  assert.equal(capture.status, 0, capture.stderr);
+  const original = fs.readFileSync(snapshot, "utf8");
+  const { report } = JSON.parse(original);
+  fs.renameSync(project, path.join(root, "relocated source"));
+  const result = run(root, "inspect", "--", path.basename(snapshot));
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stderr, "");
+  assert.ok(result.stdout.includes("Captured (UTC): " + report.generatedAt));
+  assert.ok(result.stdout.includes("Tool: " + report.tool + " " + report.version));
+  assert.match(result.stdout, /^Coverage: COMPLETE for the declared policy$/m);
+  assert.ok(result.stdout.includes("Score: " + report.summary.score + "/100"));
+  assert.ok(result.stdout.includes("Findings recorded: " + report.summary.findings));
+  assert.match(result.stdout, /does not verify authenticity or run a comparison/i);
+  assert.doesNotMatch(result.stdout, /README|private-name|example project|sha256/i);
+  assert.equal(fs.readFileSync(snapshot, "utf8"), original);
+});
+
+test("inspect prints the incomplete status of valid saved evidence, without suggesting a gate passed", (t) => {
+  const { root, project } = fixture(t);
+  const snapshot = path.join(root, "capture.json");
+  fs.writeFileSync(path.join(project, "ordinary second file.txt"), "Ordinary content\n");
+  fs.writeFileSync(path.join(project, "veyrost.config.json"), '{"maxFiles":1}\n');
+  const capture = run(root, "snapshot", project, "-o", snapshot);
+  assert.equal(capture.status, 4, capture.stderr);
+  const { report } = JSON.parse(fs.readFileSync(snapshot, "utf8"));
+  const result = run(root, "inspect", snapshot);
+  assert.equal(result.status, 4, result.stderr);
+  assert.equal(result.stderr, "");
+  assert.match(result.stdout, /^Coverage: INCOMPLETE$/m);
+  assert.match(result.stdout, /^Score: .*provisional/im);
+  assert.ok(result.stdout.includes("Coverage issues recorded: " + report.coverage.issues.length));
+  assert.doesNotMatch(result.stdout, /ordinary second file|README|PASS|exits 0/i);
+});
+
+test("inspect rejects invalid input and options without outputting paths or creating a file", (t) => {
+  const { root, project } = fixture(t);
+  fs.writeFileSync(path.join(root, "private-invalid.json"), "{bad}");
+  for (const [args, expected] of [
+    [[], /requires exactly one SNAPSHOT\.json/i],
+    [[""], /SNAPSHOT\.json path cannot be empty/i],
+    [[project], /SNAPSHOT\.json: .*regular file/i],
+    [["private-invalid.json"], /SNAPSHOT\.json: .*JSON/i],
+    [["private-missing.json"], /SNAPSHOT\.json: /i],
+    [["private-invalid.json", "--output", "not-written.txt"], /inspect writes its summary to stdout/i],
+    [["private-invalid.json", "--format=json"], /only available with compare/i]
+  ]) {
+    const result = run(root, "inspect", ...args);
+    assert.equal(result.status, 2, result.stderr);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, expected);
+    assert.doesNotMatch(result.stderr, /private-invalid|private-missing|example project|not-written/);
+  }
+  assert.equal(fs.existsSync(path.join(root, "not-written.txt")), false);
+});
