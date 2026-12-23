@@ -16,6 +16,12 @@ Use a fresh filename for each capture. All output parents must already exist. Sn
 
 A complete capture exits 0 even if findings exist. This allows recording an honest baseline without pretending the repository is clean. A scan with the original scanner command has different semantics: it gates all observed findings, including existing debt.
 
+### Working tree or staged files?
+
+Snapshots read the files currently on disk within the declared scope. They do not read Git's staged copies. If a file has both staged and unstaged edits, the snapshot observes the working-tree copy. Two captures at the same Git commit can therefore produce different evidence.
+
+To compare two exact commits, capture from clean checkouts of each intended revision. Use `git status --short` to check for local changes first, and record the two commit IDs with your artifacts if you need provenance. The snapshot does not record or verify the Git commit.
+
 ### Which snapshot goes first?
 
 Pass the trusted baseline first and the candidate second. The command does not sort snapshots by filename or capture time. If you capture the candidate first and later recover the original baseline from a separate checkout, still pass the baseline first:
