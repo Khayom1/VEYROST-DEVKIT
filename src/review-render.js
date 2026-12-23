@@ -82,6 +82,15 @@ const REPORT_COUNT_FORMAT = new Intl.NumberFormat("en-US");
 export function displayReportCount(value) {
   return Number.isSafeInteger(value) ? REPORT_COUNT_FORMAT.format(value) : String(value ?? "");
 }
+function reportReturnLink(early = false) {
+  return '<a class="report-return' + (early ? ' report-return-early' : '') +
+    '" href="#report-contents">Back to contents</a>';
+}
+export const REPORT_RETURN_LINK = reportReturnLink();
+// A long list can take many screens to traverse. Keep its return link reachable from the heading.
+export function earlyReportReturnLink(itemCount) {
+  return itemCount >= 10 ? reportReturnLink(true) : "";
+}
 const GROUPS = [
   ["introduced","Introduced"],["worsened","Worsened"],["persisting","Persisting debt"],
   ["resolved","Resolved"],["unobserved","Unobserved — resolution unconfirmed"]
@@ -207,10 +216,11 @@ function renderHtml(result) {
   }).join("");
   const links = [["coverage","Coverage"], ...GROUPS, ["checks","Check changes"]].map(([key,title]) =>
     '<li><a href="#report-' + key + '">' + safeHtml(title) + "</a></li>").join("");
-  const back = '<a class="report-return" href="#report-contents">Back to contents</a>';
+  const back = REPORT_RETURN_LINK;
   const sections = GROUPS.map(([key,title]) => '<section><h2 id="report-' + key + '" tabindex="-1">' + safeHtml(title) +
     (!result.comparable && ["introduced","worsened"].includes(key) ? " (provisional)" : "") +
-    "</h2>" + (result[key].length ? "<ul>" + result[key].map((value) => findingDetail(value, key)).join("") + "</ul>" : "<p>None observed.</p>") + back + "</section>").join("");
+    "</h2>" + earlyReportReturnLink(result[key].length) +
+    (result[key].length ? "<ul>" + result[key].map((value) => findingDetail(value, key)).join("") + "</ul>" : "<p>None observed.</p>") + back + "</section>").join("");
   const checks = result.checks.map((check) => {
     const points = (value) => value ? value.points + "/" + value.possible + (value.passed ? " PASS" : " REVIEW") : "unobserved";
     return "<tr><th scope=\"row\">" + htmlCheckLabel(check.id) + "</th><td>" + points(check.before) + "</td><td>" + points(check.after) + "</td><td>" + check.change + "</td></tr>";

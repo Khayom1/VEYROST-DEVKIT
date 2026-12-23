@@ -174,13 +174,15 @@ The saved comparison `review-change-2.json` describes the differences; it cannot
 
 | Code | Meaning |
 |---:|---|
-| 0 | Complete snapshot capture, or complete compatible comparison without threshold regressions |
+| 0 | `snapshot`: complete capture. `inspect`: valid saved snapshot reporting complete coverage. `compare`: complete, compatible evidence without threshold regressions. |
 | 1 | Introduced/worsened findings meet the comparison threshold |
 | 2 | Invalid command, configuration, input artifact or output destination |
 | 3 | Unexpected internal error; no successful gate result exists |
-| 4 | Incomplete inspection or incompatible evidence |
+| 4 | `snapshot`: incomplete capture was saved. `inspect`: valid saved snapshot reporting incomplete coverage. `compare`: incomplete or incompatible evidence. |
 
-Keep every nonzero code visible in automation. Do not transform code 4 into success to suppress noisy scans; inspect the coverage issues and adjust the explicit scope or budgets.
+A successful `inspect` validates the saved file's structure and integrity. It does not confirm that the capture is authentic or that a comparison would pass. Use `compare` and retain that command's own exit code for gate decisions.
+
+Keep every nonzero code visible in automation. Do not turn code 4 into a pass. Check the coverage issues or compatibility reasons before deciding what to capture again.
 
 For review in CI, capture the trusted baseline and candidate using the same package/rule version and declared ignore policy. Store artifacts outside both repositories. Compare them and retain the exit code. Do not execute repository package scripts merely to produce a snapshot.
 

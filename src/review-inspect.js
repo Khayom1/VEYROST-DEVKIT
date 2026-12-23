@@ -1,7 +1,17 @@
 // Render only summary fields from an already validated portable snapshot.
-export function renderSnapshotInspection({ report }) {
+export function renderSnapshotInspection({ report }, asJson = false) {
   const { generatedAt, tool, version, coverage, summary } = report;
   const { filesRead, filesDiscovered, bytesRead } = coverage.counts;
+  if (asJson) {
+    return JSON.stringify({
+      capturedAt: generatedAt,
+      tool,
+      toolVersion: version,
+      coverage: { complete: coverage.complete, filesRead, filesDiscovered, bytesRead, issues: coverage.issues.length },
+      score: { value: summary.score, grade: summary.grade, provisional: !coverage.complete },
+      findings: summary.findings
+    }, null, 2) + "\n";
+  }
   return [
     "VEYROST REVIEW SNAPSHOT",
     "Captured (UTC): " + generatedAt,

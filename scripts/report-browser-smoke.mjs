@@ -38,6 +38,42 @@ function save(name, html, extension = ".html") {
   return target;
 }
 
+async function checkEarlyReturn(context, file, id) {
+  const page = await context.newPage();
+  try {
+    await page.setViewportSize({ width: 320, height: 680 });
+    await page.goto(pathToFileURL(file).href, { waitUntil: "load", timeout: 15000 });
+    await page.locator('nav a[href="#' + id + '"]').focus();
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(value => location.hash === "#" + value, id);
+    assert.equal(await page.locator(":focus").getAttribute("id"), id);
+    const start = "#" + id + " + .report-return-early";
+    const early = page.locator(start);
+    assert.equal(await early.innerText(), "Back to contents");
+    const bounds = await early.boundingBox();
+    assert.ok(bounds && bounds.y >= 0 && bounds.y + bounds.height <= 680, "the return is onscreen before scrolling");
+    const entries = page.locator(start + " + ul > li");
+    assert.ok(await entries.count() >= 10, "the fixture has a long findings list");
+    const end = page.locator(start + " + ul + a.report-return:not(.report-return-early)");
+    assert.equal(await end.getAttribute("href"), "#report-contents");
+    assert.ok((await end.boundingBox()).y > 680, "the original return link is below the viewport");
+    await page.keyboard.press("Tab");
+    assert.ok(await early.evaluate(link => link === document.activeElement && link.matches(":focus-visible")));
+    assert.equal(await early.evaluate(link => getComputedStyle(link).outlineStyle), "solid");
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => location.hash === "#report-contents");
+    assert.equal(await page.locator(":focus").getAttribute("id"), "report-contents");
+    await page.keyboard.press("Tab");
+    assert.equal(await page.locator(":focus").getAttribute("href"), "#report-coverage");
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+    await page.emulateMedia({ media: "print" });
+    assert.equal(await early.isVisible(), false);
+    assert.equal(await end.isVisible(), false);
+  } finally {
+    await page.close();
+  }
+}
+
 function computedColor(color) {
   const channels = color.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*(\d*\.?\d+))?\)$/);
   assert.ok(channels, "expected a computed RGB color, got " + color);
@@ -148,6 +184,21 @@ try {
   const incompleteSvg = save("incomplete-score", renderSvg(incompleteReport), ".svg");
   const zeroSvg = save("zero-score", renderSvg({ ...report, summary: { ...report.summary, score: 0 } }), ".svg");
 
+  // An ordinary README-only project produces a long list of benign documentation and project checks.
+  const longProject = path.join(temporary, "readme-only-project");
+  fs.mkdirSync(longProject);
+  fs.writeFileSync(path.join(longProject, "README.md"), "# Example repository\n");
+  const scanOutput = spawnSync(process.execPath,
+    [path.join(repo, "src/cli.js"), longProject, "--format", "html"],
+    { encoding: "utf8", timeout: 30000, cwd: repo });
+  assert.ifError(scanOutput.error);
+  assert.equal(scanOutput.status, 0, scanOutput.stderr);
+  const longScan = save("long-scan", scanOutput.stdout);
+  const longSnapshot = path.join(evidence, "long-snapshot.json");
+  const longComparison = path.join(evidence, "long-comparison.html");
+  review(["snapshot", longProject, "--output", longSnapshot], 0);
+  review(["compare", longSnapshot, longSnapshot, "--format", "html", "--output", longComparison], 0);
+
   browser = await chromium.launch({ headless: true });
   const pages = [
     { name: "complete", file: complete, expected: /Findings/i, title: "Coverage complete — VEYROST-DEVKIT report" },
@@ -161,6 +212,7 @@ try {
   let checkedThemeChoices = 0;
   let checkedPrintPages = 0;
   let checkedForcedColorPages = 0;
+  let checkedEarlyReturns = 0;
   const browserErrors = [];
   const remoteRequests = [];
   // A 640-device-pixel surface at 2x scale still offers only 320 CSS pixels.
@@ -307,7 +359,7 @@ try {
           await page.keyboard.press("Enter");
           await page.waitForFunction(expected => location.hash === "#" + expected, destination);
           assert.equal(await page.locator(":focus").getAttribute("id"), destination);
-          assert.equal(await page.getByRole("link", { name: "Back to contents", exact: true }).count(), sectionCount);
+          assert.equal(await page.locator("a.report-return:not(.report-return-early)").count(), sectionCount);
           await page.keyboard.press("Tab");
           assert.equal(await page.locator(":focus").getAttribute("href"), "#report-contents");
           await page.keyboard.press("Enter");
@@ -428,8 +480,9 @@ try {
         assert.equal(print.rowBreak, "avoid");
         assert.equal(print.navigation, "none");
         assert.equal(await colors.isVisible(), false, "print omits the display controls");
-        assert.deepEqual(await page.locator(".report-return").evaluateAll(
-          links => links.map(link => getComputedStyle(link).display)), Array(sample.comparison ? 7 : 3).fill("none"), "return links are not printed");
+        assert.equal(await page.locator(".report-return:not(.report-return-early)").count(), sample.comparison ? 7 : 3);
+        assert.ok(await page.locator(".report-return").evaluateAll(
+          links => links.every(link => getComputedStyle(link).display === "none")), "return links are not printed");
         assert.equal(print.focusedHeadingOutline, "none", "screen focus ring is not printed");
         assert.deepEqual(await evidenceText(), screenEvidence, "print preserves all evidence except screen navigation");
         assert.match(await page.locator("body").innerText(), sample.expected);
@@ -479,6 +532,12 @@ try {
           } finally {
             await forcedPage.close();
           }
+        }
+      }
+      if (width === 320) {
+        for (const [file, id] of [[longScan, "report-findings"], [longComparison, "report-persisting"]]) {
+          await checkEarlyReturn(context, file, id);
+          checkedEarlyReturns += 1;
         }
       }
     } finally {
@@ -596,7 +655,7 @@ try {
   console.log(JSON.stringify({
     suite: "report-browser-smoke", status: "passed", browser: browser.version(),
     playwright: require("playwright/package.json").version, node: process.version,
-    htmlPages: checkedPages, colorSchemeChecks: checkedColorSchemes, themeChoices: checkedThemeChoices, printPages: checkedPrintPages, forcedColorPages: checkedForcedColorPages, svgPages: checkedSvgPages, viewports, remoteRequests: 0,
+    htmlPages: checkedPages, colorSchemeChecks: checkedColorSchemes, themeChoices: checkedThemeChoices, printPages: checkedPrintPages, forcedColorPages: checkedForcedColorPages, earlyReturnChecks: checkedEarlyReturns, svgPages: checkedSvgPages, viewports, remoteRequests: 0,
     reducedMotion: ["reduce", "no-preference"],
     coverage: "real offline Chromium; synthetic files; complete/incomplete/comparison/hostile-text, narrow reflow, forced-color keyboard focus, print evidence and SVG motion/score geometry",
     limitations: "not a physical phone, screen-reader audit, or Firefox/WebKit run"

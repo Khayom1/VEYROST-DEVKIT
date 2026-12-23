@@ -52,19 +52,21 @@ export function parseReviewArgs(argv) {
         throw new UsageError("--strict is a veyrost-devkit scanner option. Use veyrost-review compare --help for comparison thresholds.");
       }
       const names = {"--output":"output","-o":"output","--config":"config","--format":"format","--fail-on":"failOn"};
-      const field = arg === "--json" ? "format" : names[flag];
+      const wantsJson = arg === "--json";
+      const field = wantsJson ? "format" : names[flag];
       if (!field) throw new UsageError("Unsupported option for this command.");
       if (field === "output" && result.command === "inspect") {
         throw new UsageError("inspect writes its summary to stdout; it does not accept --output.");
       }
-      const requiredCommand = {config:"snapshot",format:"compare",failOn:"compare"}[field];
+      const inspectJson = wantsJson && result.command === "inspect";
+      const requiredCommand = inspectJson ? null : {config:"snapshot",format:"compare",failOn:"compare"}[field];
       if (requiredCommand && result.command !== requiredCommand) {
         throw new UsageError("Unsupported option for this command: " + flag + " is only available with " + requiredCommand +
           ". Run veyrost-review " + requiredCommand + " --help.");
       }
       if (seen.has(field)) throw new UsageError("An option was supplied more than once.");
       seen.add(field);
-      result[field] = arg === "--json" ? "json" :
+      result[field] = wantsJson ? "json" :
         requireValue(flag,equal < 0 ? argv[++index] : arg.slice(equal+1),equal < 0);
     } else positional.push(arg);
   }
@@ -121,9 +123,10 @@ export function reviewHelp(command) {
       "VEYROST REVIEW INSPECT — show a short summary of one saved snapshot",
       "",
       "Usage:",
-      "  veyrost-review inspect SNAPSHOT.json",
+      "  veyrost-review inspect SNAPSHOT.json [--json]",
       "",
       "Validates the file and prints capture time, recorded coverage, score and counts to stdout.",
+      "Use --json to print the same compact summary as one JSON document, not the full snapshot.",
       "It does not read the original project, print filenames or run a comparison gate.",
       "Use -- before a dash-prefixed filename; --help or -h displays this help.",
       "",
@@ -171,7 +174,7 @@ export function reviewHelp(command) {
     "Usage:",
     "  veyrost-review snapshot [DIRECTORY] --output FILE [--config FILE]",
     "  veyrost-review compare BEFORE.json AFTER.json [options]",
-    "  veyrost-review inspect SNAPSHOT.json",
+    "  veyrost-review inspect SNAPSHOT.json [--json]",
     "  veyrost-review help [snapshot|inspect|compare]",
     "  Use help COMMAND for command-specific examples.",
     "",
@@ -241,7 +244,7 @@ export function runReview(argv = process.argv.slice(2), io = process) {
     }
     if (options.command === "inspect") {
       const snapshot = readLabeledSnapshot(options.input, "SNAPSHOT.json");
-      io.stdout.write(renderSnapshotInspection(snapshot));
+      io.stdout.write(renderSnapshotInspection(snapshot, options.format === "json"));
       return snapshot.report.coverage.complete ? 0 : 4;
     }
     if (options.output) validateOutputPath(options.output);
