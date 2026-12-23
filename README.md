@@ -36,7 +36,19 @@ The package installs both commands:
     veyrost-devkit --help
     veyrost-review --help
 
-Global installation uses the permissions of your existing npm prefix. If it is unavailable, run the source commands directly:
+### Install without a global npm prefix
+
+If you cannot install globally, keep the executables in a directory you own outside any project you will inspect. On a POSIX shell, run this from the source checkout after packing the tarball:
+
+    tool_dir="$HOME/veyrost-tools"
+    mkdir -p "$tool_dir"
+    npm install --prefix "$tool_dir" --offline --ignore-scripts --no-audit --no-fund --package-lock=false ./veyrost-devkit-0.3.0.tgz
+    "$tool_dir/node_modules/.bin/veyrost-devkit" --help
+    "$tool_dir/node_modules/.bin/veyrost-review" --help
+
+Use those executable paths from your target project, or add that bin directory to your session's `PATH`. No system-wide installation or npm registry access is needed.
+
+You can also skip installation and run the source commands directly:
 
     node src/cli.js /path/to/project
     node src/review-cli.js --help

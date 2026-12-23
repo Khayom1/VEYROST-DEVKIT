@@ -61,6 +61,8 @@ export function parseReviewArgs(argv) {
   } else {
     if (positional.length !== 2) throw new UsageError("compare requires BEFORE.json and AFTER.json.");
     [result.before,result.after] = positional;
+    if (result.before === "") throw new UsageError("BEFORE.json path cannot be empty.");
+    if (result.after === "") throw new UsageError("AFTER.json path cannot be empty.");
     if (!["text","terminal","json","markdown","md","html"].includes(result.format)) throw new UsageError("Comparison format must be text, json, markdown or html.");
     if (!["critical","high","medium","low","info","none"].includes(result.failOn)) throw new UsageError("fail-on must be critical, high, medium, low, info or none.");
   }
