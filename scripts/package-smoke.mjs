@@ -20,7 +20,9 @@ let reviewBin;
 let sequence = 0;
 
 function run(command, args, expected = 0, cwd = temporary) {
-  const result = spawnSync(command, args, {
+  // The dependency-free offline install must not rely on a writable user npm cache.
+  const commandArgs = command === npm ? ["--cache", path.join(temporary, "npm-cache"), ...args] : args;
+  const result = spawnSync(command, commandArgs, {
     cwd, encoding: "utf8", timeout: 45000, maxBuffer: 8 * 1024 * 1024,
     env: { ...process.env, NO_COLOR: "1", npm_config_update_notifier: "false" }
   });
