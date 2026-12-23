@@ -14,23 +14,26 @@ export function renderSvg(report) {
   const arcVisibility = dash === 0 ? ' visibility="hidden"' : "";
   // Retain intrinsic image dimensions but fit standalone cards to their viewport.
   // Mobile browsers can scale a wide layout viewport down to a small touch display.
+  // Forced colors uses the system palette; a narrow track and thick arc remain distinct without hue.
   return '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-labelledby="title" aria-describedby="desc">' +
     '<title id="title">' + accessibleName + '</title><desc id="desc">' + accessibleDetail + '</desc>' +
-    '<style>svg:root{max-width:100%;height:auto}@media screen and (max-width:480px),screen and (pointer:coarse){.score-status-label{font-size:42px;font-weight:600}}@keyframes scoreReveal{from{stroke-dasharray:0 ' + circumference + '}to{stroke-dasharray:' + dash + ' ' + circumference + '}}@keyframes pulse{0%,100%{r:8px}50%{r:13px}}@media(prefers-reduced-motion:no-preference){.score-arc{animation:scoreReveal 1.4s ease-out both}.pulse{animation:pulse 2.2s ease-in-out 2}}@media(prefers-reduced-motion:reduce){.score-arc,.pulse{animation:none}}</style>' +
+    '<style>svg:root{max-width:100%;height:auto}@media screen and (max-width:480px),screen and (pointer:coarse){.score-status-label{font-size:42px;font-weight:600}}' +
+    '@media(forced-colors:active){.score-background{fill:Canvas}text{fill:CanvasText}.score-frame,.score-track,.score-arc{stroke:CanvasText}.score-track{stroke-width:4}.score-decoration{display:none}}' +
+    '@keyframes scoreReveal{from{stroke-dasharray:0 ' + circumference + '}to{stroke-dasharray:' + dash + ' ' + circumference + '}}@keyframes pulse{0%,100%{r:8px}50%{r:13px}}@media(prefers-reduced-motion:no-preference){.score-arc{animation:scoreReveal 1.4s ease-out both}.pulse{animation:pulse 2.2s ease-in-out 2}}@media(prefers-reduced-motion:reduce){.score-arc,.pulse{animation:none}}</style>' +
     '<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#0b1020"/><stop offset="1" stop-color="#192b4a"/></linearGradient><linearGradient id="accent"><stop stop-color="#56e0c2"/><stop offset="1" stop-color="#66aaff"/></linearGradient></defs>' +
-    '<rect width="960" height="540" rx="32" fill="url(#bg)"/><circle cx="790" cy="110" r="130" fill="#5a9cff" opacity=".08"/>' +
-    '<g fill="none" stroke="#31506d" stroke-width="2"><circle cx="790" cy="110" r="72"/><circle cx="790" cy="110" r="98"/><circle cx="790" cy="110" r="122"/></g>' +
-    '<path d="M0 0H960V540H0Z" fill="none" stroke="#39506f" stroke-width="3"/>' +
+    '<rect class="score-background" width="960" height="540" rx="32" fill="url(#bg)"/><circle class="score-decoration" cx="790" cy="110" r="130" fill="#5a9cff" opacity=".08"/>' +
+    '<g class="score-decoration" fill="none" stroke="#31506d" stroke-width="2"><circle cx="790" cy="110" r="72"/><circle cx="790" cy="110" r="98"/><circle cx="790" cy="110" r="122"/></g>' +
+    '<path class="score-frame" d="M0 0H960V540H0Z" fill="none" stroke="#39506f" stroke-width="3"/>' +
     '<text x="64" y="86" fill="#8ee7e0" font-family="system-ui,sans-serif" font-size="22" letter-spacing="5">REPOSITORY INTELLIGENCE</text>' +
     '<text x="64" y="144" fill="#f4f8ff" font-family="system-ui,sans-serif" font-weight="700" font-size="42">' + title + '</text>' +
-    '<circle cx="270" cy="324" r="112" stroke="#263d59" stroke-width="18" fill="none"/><circle cx="270" cy="324" r="112" class="score-arc"' + arcVisibility + ' stroke="url(#accent)" stroke-width="18" fill="none" stroke-linecap="round" stroke-dasharray="' + dash + ' ' + circumference + '" transform="rotate(-90 270 324)"></circle>' +
+    '<circle class="score-track" cx="270" cy="324" r="112" stroke="#263d59" stroke-width="18" fill="none"/><circle cx="270" cy="324" r="112" class="score-arc"' + arcVisibility + ' stroke="url(#accent)" stroke-width="18" fill="none" stroke-linecap="round" stroke-dasharray="' + dash + ' ' + circumference + '" transform="rotate(-90 270 324)"></circle>' +
     '<text x="270" y="332" fill="#ffffff" text-anchor="middle" font-family="system-ui,sans-serif" font-size="64" font-weight="800">' + (complete ? score : '?') + '</text>' +
     '<text x="270" y="370" fill="#9db4d0" text-anchor="middle" font-family="system-ui,sans-serif" font-size="18">OUT OF 100</text>' +
     '<text x="470" y="264" fill="#a9bfdc" font-family="system-ui,sans-serif" font-size="22">HEALTH GRADE</text>' +
     '<text x="470" y="350" fill="#ffffff" font-family="system-ui,sans-serif" font-size="92" font-weight="800">' + grade + '</text>' +
     '<text class="score-status-label" x="470" y="396" fill="#8ee7e0" font-family="system-ui,sans-serif" font-size="24">' + label + '</text>' +
     '<text x="64" y="490" fill="#8197b5" font-family="system-ui,sans-serif" font-size="16">' + escapeHtml(report.summary.filesScanned) + ' FILES · ' + escapeHtml(report.summary.checksPassed) + '/' + escapeHtml(report.summary.checksTotal) + ' CHECKS PASSED · GENERATED LOCALLY</text>' +
-    '<path d="M0 180H960" stroke="#294361" opacity=".6"/><path d="M35 0V540" stroke="#294361" opacity=".4"/>' +
-    '<circle class="pulse" cx="790" cy="110" r="8" fill="#74e6d3"/>' +
+    '<path class="score-decoration" d="M0 180H960" stroke="#294361" opacity=".6"/><path class="score-decoration" d="M35 0V540" stroke="#294361" opacity=".4"/>' +
+    '<circle class="pulse score-decoration" cx="790" cy="110" r="8" fill="#74e6d3"/>' +
     '</svg>';
 }

@@ -811,6 +811,60 @@ try {
       await context.close();
     }
   }
+  let checkedForcedColorSvgs = 0;
+  for (const colorScheme of ["light", "dark"]) {
+    const context = await browser.newContext({ viewport: { width: 960, height: 540 }, colorScheme,
+      forcedColors: "active", reducedMotion: "reduce", serviceWorkers: "block", offline: true });
+    await context.route(/^https?:/i, async route => {
+      remoteRequests.push({ page: "forced-color-svg", colorScheme });
+      await route.abort();
+    });
+    try {
+      for (const [file, hasProgress] of [[responsiveSvgs[0].file, true], [responsiveSvgs[1].file, false], [zeroSvg, false]]) {
+        const page = await context.newPage();
+        page.on("pageerror", error => browserErrors.push(error.message));
+        await page.goto(pathToFileURL(file).href, { waitUntil: "load", timeout: 15000 });
+        const palette = await page.evaluate(() => {
+          const svg = document.documentElement;
+          const sample = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          sample.setAttribute("fill", "CanvasText");
+          sample.style.backgroundColor = "Canvas";
+          svg.append(sample);
+          const system = { canvas: getComputedStyle(sample).backgroundColor, ink: getComputedStyle(sample).fill };
+          sample.remove();
+          const background = svg.querySelector("rect");
+          const arc = svg.querySelector(".score-arc");
+          const track = [...svg.querySelectorAll("circle")].find(node =>
+            node.getAttribute("cx") === "270" && node.getAttribute("r") === "112" && !node.classList.contains("score-arc"));
+          return {
+            system, active: matchMedia("(forced-colors:active)").matches,
+            background: getComputedStyle(background).fill,
+            labels: [...svg.querySelectorAll("text")].map(node => getComputedStyle(node).fill),
+            track: getComputedStyle(track).stroke, trackWidth: parseFloat(getComputedStyle(track).strokeWidth),
+            arc: getComputedStyle(arc).stroke, arcWidth: parseFloat(getComputedStyle(arc).strokeWidth),
+            arcVisibility: getComputedStyle(arc).visibility,
+            decorations: [...svg.querySelectorAll(".score-decoration")].map(node => getComputedStyle(node).display)
+          };
+        });
+        assert.ok(palette.active, "Chromium actually applies forced-colors");
+        assert.equal(palette.background, palette.system.canvas, "the card honors the user's system canvas");
+        assert.ok(palette.labels.every(fill => fill === palette.system.ink), "all text honors the user's system text color");
+        assert.equal(palette.track, palette.system.ink, "the full-scale track is visible in the chosen palette");
+        assert.equal(palette.arc, palette.system.ink, "the progress arc is visible without relying on a separate color");
+        const [dark, light] = [computedColor(palette.system.ink).rgb, computedColor(palette.system.canvas).rgb]
+          .map(colorLuminance).sort((a, b) => a - b);
+        assert.ok((light + 0.05) / (dark + 0.05) >= 4.5, "the tested high-contrast system palette has readable text and ring");
+        assert.ok(palette.arcWidth >= palette.trackWidth * 3 && palette.trackWidth > 0, "width distinguishes progress from the track");
+        assert.equal(palette.arcVisibility, hasProgress ? "visible" : "hidden", "high contrast preserves withheld/zero progress");
+        assert.ok(palette.decorations.length > 0 && palette.decorations.every(display => display === "none"),
+          "unnecessary ornamentation is omitted in forced colors");
+        checkedForcedColorSvgs += 1;
+        await page.close();
+      }
+    } finally {
+      await context.close();
+    }
+  }
   let checkedSvgPages = 0;
   for (const reducedMotion of ["reduce", "no-preference"]) {
     const context = await browser.newContext({ viewport: { width: 960, height: 540 }, reducedMotion, serviceWorkers: "block" });
@@ -922,7 +976,7 @@ try {
   console.log(JSON.stringify({
     suite: "report-browser-smoke", status: "passed", browser: browser.version(),
     playwright: require("playwright/package.json").version, node: process.version,
-    htmlPages: checkedPages, largeDefaultTextPages: checkedLargeDefaultTextPages, colorSchemeChecks: checkedColorSchemes, themeChoices: checkedThemeChoices, printPages: checkedPrintPages, forcedColorPages: checkedForcedColorPages, earlyReturnChecks: checkedEarlyReturns, earlyCoverageReturnChecks: checkedCoverageReturns, printedFindingChecks: checkedPrintedFindings, printedFindingPdfs: checkedPrintedFindingPdfs, pdfTextToolAvailable: extractPdfText, svgPages: checkedSvgPages, responsiveSvgPages: checkedResponsiveSvgPages, embeddedScorecards: checkedEmbeddedScorecards, mobileSvgPages: checkedMobileSvgPages, viewports, remoteRequests: 0,
+    htmlPages: checkedPages, largeDefaultTextPages: checkedLargeDefaultTextPages, colorSchemeChecks: checkedColorSchemes, themeChoices: checkedThemeChoices, printPages: checkedPrintPages, forcedColorPages: checkedForcedColorPages, earlyReturnChecks: checkedEarlyReturns, earlyCoverageReturnChecks: checkedCoverageReturns, printedFindingChecks: checkedPrintedFindings, printedFindingPdfs: checkedPrintedFindingPdfs, pdfTextToolAvailable: extractPdfText, svgPages: checkedSvgPages, forcedColorSvgs: checkedForcedColorSvgs, responsiveSvgPages: checkedResponsiveSvgPages, embeddedScorecards: checkedEmbeddedScorecards, mobileSvgPages: checkedMobileSvgPages, viewports, remoteRequests: 0,
     reducedMotion: ["reduce", "no-preference"],
     coverage: "real offline Chromium; synthetic files; complete/incomplete/comparison/hostile-text, narrow reflow and larger browser default text, forced-color keyboard focus, print evidence and SVG motion/score geometry",
     limitations: "not a physical phone, screen-reader audit, or Firefox/WebKit run"
