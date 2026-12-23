@@ -84,7 +84,7 @@ Export a standalone review:
     veyrost-review compare ../review-artifacts/before.json ../review-artifacts/after.json --format json
     veyrost-review compare ../review-artifacts/before.json ../review-artifacts/after.json --fail-on medium
 
-Output filenames must be new, with an existing parent directory. Existing files are never overwritten; output symlinks and symlink parents are refused. Snapshot and scanner report files must be outside the scanned repository. See the [complete review guide](docs/review.md) for evidence validation, privacy and gate semantics.
+Choose the report format explicitly: a filename ending in `.json` or `.html` does not select that format. Output filenames must be new, with an existing parent directory. Existing files are never overwritten; output symlinks and symlink parents are refused. Snapshot and scanner report files must be outside the scanned repository. See the [complete review guide](docs/review.md) for evidence validation, privacy and gate semantics.
 
 ## Inspect one repository
 

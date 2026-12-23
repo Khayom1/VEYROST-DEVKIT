@@ -37,7 +37,8 @@ test("a later valid format cannot hide an unsupported format", () => withFixture
   const result = invoke(cwd, "--format", "plain", "--json");
   assert.equal(result.status, 2);
   assert.equal(result.stdout, "");
-  assert.match(result.stderr, /Unsupported format: plain/);
+  assert.match(result.stderr, /Unsupported format\. Use --help for report formats/);
+  assert.doesNotMatch(result.stderr, /plain/);
 }));
 
 test("equivalent format spellings still agree", () => withFixture(cwd => {

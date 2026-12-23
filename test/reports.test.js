@@ -56,3 +56,12 @@ test("SVG paints progress only for a positive, complete score", () => {
   assert.match(withheld, /INCOMPLETE scan. Provisional observed score 88 out of 100/);
   assert.match(earned, /Repository health score 88 out of 100/);
 });
+
+test("standalone SVG retains intrinsic dimensions and a readable small-screen status label", () => {
+  const svg = renderSvg({ ...sample, coverage: { complete: true, issues: [] } });
+  assert.match(svg, /<svg[^>]*width="960" height="540" viewBox="0 0 960 540"/);
+  assert.match(svg, /svg:root\{max-width:100%;height:auto\}/);
+  assert.match(svg, /\.score-status-label\{font-size:42px;font-weight:600\}/);
+  assert.match(svg, /<text class="score-status-label"[^>]*>Good<\/text>/);
+  assert.match(renderSvg(sample), /<text class="score-status-label"[^>]*>INCOMPLETE SCAN<\/text>/);
+});

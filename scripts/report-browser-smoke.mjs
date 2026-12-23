@@ -264,6 +264,18 @@ try {
   review(["snapshot", coverageProject, "--config", lowBudgetConfig, "--output", coverageSnapshot], 4);
   review(["compare", coverageSnapshot, coverageSnapshot, "--format", "html", "--output", longCoverageComparison], 4);
 
+  const responsiveSvgs = [];
+  for (const partial of [false, true]) {
+    const svgOutput = spawnSync(process.execPath, [path.join(repo, "src/cli.js"), longProject,
+      "--format", "svg", ...(partial ? ["--config", lowBudgetConfig] : [])],
+      { encoding: "utf8", timeout: 30000, cwd: repo });
+    assert.ifError(svgOutput.error);
+    assert.equal(svgOutput.status, partial ? 4 : 0, svgOutput.stderr);
+    responsiveSvgs.push({ file: save(partial ? "responsive-incomplete" : "responsive-complete", svgOutput.stdout, ".svg"), partial });
+  }
+  const embeddedSvgPage = save("embedded-scorecards", '<!doctype html><html lang="en"><body style="margin:0">' +
+    responsiveSvgs.map(({file}) => '<img alt="Local scorecard" style="display:block;max-width:100%;height:auto" src="' + path.basename(file) + '">').join("") + "</body></html>");
+
   browser = await chromium.launch({ headless: true });
   const pages = [
     { name: "complete", file: complete, expected: /Findings/i, title: "Coverage complete — VEYROST-DEVKIT report" },
@@ -285,6 +297,105 @@ try {
   const extractPdfText = !pdfTextTool.error && pdfTextTool.status === 0;
   const browserErrors = [];
   const remoteRequests = [];
+  let checkedResponsiveSvgPages = 0;
+  let checkedEmbeddedScorecards = 0;
+  let checkedMobileSvgPages = 0;
+  for (const width of [320, 640, 1280]) {
+    const context = await browser.newContext({ viewport: { width, height: 720 }, reducedMotion: "reduce", serviceWorkers: "block", offline: true });
+    await context.route(/^https?:/i, async route => {
+      remoteRequests.push({ page: "responsive-svg", width });
+      await route.abort();
+    });
+    try {
+      for (const {file, partial} of responsiveSvgs) {
+        const page = await context.newPage();
+        page.on("pageerror", error => browserErrors.push(error.message));
+        await page.goto(pathToFileURL(file).href, { waitUntil: "load", timeout: 15000 });
+        const dimensions = await page.evaluate(() => {
+          const root = document.documentElement;
+          const box = root.getBoundingClientRect();
+          const text = [...root.querySelectorAll("text")].map(node => {
+            const r = node.getBoundingClientRect();
+            return { label: node.textContent, left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+          });
+          const status = root.querySelector(".score-status-label");
+          return { width: box.width, height: box.height, right: box.right, bottom: box.bottom,
+            documentWidth: root.scrollWidth, intrinsicWidth: root.getAttribute("width"),
+            intrinsicHeight: root.getAttribute("height"), viewBox: root.getAttribute("viewBox"), text,
+            status: status?.textContent, statusFont: status && parseFloat(getComputedStyle(status).fontSize) * status.getScreenCTM().a };
+        });
+        assert.equal(dimensions.width, Math.min(width, 960), "standalone SVG fits the viewport");
+        assert.equal(dimensions.height, Math.min(width, 960) * 540 / 960, "scorecard retains its aspect ratio");
+        assert.ok(dimensions.documentWidth <= width, "standalone SVG must not cause horizontal overflow");
+        assert.equal(dimensions.intrinsicWidth, "960");
+        assert.equal(dimensions.intrinsicHeight, "540");
+        assert.equal(dimensions.viewBox, "0 0 960 540");
+        for (const text of dimensions.text) {
+          assert.ok(text.left >= 0 && text.right <= dimensions.right && text.top >= 0 && text.bottom <= dimensions.bottom,
+            "all scorecard text, including the grade, stays inside the visible card");
+        }
+        if (partial) assert.equal(dimensions.status, "INCOMPLETE SCAN");
+        if (width === 320) assert.ok(dimensions.statusFont >= 13, "the status label remains legible on a small screen");
+        await page.close();
+        checkedResponsiveSvgPages += 1;
+      }
+      const embedded = await context.newPage();
+      embedded.on("pageerror", error => browserErrors.push(error.message));
+      await embedded.goto(pathToFileURL(embeddedSvgPage).href, { waitUntil: "load", timeout: 15000 });
+      const images = await embedded.locator("img").evaluateAll(async items => {
+        await Promise.all(items.map(img => img.decode()));
+        return items.map(img => ({naturalWidth: img.naturalWidth, naturalHeight: img.naturalHeight,
+          width: img.getBoundingClientRect().width, height: img.getBoundingClientRect().height}));
+      });
+      assert.equal(images.length, 2);
+      for (const img of images) {
+        assert.equal(img.naturalWidth, 960, "the intrinsic embedded image width is unchanged");
+        assert.equal(img.naturalHeight, 540, "the intrinsic embedded image height is unchanged");
+        assert.equal(img.width, Math.min(width, 960));
+        assert.equal(img.height, Math.min(width, 960) * 540 / 960);
+        checkedEmbeddedScorecards += 1;
+      }
+      await embedded.close();
+    } finally {
+      await context.close();
+    }
+  }
+  // Mobile browsers can use a wide initial layout viewport and zoom it to the actual display.
+  // Check the displayed status size, not just the unscaled SVG's font or layout viewport.
+  {
+    const context = await browser.newContext({ viewport: { width: 320, height: 680 }, deviceScaleFactor: 2,
+      isMobile: true, hasTouch: true, reducedMotion: "reduce", serviceWorkers: "block", offline: true });
+    await context.route(/^https?:/i, async route => {
+      remoteRequests.push({ page: "mobile-svg" });
+      await route.abort();
+    });
+    try {
+      for (const {file, partial} of responsiveSvgs) {
+        const page = await context.newPage();
+        page.on("pageerror", error => browserErrors.push(error.message));
+        await page.goto(pathToFileURL(file).href, { waitUntil: "load", timeout: 15000 });
+        const sizes = await page.evaluate(() => {
+          const svg = document.documentElement, status = svg.querySelector(".score-status-label");
+          const box = svg.getBoundingClientRect();
+          const label = status.getBoundingClientRect();
+          const scale = visualViewport.scale;
+          return { coarse: matchMedia("(pointer:coarse)").matches, viewport: visualViewport.width * scale,
+            cardWidth: box.width * scale, documentWidth: svg.scrollWidth * scale,
+            status: status.textContent, labelRight: label.right * scale,
+            labelSize: parseFloat(getComputedStyle(status).fontSize) * status.getScreenCTM().a * scale };
+        });
+        assert.ok(sizes.coarse, "mobile emulation has a coarse touch pointer");
+        assert.ok(sizes.cardWidth <= sizes.viewport + 1 && sizes.cardWidth >= sizes.viewport * 0.95);
+        assert.ok(sizes.documentWidth <= sizes.viewport + 1 && sizes.labelRight <= sizes.viewport + 1);
+        assert.ok(sizes.labelSize >= 13, "status stays readable after the mobile browser's initial scaling");
+        if (partial) assert.equal(sizes.status, "INCOMPLETE SCAN");
+        checkedMobileSvgPages += 1;
+        await page.close();
+      }
+    } finally {
+      await context.close();
+    }
+  }
   let checkedLargeDefaultTextPages = 0;
   // Respect an actual browser default text-size preference of 200%, not just device density.
   for (const width of [320, 640]) {
@@ -811,7 +922,7 @@ try {
   console.log(JSON.stringify({
     suite: "report-browser-smoke", status: "passed", browser: browser.version(),
     playwright: require("playwright/package.json").version, node: process.version,
-    htmlPages: checkedPages, largeDefaultTextPages: checkedLargeDefaultTextPages, colorSchemeChecks: checkedColorSchemes, themeChoices: checkedThemeChoices, printPages: checkedPrintPages, forcedColorPages: checkedForcedColorPages, earlyReturnChecks: checkedEarlyReturns, earlyCoverageReturnChecks: checkedCoverageReturns, printedFindingChecks: checkedPrintedFindings, printedFindingPdfs: checkedPrintedFindingPdfs, pdfTextToolAvailable: extractPdfText, svgPages: checkedSvgPages, viewports, remoteRequests: 0,
+    htmlPages: checkedPages, largeDefaultTextPages: checkedLargeDefaultTextPages, colorSchemeChecks: checkedColorSchemes, themeChoices: checkedThemeChoices, printPages: checkedPrintPages, forcedColorPages: checkedForcedColorPages, earlyReturnChecks: checkedEarlyReturns, earlyCoverageReturnChecks: checkedCoverageReturns, printedFindingChecks: checkedPrintedFindings, printedFindingPdfs: checkedPrintedFindingPdfs, pdfTextToolAvailable: extractPdfText, svgPages: checkedSvgPages, responsiveSvgPages: checkedResponsiveSvgPages, embeddedScorecards: checkedEmbeddedScorecards, mobileSvgPages: checkedMobileSvgPages, viewports, remoteRequests: 0,
     reducedMotion: ["reduce", "no-preference"],
     coverage: "real offline Chromium; synthetic files; complete/incomplete/comparison/hostile-text, narrow reflow and larger browser default text, forced-color keyboard focus, print evidence and SVG motion/score geometry",
     limitations: "not a physical phone, screen-reader audit, or Firefox/WebKit run"
