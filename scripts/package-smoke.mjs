@@ -449,6 +449,19 @@ try {
     const inside = path.join(clean, "new-evidence.json");
     run(reviewBin, ["snapshot", clean, "--output", inside], 2);
     assert(!fs.existsSync(inside));
+    const accidental = path.join(evidence, "not-a-directory");
+    const directoryMarker = accidental + "/child/..";
+    for (const [command, args] of [
+      [legacyBin, [clean]],
+      [reviewBin, ["snapshot", clean]],
+      [reviewBin, ["compare", cleanEvidence.file, cleanEvidence.file]],
+      [reviewBin, ["inspect", cleanEvidence.file]]
+    ]) {
+      const result = run(command, [...args, "--output", directoryMarker], 2);
+      assert.equal(result.stdout, "");
+      assert.match(result.stderr, /Output must name a file, not a directory path/);
+      assert(!fs.existsSync(accidental), "a directory marker must not create its normalized filename");
+    }
     const link = path.join(evidence, "symlink.json");
     fs.symlinkSync(readme, link);
     run(reviewBin, ["snapshot", clean, "--output", link], 2);

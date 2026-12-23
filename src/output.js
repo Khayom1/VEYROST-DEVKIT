@@ -27,7 +27,9 @@ export function validateOutputPath(filePath, options = {}) {
   if (typeof filePath !== "string" || !filePath || filePath.includes("\0")) throw new OutputError("An explicit output filename is required.");
   // Reject a directory-style suffix before resolve() clears it.
   const separators = path.sep === "\\" ? ["/", "\\"] : ["/"];
-  if (separators.some(separator => filePath.endsWith(separator) || filePath.endsWith(separator + "."))) {
+  const filename = path.basename(filePath);
+  if (!filename || filename === "." || filename === ".." ||
+      separators.some(separator => filePath.endsWith(separator))) {
     throw new OutputError("Output must name a file, not a directory path.");
   }
   const target = path.resolve(filePath);
