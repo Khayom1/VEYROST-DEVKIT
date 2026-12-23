@@ -182,6 +182,15 @@ try {
     assert.match(result.stdout, /^Score: 100\/100 \(A\)$/m);
     assert.match(result.stdout, /^Findings recorded: 0$/m);
     assert(!result.stdout.includes(cleanEvidence.file));
+    const json = run(reviewBin, ["inspect", cleanEvidence.file, "--json"], 0, consumer);
+    assert.equal(json.stderr, "");
+    assert(!json.stdout.includes(cleanEvidence.file));
+    const compact = JSON.parse(json.stdout);
+    assert.deepEqual(Object.keys(compact), ["capturedAt", "tool", "toolVersion", "coverage", "score", "findings"]);
+    assert.equal(compact.capturedAt, cleanEvidence.document.report.generatedAt);
+    assert.equal(compact.coverage.complete, true);
+    assert.deepEqual(compact.score, { value: 100, grade: "A", provisional: false });
+    assert.equal(compact.findings, 0);
   });
   check("installed review accepts --json as the structured compare format", () => {
     const inputs = ["compare", cleanEvidence.file, cleanEvidence.file];

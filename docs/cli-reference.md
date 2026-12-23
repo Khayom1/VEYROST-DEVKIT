@@ -46,7 +46,7 @@ checkout itself. Use `--silent` for JSON or SVG on stdout without the npm banner
 
     veyrost-review snapshot [DIRECTORY] --output FILE [--config FILE]
     veyrost-review compare BEFORE.json AFTER.json [options]
-    veyrost-review inspect SNAPSHOT.json
+    veyrost-review inspect SNAPSHOT.json [--json]
     veyrost-review snapshot --help
     veyrost-review inspect --help
     veyrost-review compare --help
@@ -60,7 +60,9 @@ UTC capture time, tool version, declared coverage, score, and selected counts.
 It does not rescan the project, change the input or show file paths. A complete snapshot
 returns 0 even if it contains findings; this is not a comparison decision or a guarantee of authenticity.
 A valid but incomplete snapshot displays a provisional score and returns 4; unreadable or invalid inputs return 2.
-Inspect writes to stdout only.
+Inspect writes to stdout only. Use `veyrost-review inspect ./before.json --json` for one JSON
+document with the same summary fields and exit codes, not the full snapshot or a comparison.
+For example, `coverage.complete` and `score.provisional` describe the evidence in that one file.
 
 | Compare option | Meaning |
 |---|---|

@@ -70,7 +70,9 @@ test("inspect rejects invalid input and options without outputting paths or crea
     [["private-invalid.json"], /SNAPSHOT\.json: .*JSON/i],
     [["private-missing.json"], /SNAPSHOT\.json: /i],
     [["private-invalid.json", "--output", "not-written.txt"], /inspect writes its summary to stdout/i],
-    [["private-invalid.json", "--format=json"], /only available with compare/i]
+    [["private-invalid.json", "--format=json"], /only available with compare/i],
+    [["private-invalid.json", "--json", "--json"], /more than once/i],
+    [["private-invalid.json", "--json"], /SNAPSHOT\.json: .*JSON/i]
   ]) {
     const result = run(root, "inspect", ...args);
     assert.equal(result.status, 2, result.stderr);
@@ -79,4 +81,30 @@ test("inspect rejects invalid input and options without outputting paths or crea
     assert.doesNotMatch(result.stderr, /private-invalid|private-missing|example project|not-written/);
   }
   assert.equal(fs.existsSync(path.join(root, "not-written.txt")), false);
+});
+
+test("inspect --json emits only the compact summary and keeps the recorded coverage exit code", (t) => {
+  const { root, project } = fixture(t);
+  fs.writeFileSync(path.join(project, "private fixture detail.txt"), "Ordinary content\n");
+  for (const expected of [0, 4]) {
+    if (expected === 4) fs.writeFileSync(path.join(project, "veyrost.config.json"), '{"maxFiles":1}\n');
+    const snapshot = path.join(root, `capture-${expected}.json`);
+    assert.equal(run(root, "snapshot", project, "-o", snapshot).status, expected);
+    const original = fs.readFileSync(snapshot, "utf8");
+    const { report } = JSON.parse(original);
+    const { filesRead, filesDiscovered, bytesRead } = report.coverage.counts;
+    const result = run(root, "inspect", "--json", snapshot);
+    assert.equal(result.status, expected, result.stderr);
+    assert.equal(result.stderr, "");
+    assert.deepEqual(JSON.parse(result.stdout), {
+      capturedAt: report.generatedAt,
+      tool: report.tool,
+      toolVersion: report.version,
+      coverage: { complete: expected === 0, filesRead, filesDiscovered, bytesRead, issues: report.coverage.issues.length },
+      score: { value: report.summary.score, grade: report.summary.grade, provisional: expected === 4 },
+      findings: report.summary.findings
+    });
+    assert.doesNotMatch(result.stdout, /private fixture detail|example project|capture-[04]\.json|policyFingerprint|digest/);
+    assert.equal(fs.readFileSync(snapshot, "utf8"), original);
+  }
 });
