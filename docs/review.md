@@ -123,6 +123,14 @@ With `--output`, compare writes the same report it would print. The terminal sho
 
 Shell redirection is controlled by the shell, so its overwrite behavior does not receive the CLI file-output protection. Prefer --output when preserving existing files matters.
 
+### Keeping a baseline for the next change
+
+Keep the accepted candidate's **snapshot** as the next `BEFORE.json`, as long as it describes the exact accepted files and the tool version and scan policy still match. For example, if `after-change-1.json` is the accepted snapshot and you capture fresh evidence in `after-change-2.json`:
+
+    veyrost-review compare after-change-1.json after-change-2.json --format json --output review-change-2.json
+
+The saved comparison `review-change-2.json` describes the differences; it cannot be used as a snapshot, even though it contains before/after metadata and also ends in `.json`. Keep the original snapshots alongside the report so you can repeat or continue the review.
+
 ## Exit codes and automation
 
 | Code | Meaning |

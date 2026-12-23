@@ -36,6 +36,7 @@ test("comparison HTML explains which snapshots need recapturing and why", (t) =>
   const args = (baseline, candidate) => ["compare", baseline, candidate, "--fail-on", "none", "--format"];
   const passing = run(0, ...args(before, before), "html");
   assert.doesNotMatch(passing, /Why this comparison cannot pass/);
+  assert.doesNotMatch(passing, /report-check-confidence/);
   const beforeIncomplete = run(4, ...args(incomplete, before), "html");
   assert.match(beforeIncomplete, /before snapshot is incomplete\. Check its coverage issues and capture the original baseline again\. <code>BEFORE_INCOMPLETE<\/code>/);
   const afterIncomplete = run(4, ...args(before, incomplete), "html");
@@ -47,6 +48,9 @@ test("comparison HTML explains which snapshots need recapturing and why", (t) =>
   assert.deepEqual([...reasons.matchAll(/<code>(.*?)<\/code>/g)].map((match) => match[1]),
     ["BEFORE_INCOMPLETE", "POLICY_MISMATCH"]);
   assert.match(reasons, /The scan policies differ\. Capture the baseline and candidate with the same scan rules and scope\./);
+  for (const report of [beforeIncomplete, afterIncomplete, incompatible]) {
+    assert.match(report, /id="report-checks" tabindex="-1">Check changes \(provisional\)<\/h2><p id="report-check-confidence" class="status">These check changes are provisional until both snapshots are complete and compatible\.<\/p><table aria-describedby="report-check-confidence">/);
+  }
   const json = JSON.parse(run(4, ...args(incomplete, different), "json"));
   assert.deepEqual(json.reasons, ["BEFORE_INCOMPLETE", "POLICY_MISMATCH"]);
 });
