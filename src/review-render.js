@@ -28,14 +28,31 @@ export const REPORT_NARROW_CSS = "@media screen and (max-width:480px){" +
   "h1,h2{overflow-wrap:anywhere}main ul{padding-inline-start:20px}main nav ul{padding-inline-start:0}" +
   "th,td{padding:6px 4px}thead th{overflow-wrap:normal}" +
   "}";
-// Follow the system light preference; the original dark and grayscale print views remain.
-export const REPORT_LIGHT_CSS = "@media screen and (prefers-color-scheme:light){" +
-  "body{background:#f4f7fb;color:#172335}main{background:#fff;border-color:#a4b3c4}" +
-  "h1,h2,h3,strong{color:#163a5b}small{color:#42566d}th,td{border-color:#a4b3c4}" +
-  ".coverage,.status{background:#fff1d2;color:#382814;border-left-color:#8a5600}" +
-  "nav a,.report-return,.comparison-jump{color:#155789}" +
-  "nav a:focus-visible,.report-return:focus-visible,.comparison-jump:focus-visible,h2:focus-visible{outline-color:#0d5ca6}" +
-  "}";
+function lightThemeCss(root) {
+  const within = (...selectors) => selectors.map(selector => root + " " + selector).join(",");
+  return root + "{color-scheme:light;background:#f4f7fb;color:#172335}" +
+    within("main") + "{background:#fff;border-color:#a4b3c4}" +
+    within("h1", "h2", "h3", "strong") + "{color:#163a5b}" +
+    within("small") + "{color:#42566d}" + within("th", "td") + "{border-color:#a4b3c4}" +
+    within(".coverage", ".status") + "{background:#fff1d2;color:#382814;border-left-color:#8a5600}" +
+    within("nav a", ".report-return", ".comparison-jump") + "{color:#155789}" +
+    within("nav a:focus-visible", ".report-return:focus-visible", ".comparison-jump:focus-visible", "h2:focus-visible") +
+    "{outline-color:#0d5ca6}";
+}
+const SUPPORTS_THEME_CHOICE = "selector(body:has(#report-theme-light:checked))";
+// No script or stored preference: supported browsers use the radio state on this page.
+// Other browsers still follow the system palette and never show inoperative controls.
+export const REPORT_LIGHT_CSS = ".report-theme{display:none}@media screen{body{color-scheme:dark}}" +
+  "@supports " + SUPPORTS_THEME_CHOICE + "{@media screen{" +
+  ".report-theme{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 12px;padding:6px 8px;border:1px solid currentColor;min-inline-size:0}" +
+  ".report-theme label{display:inline-flex;align-items:center;gap:4px}.report-theme input:focus-visible{outline:2px solid currentColor;outline-offset:2px}" +
+  lightThemeCss("body:has(#report-theme-light:checked)") +
+  "}@media screen and (prefers-color-scheme:light){" + lightThemeCss("body:not(:has(#report-theme-dark:checked))") +
+  "}}@supports not " + SUPPORTS_THEME_CHOICE + "{@media screen and (prefers-color-scheme:light){" + lightThemeCss("body") + "}}";
+export const REPORT_THEME_CHOICE = '<fieldset class="report-theme"><legend>Report colors</legend>' +
+  '<label><input type="radio" name="report-theme" id="report-theme-system" checked>System</label>' +
+  '<label><input type="radio" name="report-theme" id="report-theme-light">Light</label>' +
+  '<label><input type="radio" name="report-theme" id="report-theme-dark">Dark</label></fieldset>';
 // Keep printed/PDF evidence readable without background graphics or color ink.
 export const REPORT_PRINT_CSS = "@media print{" +
   "@page{margin:12mm}body{max-width:none;margin:0;padding:0;background:#fff;color:#171717;font-size:11pt}" +
@@ -209,6 +226,7 @@ function renderHtml(result) {
     "</p>" + htmlScoreSummary(result.score) +
     htmlReasons(result.reasons) +
     '<nav aria-label="Report contents"><h2 id="report-contents" tabindex="-1">In this report</h2><ul>' + links + "</ul></nav>" +
+    REPORT_THEME_CHOICE +
     "<table><caption>Finding occurrences</caption><thead><tr><th scope=\"col\">Classification</th><th scope=\"col\">Count</th></tr></thead><tbody>" + summary + "</tbody></table>" +
     '<h2 id="report-coverage" tabindex="-1">Coverage</h2>' + coverageGroups(result) + back + sections +
     '<h2 id="report-checks" tabindex="-1">Check changes' + (result.comparable ? "" : " (provisional)") + "</h2>" +

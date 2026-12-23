@@ -36,6 +36,12 @@ If the receiving program closes a stdout pipe before the scanner finishes writin
     veyrost-devkit --json -- -project
     veyrost-devkit --version
 
+From the DEVKIT source checkout, the `scan`, `report:json` and `report:svg` npm
+shortcuts also accept one local directory after `--`. Omit it to inspect the
+checkout itself. Use `--silent` for JSON or SVG on stdout without the npm banner.
+
+    npm run --silent report:json -- ../local-project
+
 ## Review
 
     veyrost-review snapshot [DIRECTORY] --output FILE [--config FILE]
@@ -49,6 +55,7 @@ Snapshot requires a new explicit output file outside the target directory. A com
 | Compare option | Meaning |
 |---|---|
 | --format text | Terminal output; default (terminal alias supported) |
+| --format summary | Compact terminal output with the decision, finding totals and before/after coverage |
 | --format json | Structured comparison with counts, buckets, evidence and gate |
 | --format markdown | Markdown review (md alias supported) |
 | --format html | Standalone offline HTML |
@@ -61,9 +68,12 @@ The standalone --version option prints the package/tool version. The review CLI 
     veyrost-review snapshot ./project --output ./before.json
     veyrost-review snapshot ./project --output ./after.json
     veyrost-review compare ./before.json ./after.json --format json
+    veyrost-review compare ./before.json ./after.json --fail-on low --format summary
     veyrost-review compare ./before.json ./after.json --fail-on medium --format html --output ./review.html
 
 Use `--config` with `snapshot`; it sets the capture policy. Use `--format` and `--fail-on` with `compare` to select how the saved evidence is reviewed. If an option belongs to the other command, the CLI points to that command’s help without printing the option value.
+
+Use `summary` to skim the outcome without printing every finding. It still shows why an incomplete or incompatible comparison could not pass and preserves the same exit code as the full report. To inspect individual findings, coverage issues and checks, rerun the comparison on the same snapshots with `--format text`. Use `--format json` for scripts that parse result fields.
 
 When given an explicit `--output`, compare checks that the filename is available before reading either snapshot. The destination is checked again when publishing the report.
 

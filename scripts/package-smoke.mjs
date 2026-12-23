@@ -191,6 +191,20 @@ try {
     assert.match(result.stdout, /After coverage: COMPLETE/);
     assert.doesNotMatch(result.stdout, /^Checks:\s*$/m);
   });
+  check("source npm report shortcuts accept one explicit local project directory", () => {
+    const reportArgs = ["--offline", "run", "--silent"];
+    const plain = JSON.parse(run(npm,
+      [...reportArgs, "scan", "--", clean, "--json"], 0, sourceRoot).stdout);
+    const json = JSON.parse(run(npm,
+      [...reportArgs, "report:json", "--", clean], 0, sourceRoot).stdout);
+    assert.equal(plain.repository, clean);
+    assert.equal(json.repository, clean);
+    assert.equal(plain.coverage.complete, true);
+    assert.equal(json.coverage.complete, true);
+    const svg = path.join(evidence, "source shortcut.svg");
+    run(npm, [...reportArgs, "report:svg", "--", clean, "--output", svg], 0, sourceRoot);
+    assert.match(fs.readFileSync(svg, "utf8"), /<svg\b/);
+  });
   check("analysis leaves source unchanged and executes no project scripts", () => {
     assert.equal(manifest(clean).sha256, cleanManifest.sha256);
     assert(!fs.existsSync(path.join(clean, "EXECUTED.flag")));

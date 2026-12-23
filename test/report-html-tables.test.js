@@ -39,6 +39,13 @@ function assertTables(html, expected) {
     assert.equal(rows.length, (table.match(/<tbody>([\s\S]*?)<\/tbody>/)?.[1].match(/<tr>/g) ?? []).length);
   }
 }
+function assertThemeChoice(html) {
+  const controls = html.match(/<fieldset class="report-theme">([\s\S]*?)<\/fieldset>/)?.[1];
+  assert.ok(controls?.startsWith("<legend>Report colors</legend>"));
+  assert.deepEqual([...controls.matchAll(/<label><input type="radio" name="report-theme" id="report-theme-([^"]+)"( checked)?>([^<]+)<\/label>/g)]
+    .map(([, id, selected, label]) => [id, Boolean(selected), label]),
+  [["system", true, "System"], ["light", false, "Light"], ["dark", false, "Dark"]]);
+}
 
 test("scan HTML names its health-check table and identifies headers on both axes", (t) => {
   const { project } = fixture(t);
@@ -48,6 +55,7 @@ test("scan HTML names its health-check table and identifies headers on both axes
   ]);
   assert.match(html, /<th scope="row">README<\/th>/);
   assert.match(html, /<th scope="row">Project documentation <small>\(project-docs\)<\/small><\/th>/);
+  assertThemeChoice(html);
 });
 
 test("comparison HTML names findings and check-change tables and identifies headers", (t) => {
@@ -61,4 +69,5 @@ test("comparison HTML names findings and check-change tables and identifies head
   ]);
   assert.match(html, /<th scope="row">Automated tests <small>\(tests\)<\/small><\/th>/);
   assert.match(html, /<th scope="row">CI workflow <small>\(ci\)<\/small><\/th>/);
+  assertThemeChoice(html);
 });

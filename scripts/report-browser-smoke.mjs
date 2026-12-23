@@ -52,7 +52,7 @@ function colorLuminance(rgb) {
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
 
-async function checkScreenContrast(page, sample, scheme) {
+async function checkScreenContrast(page, sample, scheme, expectedTheme = scheme) {
   await page.emulateMedia({ colorScheme: scheme });
   const palette = await page.evaluate(comparison => {
     const style = selector => getComputedStyle(document.querySelector(selector));
@@ -64,17 +64,18 @@ async function checkScreenContrast(page, sample, scheme) {
       ["main text", main.color, canvas],
       ["heading", style("h1").color, canvas],
       ["contents link", style("nav a").color, canvas],
+      ["report color choice", style(".report-theme label").color, canvas],
       ["coverage or status", status.color, status.backgroundColor]
     ] };
   }, Boolean(sample.comparison));
   const canvasLightness = colorLuminance(computedColor(palette.canvas).rgb);
-  assert.ok(scheme === "light" ? canvasLightness > 0.8 : canvasLightness < 0.15,
-    sample.name + " uses a " + scheme + " canvas");
+  assert.ok(expectedTheme === "light" ? canvasLightness > 0.8 : canvasLightness < 0.15,
+    sample.name + " uses a " + expectedTheme + " canvas");
   for (const [role, foreground, background] of palette.pairs) {
     const colors = [foreground, background].map(color => computedColor(color));
     assert.ok(colors.every(color => color.alpha === 1), role + " uses opaque, measurable colors");
     const [dark, light] = colors.map(color => colorLuminance(color.rgb)).sort((a, b) => a - b);
-    assert.ok((light + 0.05) / (dark + 0.05) >= 4.5, sample.name + " " + scheme + " " + role + " has 4.5:1 contrast");
+    assert.ok((light + 0.05) / (dark + 0.05) >= 4.5, sample.name + " " + expectedTheme + " " + role + " has 4.5:1 contrast");
   }
 }
 
@@ -157,6 +158,7 @@ try {
   ];
   let checkedPages = 0;
   let checkedColorSchemes = 0;
+  let checkedThemeChoices = 0;
   let checkedPrintPages = 0;
   let checkedForcedColorPages = 0;
   const browserErrors = [];
@@ -326,6 +328,18 @@ try {
             assert.equal(target, "#report-introduced", "the first nonempty classification can be reached");
             // Focus is currently on the first of seven links in the contents.
             for (let i = 0; i < 7; i += 1) await page.keyboard.press("Tab");
+            const colors = page.getByRole("group", { name: "Report colors" });
+            assert.equal(await page.locator(":focus").getAttribute("id"), "report-theme-system");
+            await page.keyboard.press("ArrowRight");
+            assert.ok(await colors.getByRole("radio", { name: "Light" }).isChecked());
+            assert.equal(await page.locator(":focus").evaluate(element => getComputedStyle(element).outlineStyle), "solid");
+            await checkScreenContrast(page, sample, "dark", "light");
+            await page.keyboard.press("ArrowRight");
+            assert.ok(await colors.getByRole("radio", { name: "Dark" }).isChecked());
+            await checkScreenContrast(page, sample, "light", "dark");
+            await page.keyboard.press("ArrowRight");
+            assert.ok(await colors.getByRole("radio", { name: "System" }).isChecked());
+            await page.keyboard.press("Tab");
             assert.equal(await page.locator(":focus").getAttribute("href"), target);
             assert.equal(await page.locator(":focus").evaluate(
               element => getComputedStyle(element).outlineStyle), "solid");
@@ -359,14 +373,25 @@ try {
             assert.equal(await after.getByRole("list").count(), 0);
           }
         }
+        const colors = page.getByRole("group", { name: "Report colors" });
+        const systemColors = colors.getByRole("radio", { name: "System" });
+        assert.ok(await systemColors.isChecked());
+        await colors.getByRole("radio", { name: "Light" }).check();
+        await checkScreenContrast(page, sample, "dark", "light");
+        await colors.getByRole("radio", { name: "Dark" }).check();
+        await checkScreenContrast(page, sample, "light", "dark");
+        await systemColors.check();
+        await checkScreenContrast(page, sample, "light");
+        checkedThemeChoices += 3;
         checkedPages += 1;
 
         const evidenceText = () => page.locator("main").evaluate((main) => {
           const text = child => child.innerText.replace(/\s+/g, " ").trim();
-          const isEvidence = child => !child.matches("nav,.report-return");
+          const isEvidence = child => !child.matches("nav,.report-return,.report-theme");
           return [...main.children].filter(isEvidence).flatMap(child => child.tagName === "SECTION"
             ? [...child.children].filter(isEvidence).map(text) : [text(child)]);
         });
+        await colors.getByRole("radio", { name: "Dark" }).check();
         const screenEvidence = await evidenceText();
         await page.emulateMedia({ media: "print" });
         const print = await page.evaluate((comparison) => {
@@ -396,6 +421,7 @@ try {
         assert.equal(print.headerGroup, "table-header-group");
         assert.equal(print.rowBreak, "avoid");
         assert.equal(print.navigation, "none");
+        assert.equal(await colors.isVisible(), false, "print omits the display controls");
         assert.deepEqual(await page.locator(".report-return").evaluateAll(
           links => links.map(link => getComputedStyle(link).display)), Array(sample.comparison ? 7 : 3).fill("none"), "return links are not printed");
         assert.equal(print.focusedHeadingOutline, "none", "screen focus ring is not printed");
@@ -419,6 +445,9 @@ try {
               assert.equal(await forcedPage.locator(":focus").getAttribute("href"), await link.getAttribute("href"));
               await checkForcedFocus(forcedPage, await link.innerText());
             }
+            await forcedPage.keyboard.press("Tab");
+            assert.equal(await forcedPage.locator(":focus").getAttribute("id"), "report-theme-system");
+            await checkForcedFocus(forcedPage, "report color choice");
             const summaryLinks = forcedPage.getByRole("table", { name: "Finding occurrences" }).getByRole("link");
             if (await summaryLinks.count()) {
               await forcedPage.keyboard.press("Tab");
@@ -427,6 +456,7 @@ try {
               await checkForcedFocus(forcedPage, "finding summary link");
               await forcedPage.keyboard.press("Shift+Tab");
             }
+            await forcedPage.keyboard.press("Shift+Tab");
             const fragment = await links.last().getAttribute("href");
             await forcedPage.keyboard.press("Enter");
             await forcedPage.waitForFunction(expected => location.hash === expected, fragment);
@@ -560,7 +590,7 @@ try {
   console.log(JSON.stringify({
     suite: "report-browser-smoke", status: "passed", browser: browser.version(),
     playwright: require("playwright/package.json").version, node: process.version,
-    htmlPages: checkedPages, colorSchemeChecks: checkedColorSchemes, printPages: checkedPrintPages, forcedColorPages: checkedForcedColorPages, svgPages: checkedSvgPages, viewports, remoteRequests: 0,
+    htmlPages: checkedPages, colorSchemeChecks: checkedColorSchemes, themeChoices: checkedThemeChoices, printPages: checkedPrintPages, forcedColorPages: checkedForcedColorPages, svgPages: checkedSvgPages, viewports, remoteRequests: 0,
     reducedMotion: ["reduce", "no-preference"],
     coverage: "real offline Chromium; synthetic files; complete/incomplete/comparison/hostile-text, narrow reflow, forced-color keyboard focus, print evidence and SVG motion/score geometry",
     limitations: "not a physical phone, screen-reader audit, or Firefox/WebKit run"
