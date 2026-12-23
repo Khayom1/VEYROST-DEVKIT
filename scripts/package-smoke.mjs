@@ -167,6 +167,14 @@ try {
     assert.equal(compared.counts.introduced, 0);
     assert.equal(compared.counts.resolved, 0);
   });
+  check("installed review accepts --json as the structured compare format", () => {
+    const inputs = ["compare", cleanEvidence.file, cleanEvidence.file];
+    const explicit = run(reviewBin, [...inputs, "--format=json"]);
+    const shortcut = run(reviewBin, [...inputs, "--json"]);
+    assert.equal(shortcut.stderr, "");
+    assert.equal(shortcut.stdout, explicit.stdout);
+    assert.equal(JSON.parse(shortcut.stdout).status, "pass");
+  });
   check("analysis leaves source unchanged and executes no project scripts", () => {
     assert.equal(manifest(clean).sha256, cleanManifest.sha256);
     assert(!fs.existsSync(path.join(clean, "EXECUTED.flag")));
