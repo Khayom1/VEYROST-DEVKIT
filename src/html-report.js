@@ -1,4 +1,4 @@
-import { safeHtml as e, coverageNotice, coverageStatus, htmlCaptureTime, htmlCheckLabel, REPORT_NARROW_CSS, REPORT_PRINT_CSS } from "./review-render.js";
+import { safeHtml as e, coverageNotice, coverageStatus, htmlCaptureTime, htmlCheckLabel, REPORT_NARROW_CSS, REPORT_LIGHT_CSS, REPORT_PRINT_CSS } from "./review-render.js";
 export function renderHtml(report) {
   const s = report.summary;
   const severities = ["Critical", "High", "Medium", "Low", "Info"].flatMap((label) => {
@@ -30,7 +30,7 @@ export function renderHtml(report) {
     "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">" +
     "<title>Coverage " + status.toLowerCase() + " — " + e(report.tool) + " report</title><style>body{font:16px/1.55 system-ui,sans-serif;max-width:900px;margin:40px auto;padding:0 20px;background:#0b1020;color:#e8edf7}main{background:#141c30;border:1px solid #536680;border-radius:18px;padding:28px}h1,h2{color:#9de6ff}strong{color:#fff}.score{font-size:3rem;font-weight:800}.coverage{border-left:5px solid #ffcb76;padding:12px;background:#1d2a42}table{width:100%;border-collapse:collapse}caption{text-align:left;font-weight:600;padding:8px}td,th{text-align:left;padding:10px;border-bottom:1px solid #536680}li{margin:16px 0}small{color:#c1cde0}li,p,td,th{overflow-wrap:anywhere}" +
     "nav ul{display:flex;flex-wrap:wrap;gap:8px 20px;padding:0;list-style:none}nav li{margin:0}nav a,.report-return{color:#9de6ff;text-underline-offset:.18em}" +
-    "nav a:focus-visible,.report-return:focus-visible,h2:focus-visible{outline:2px solid #ffcb76;outline-offset:3px}" + REPORT_NARROW_CSS + REPORT_PRINT_CSS + "</style></head><body><main><h1>" + e(report.tool) + "</h1><p>Repository health report · Captured: " + htmlCaptureTime(report.generatedAt) +
+    "nav a:focus-visible,.report-return:focus-visible,h2:focus-visible{outline:2px solid #ffcb76;outline-offset:3px}" + REPORT_NARROW_CSS + REPORT_LIGHT_CSS + REPORT_PRINT_CSS + "</style></head><body><main><h1>" + e(report.tool) + "</h1><p>Repository health report · Captured: " + htmlCaptureTime(report.generatedAt) +
     "</p><p class=\"coverage\">" + e(coverageNotice(report)) + "</p><p class=\"score\">" + e(s.score) + "/100 <small>" + (provisional ? "Provisional observed grade " : "Grade ") + e(s.grade) +
     "</small></p><p>" + e(s.filesScanned) + " files enumerated · " + e(s.checksPassed) + "/" + e(s.checksTotal) + " checks passed · " + e(s.findings) + " findings</p>" + severitySummary + contents + coverage +
     '<h2 id="report-checks" tabindex="-1">Checks</h2><table><caption>Repository health checks</caption><thead><tr><th scope="col">Rule</th><th scope="col">Status</th><th scope="col">Points</th></tr></thead><tbody>' + rows + "</tbody></table>" + back +

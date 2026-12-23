@@ -26,6 +26,14 @@ export const REPORT_NARROW_CSS = "@media screen and (max-width:480px){" +
   "h1,h2{overflow-wrap:anywhere}main ul{padding-inline-start:20px}main nav ul{padding-inline-start:0}" +
   "th,td{padding:6px 4px}thead th{overflow-wrap:normal}" +
   "}";
+// Follow the system light preference; the original dark and grayscale print views remain.
+export const REPORT_LIGHT_CSS = "@media screen and (prefers-color-scheme:light){" +
+  "body{background:#f4f7fb;color:#172335}main{background:#fff;border-color:#a4b3c4}" +
+  "h1,h2,h3,strong{color:#163a5b}small{color:#42566d}th,td{border-color:#a4b3c4}" +
+  ".coverage,.status{background:#fff1d2;color:#382814;border-left-color:#8a5600}" +
+  "nav a,.report-return,.comparison-jump{color:#155789}" +
+  "nav a:focus-visible,.report-return:focus-visible,.comparison-jump:focus-visible,h2:focus-visible{outline-color:#0d5ca6}" +
+  "}";
 // Keep printed/PDF evidence readable without background graphics or color ink.
 export const REPORT_PRINT_CSS = "@media print{" +
   "@page{margin:12mm}body{max-width:none;margin:0;padding:0;background:#fff;color:#171717;font-size:11pt}" +
@@ -194,7 +202,7 @@ function renderHtml(result) {
     ".comparison-finding{margin-block:0 16px}.comparison-finding p{margin:0 0 4px}" +
     "nav ul{display:flex;flex-wrap:wrap;gap:8px 20px;padding:0;list-style:none}nav a,.report-return,.comparison-jump{color:#9de6ff;text-underline-offset:.18em}" +
     "nav a:focus-visible,.report-return:focus-visible,.comparison-jump:focus-visible,h2:focus-visible{outline:2px solid #ffcb76;outline-offset:3px}@media(prefers-reduced-motion:reduce){*{animation:none}}" +
-    REPORT_NARROW_CSS + REPORT_PRINT_CSS + "@media print{.snapshot-coverage h3{break-after:avoid}.comparison-jump{color:inherit;text-decoration:none}}" + "</style></head><body><main><h1>VEYROST review — " + safeHtml(result.status.toUpperCase()) + "</h1>" +
+    REPORT_NARROW_CSS + REPORT_LIGHT_CSS + REPORT_PRINT_CSS + "@media print{.snapshot-coverage h3{break-after:avoid}.comparison-jump{color:inherit;text-decoration:none}}" + "</style></head><body><main><h1>VEYROST review — " + safeHtml(result.status.toUpperCase()) + "</h1>" +
     "<p class=\"status\">" + safeHtml(decision(result)) + "</p><p>Exit " + result.exitCode + " · threshold " + safeHtml(result.failOn) +
     "</p>" + htmlScoreSummary(result.score) +
     htmlReasons(result.reasons) +

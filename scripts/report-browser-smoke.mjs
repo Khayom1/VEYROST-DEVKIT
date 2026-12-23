@@ -52,6 +52,32 @@ function colorLuminance(rgb) {
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
 
+async function checkScreenContrast(page, sample, scheme) {
+  await page.emulateMedia({ colorScheme: scheme });
+  const palette = await page.evaluate(comparison => {
+    const style = selector => getComputedStyle(document.querySelector(selector));
+    const main = style("main");
+    const canvas = main.backgroundColor === "rgba(0, 0, 0, 0)"
+      ? style("body").backgroundColor : main.backgroundColor;
+    const status = style(comparison ? ".status" : ".coverage");
+    return { canvas, pairs: [
+      ["main text", main.color, canvas],
+      ["heading", style("h1").color, canvas],
+      ["contents link", style("nav a").color, canvas],
+      ["coverage or status", status.color, status.backgroundColor]
+    ] };
+  }, Boolean(sample.comparison));
+  const canvasLightness = colorLuminance(computedColor(palette.canvas).rgb);
+  assert.ok(scheme === "light" ? canvasLightness > 0.8 : canvasLightness < 0.15,
+    sample.name + " uses a " + scheme + " canvas");
+  for (const [role, foreground, background] of palette.pairs) {
+    const colors = [foreground, background].map(color => computedColor(color));
+    assert.ok(colors.every(color => color.alpha === 1), role + " uses opaque, measurable colors");
+    const [dark, light] = colors.map(color => colorLuminance(color.rgb)).sort((a, b) => a - b);
+    assert.ok((light + 0.05) / (dark + 0.05) >= 4.5, sample.name + " " + scheme + " " + role + " has 4.5:1 contrast");
+  }
+}
+
 async function checkForcedFocus(page, name) {
   const ring = await page.evaluate(() => {
     const focus = document.activeElement;
@@ -130,6 +156,7 @@ try {
     { name: "hostile-text", file: hostile, expected: /Literal markup:/i, title: "Coverage complete — Synthetic <tool> & report report" }
   ];
   let checkedPages = 0;
+  let checkedColorSchemes = 0;
   let checkedPrintPages = 0;
   let checkedForcedColorPages = 0;
   const browserErrors = [];
@@ -149,6 +176,10 @@ try {
         page.on("pageerror", error => browserErrors.push(error.message));
         page.on("dialog", dialog => dialog.dismiss());
         await page.goto(pathToFileURL(sample.file).href, { waitUntil: "load", timeout: 15000 });
+        for (const scheme of ["light", "dark"]) {
+          await checkScreenContrast(page, sample, scheme);
+          checkedColorSchemes += 1;
+        }
         const body = await page.locator("body").innerText();
         assert.match(body, sample.expected, sample.name + " must expose its result as visible text");
         assert.equal(await page.locator("h1").count(), 1, sample.name + " has one primary heading");
@@ -529,7 +560,7 @@ try {
   console.log(JSON.stringify({
     suite: "report-browser-smoke", status: "passed", browser: browser.version(),
     playwright: require("playwright/package.json").version, node: process.version,
-    htmlPages: checkedPages, printPages: checkedPrintPages, forcedColorPages: checkedForcedColorPages, svgPages: checkedSvgPages, viewports, remoteRequests: 0,
+    htmlPages: checkedPages, colorSchemeChecks: checkedColorSchemes, printPages: checkedPrintPages, forcedColorPages: checkedForcedColorPages, svgPages: checkedSvgPages, viewports, remoteRequests: 0,
     reducedMotion: ["reduce", "no-preference"],
     coverage: "real offline Chromium; synthetic files; complete/incomplete/comparison/hostile-text, narrow reflow, forced-color keyboard focus, print evidence and SVG motion/score geometry",
     limitations: "not a physical phone, screen-reader audit, or Firefox/WebKit run"
