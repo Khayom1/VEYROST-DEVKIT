@@ -19,7 +19,7 @@ export function parseArgs(argv) {
   let afterSeparator = false;
   let chosenFormat;
   function selectFormat(format) {
-    if (!reportFormats.has(format)) throw new Error("Unsupported format: " + format);
+    if (!reportFormats.has(format)) throw new Error("Unsupported format. Use --help for report formats.");
     const canonical = canonicalFormat(format);
     if (chosenFormat !== undefined && chosenFormat !== canonical) {
       throw new Error("Choose one report format (use --format or --json).");
@@ -31,7 +31,7 @@ export function parseArgs(argv) {
     const arg = argv[i];
     if (!afterSeparator && arg==="--") { afterSeparator=true; continue; }
     if (afterSeparator || !arg.startsWith("-")) {
-      if (targetSet) throw new Error("Unexpected argument: " + arg);
+      if (targetSet) throw new Error("Unexpected argument. Specify one target directory; see --help.");
       result.target=arg;
       targetSet=true;
       continue;
@@ -56,7 +56,7 @@ export function parseArgs(argv) {
       result.config = arg === "--config" ? requireValue(arg, argv[++i], true) :
         requireValue("--config", arg.slice(9));
     }
-    else throw new Error("Unknown option: " + arg);
+    else throw new Error("Unknown option. Use --help for supported options.");
   }
   return result;
 }

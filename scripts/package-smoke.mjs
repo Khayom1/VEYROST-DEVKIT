@@ -130,6 +130,21 @@ try {
     assert.doesNotMatch(compareHelp.stdout, /--config/);
   });
 
+  check("installed scanner usage errors do not echo arbitrary arguments", () => {
+    const file = path.join(evidence, "never-written.json");
+    for (const [args, category, value] of [
+      [["--unlisted-demo=example-value"], /Unknown option/, "example-value"],
+      [["--format=example-format"], /Unsupported format/, "example-format"],
+      [["first-directory", "example-extra-directory"], /Unexpected argument/, "example-extra-directory"]
+    ]) {
+      const result = run(legacyBin, [...args, "--output", file], 2, consumer);
+      assert.equal(result.stdout, "");
+      assert.match(result.stderr, category);
+      assert.match(result.stderr, /--help/);
+      assert(!result.stderr.includes(value));
+      assert(!fs.existsSync(file));
+    }
+  });
   check("installed review options point to the right subcommand without printing values", () => {
     const capture = run(reviewBin, ["snapshot", "--format=example-format"], 2);
     assert.equal(capture.stdout, "");
