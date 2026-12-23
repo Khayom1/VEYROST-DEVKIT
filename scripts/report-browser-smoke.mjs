@@ -167,6 +167,17 @@ try {
         assert.ok(dimensions.document <= dimensions.viewport + 1 && dimensions.body <= dimensions.viewport + 1,
           sample.name + " must fit " + width + "px without horizontal scrolling: " + JSON.stringify(dimensions));
         assert.ok(!body.includes(token), sample.name + " must not reveal the matched synthetic credential");
+        if (sample.name === "complete" || sample.name === "incomplete") {
+          const fixture = sample.name === "complete" ? report : incompleteReport;
+          const counts = ["critical", "high", "medium", "low", "info"]
+            .filter(level => fixture.summary.severity[level] > 0)
+            .map(level => level[0].toUpperCase() + level.slice(1) + ": " + fixture.summary.severity[level]);
+          assert.ok(counts.length > 0, "fixture has observed findings");
+          const summary = page.locator(".finding-severity-summary");
+          assert.ok(await summary.isVisible(), "the severity split is visible before the details");
+          assert.equal(await summary.innerText(), "Observed findings by severity: " + counts.join(" · "));
+        }
+
         if (sample.name === "hostile-text") assert.ok(body.includes(attack), "escaped markup remains readable");
         if (sample.name === "partial-comparison") {
           const reasons = page.getByRole("list").filter({ hasText: "The after snapshot is incomplete." });
