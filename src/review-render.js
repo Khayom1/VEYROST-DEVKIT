@@ -78,6 +78,10 @@ export function htmlCaptureTime(value) {
   const display = value.replace("T", " ").replace(/Z$/, " UTC");
   return '<time datetime="' + safeHtml(value) + '">' + safeHtml(display) + "</time>";
 }
+const REPORT_COUNT_FORMAT = new Intl.NumberFormat("en-US");
+export function displayReportCount(value) {
+  return Number.isSafeInteger(value) ? REPORT_COUNT_FORMAT.format(value) : String(value ?? "");
+}
 const GROUPS = [
   ["introduced","Introduced"],["worsened","Worsened"],["persisting","Persisting debt"],
   ["resolved","Resolved"],["unobserved","Unobserved — resolution unconfirmed"]
@@ -104,9 +108,10 @@ function decision(result) {
   if (result.status === "fail") return "Introduced or worsened findings meet the " + result.failOn + " threshold.";
   return "No introduced or worsened findings meet the " + result.failOn + " threshold. Existing debt remains visible.";
 }
-function coverageSummary(coverage) {
+function coverageSummary(coverage, formatCount = String) {
   return (coverage.complete ? "COMPLETE" : "INCOMPLETE") + " · " +
-    coverage.counts.filesRead + "/" + coverage.counts.filesDiscovered + " files read · " + coverage.counts.bytesRead + " bytes";
+    formatCount(coverage.counts.filesRead) + "/" + formatCount(coverage.counts.filesDiscovered) +
+    " files read · " + formatCount(coverage.counts.bytesRead) + " bytes";
 }
 function coverageLines(result) {
   const lines = [];
@@ -124,7 +129,7 @@ function coverageGroups(result) {
       ? "<ul>" + coverage.issues.map((issue) => "<li>" + safeHtml(issue.code + " " + issue.path) + "</li>").join("") + "</ul>"
       : "<p>No coverage issues were recorded.</p>";
     return '<div class="snapshot-coverage"><h3>' + title + "</h3><p>Captured: " + htmlCaptureTime(generatedAt) +
-      "</p><p>" + safeHtml(coverageSummary(coverage)) + "</p>" + issues + "</div>";
+      "</p><p>" + safeHtml(coverageSummary(coverage, displayReportCount)) + "</p>" + issues + "</div>";
   }).join("");
 }
 function renderText(result) {

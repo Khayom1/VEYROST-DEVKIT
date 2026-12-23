@@ -30,6 +30,16 @@ Pass the trusted baseline first and the candidate second. The command does not s
 
 Swapping the files reverses the question. For example, if the candidate introduced a short-README finding, the correct order reports it as introduced and returns 1 at this threshold. The reversed order reports it as resolved and can return 0. Check the snapshot roles before interpreting a pass.
 
+### Receiving saved snapshots
+
+If a teammate hands you two saved snapshots, check each file from the artifact directory, then compare them. You do not need the original checkout to do this:
+
+    veyrost-review inspect before.json
+    veyrost-review inspect after.json
+    veyrost-review compare before.json after.json --format summary
+
+Use the capture times and tool versions to orient yourself, not to decide which file is the trusted baseline. Two inspections that each return 0 can still produce a comparison exit of 4 if the snapshots used different scan policies. If you see `POLICY_MISMATCH`, follow [scope-mismatch recovery](#recovering-from-a-scope-mismatch) instead of treating either inspection as a passing review.
+
 ### Filenames that begin with a dash
 
 Put compare options before the `--` separator so that the remaining arguments are read as literal filenames, not as options. From the directory holding the saved snapshots:

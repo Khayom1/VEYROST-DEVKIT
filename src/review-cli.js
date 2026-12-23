@@ -8,18 +8,19 @@ import { TOOL_VERSION } from "./constants.js";
 import { describeTargetStatError } from "./target-diagnostic.js";
 import { createSnapshot, readSnapshot, serializeSnapshot, SnapshotError } from "./review-snapshot.js";
 import { compareSnapshots } from "./review-compare.js";
+import { renderSnapshotInspection } from "./review-inspect.js";
 import { renderComparison, safeTerminal } from "./review-render.js";
 import { writeOutput, validateOutputPath, validateOutputSize, OutputError } from "./output.js";
 
 class UsageError extends Error {}
 const standaloneVersion = "Use --version by itself.";
-const reviewCommands = new Set(["snapshot", "compare"]);
+const reviewCommands = new Set(["snapshot", "inspect", "compare"]);
 function requireValue(option, value, separated) {
   if (!value || (separated && value.startsWith("-"))) throw new UsageError(option + " requires a value (use = or ./ for dash-prefixed paths).");
   return value;
 }
 export function parseReviewArgs(argv) {
-  const result = {command:null,target:".",before:null,after:null,output:null,config:null,format:"text",failOn:"high",help:false,version:false};
+  const result = {command:null,target:".",input:null,before:null,after:null,output:null,config:null,format:"text",failOn:"high",help:false,version:false};
   if (!argv.length) { result.help = true; return result; }
   if (argv.length === 1 && ["--help","-h"].includes(argv[0])) { result.help = true; return result; }
   if (argv[0] === "--version") {
@@ -29,14 +30,14 @@ export function parseReviewArgs(argv) {
   }
   if (argv[0] === "help") {
     if (argv.length > 2 || (argv.length === 2 && !reviewCommands.has(argv[1]))) {
-      throw new UsageError("Use veyrost-review help [snapshot|compare].");
+      throw new UsageError("Use veyrost-review help [snapshot|inspect|compare].");
     }
     result.command = argv[1] ?? null;
     result.help = true;
     return result;
   }
   result.command = argv[0];
-  if (!reviewCommands.has(result.command)) throw new UsageError("Expected snapshot or compare; use --help for examples.");
+  if (!reviewCommands.has(result.command)) throw new UsageError("Expected snapshot, inspect or compare; use --help for examples.");
   const positional = [], seen = new Set();
   let afterSeparator = false;
   for (let index = 1; index < argv.length; index += 1) {
@@ -53,6 +54,9 @@ export function parseReviewArgs(argv) {
       const names = {"--output":"output","-o":"output","--config":"config","--format":"format","--fail-on":"failOn"};
       const field = arg === "--json" ? "format" : names[flag];
       if (!field) throw new UsageError("Unsupported option for this command.");
+      if (field === "output" && result.command === "inspect") {
+        throw new UsageError("inspect writes its summary to stdout; it does not accept --output.");
+      }
       const requiredCommand = {config:"snapshot",format:"compare",failOn:"compare"}[field];
       if (requiredCommand && result.command !== requiredCommand) {
         throw new UsageError("Unsupported option for this command: " + flag + " is only available with " + requiredCommand +
@@ -70,6 +74,10 @@ export function parseReviewArgs(argv) {
     if (positional[0] === "") throw new UsageError("Target directory cannot be empty. Omit it or use .");
     result.target = positional[0] ?? ".";
     if (!result.output) throw new UsageError("snapshot requires --output FILE outside the target directory.");
+  } else if (result.command === "inspect") {
+    if (positional.length !== 1) throw new UsageError("inspect requires exactly one SNAPSHOT.json.");
+    if (positional[0] === "") throw new UsageError("SNAPSHOT.json path cannot be empty.");
+    result.input = positional[0];
   } else {
     if (positional.length !== 2) throw new UsageError("compare requires BEFORE.json and AFTER.json.");
     [result.before,result.after] = positional;
@@ -105,6 +113,25 @@ export function reviewHelp(command) {
       "",
       "Example (create the sibling artifacts directory first):",
       "  veyrost-review snapshot . --output ../review-artifacts/before.json",
+      ""
+    ].join("\n");
+  }
+  if (command === "inspect") {
+    return [
+      "VEYROST REVIEW INSPECT — show a short summary of one saved snapshot",
+      "",
+      "Usage:",
+      "  veyrost-review inspect SNAPSHOT.json",
+      "",
+      "Validates the file and prints capture time, recorded coverage, score and counts to stdout.",
+      "It does not read the original project, print filenames or run a comparison gate.",
+      "Use -- before a dash-prefixed filename; --help or -h displays this help.",
+      "",
+      "Exit codes:",
+      "  0 Valid snapshot with complete declared coverage (not a gate result)",
+      "  2 Invalid arguments or unreadable/invalid snapshot",
+      "  3 Unexpected internal error",
+      "  4 Valid snapshot with incomplete declared coverage",
       ""
     ].join("\n");
   }
@@ -144,8 +171,9 @@ export function reviewHelp(command) {
     "Usage:",
     "  veyrost-review snapshot [DIRECTORY] --output FILE [--config FILE]",
     "  veyrost-review compare BEFORE.json AFTER.json [options]",
-    "  veyrost-review help [snapshot|compare]",
-    "  Use snapshot --help or compare --help for command-specific examples.",
+    "  veyrost-review inspect SNAPSHOT.json",
+    "  veyrost-review help [snapshot|inspect|compare]",
+    "  Use help COMMAND for command-specific examples.",
     "",
     "Snapshot captures existing debt; a complete capture exits 0 even with findings.",
     "Choose a NEW output file OUTSIDE the scanned directory. Its parent must exist.",
@@ -161,7 +189,7 @@ export function reviewHelp(command) {
     "  --version          Show tool version (standalone option)",
     "",
     "Exit codes:",
-    "  0 Complete capture, or comparison without threshold regressions",
+    "  0 Complete capture or inspected evidence, or comparison without threshold regressions",
     "  1 Introduced/worsened findings meet the comparison threshold",
     "  2 Invalid arguments, config, artifact or output",
     "  3 Unexpected internal error",
@@ -182,7 +210,7 @@ export function reviewHelp(command) {
     ""
   ].join("\n");
 }
-function readComparisonInput(filename, label) {
+function readLabeledSnapshot(filename, label) {
   try { return readSnapshot(filename); }
   catch (error) {
     if (!(error instanceof SnapshotError)) throw error;
@@ -211,9 +239,14 @@ export function runReview(argv = process.argv.slice(2), io = process) {
         "INCOMPLETE — evidence saved, but this scan cannot pass a comparison gate.\n");
       return snapshot.report.coverage.complete ? 0 : 4;
     }
+    if (options.command === "inspect") {
+      const snapshot = readLabeledSnapshot(options.input, "SNAPSHOT.json");
+      io.stdout.write(renderSnapshotInspection(snapshot));
+      return snapshot.report.coverage.complete ? 0 : 4;
+    }
     if (options.output) validateOutputPath(options.output);
-    const before = readComparisonInput(options.before, "BEFORE.json");
-    const after = readComparisonInput(options.after, "AFTER.json");
+    const before = readLabeledSnapshot(options.before, "BEFORE.json");
+    const after = readLabeledSnapshot(options.after, "AFTER.json");
     const result = compareSnapshots(before,after,{failOn:options.failOn});
     const output = validateOutputSize(renderComparison(result,options.format));
     if (options.output) io.stdout.write("Review written to " + safeTerminal(writeOutput(options.output,output)) + "\n");

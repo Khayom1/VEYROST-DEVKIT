@@ -1,4 +1,4 @@
-import { safeHtml as e, coverageNotice, coverageStatus, htmlCaptureTime, htmlCheckLabel, REPORT_NARROW_CSS, REPORT_LIGHT_CSS, REPORT_PRINT_CSS, REPORT_THEME_CHOICE } from "./review-render.js";
+import { safeHtml as e, coverageNotice, coverageStatus, displayReportCount, htmlCaptureTime, htmlCheckLabel, REPORT_NARROW_CSS, REPORT_LIGHT_CSS, REPORT_PRINT_CSS, REPORT_THEME_CHOICE } from "./review-render.js";
 export function renderHtml(report) {
   const s = report.summary;
   const severities = ["Critical", "High", "Medium", "Low", "Info"].flatMap((label) => {
@@ -21,8 +21,9 @@ export function renderHtml(report) {
     sections.map(([id, title]) => '<li><a href="#report-' + id + '">' + title + "</a></li>").join("") + "</ul></nav>";
   const back = '<a class="report-return" href="#report-contents">Back to contents</a>';
   const counts = report.coverage?.counts;
-  const coverage = report.coverage ? '<h2 id="report-coverage" tabindex="-1">Coverage</h2><p>Read ' + e(counts.filesRead) +
-    " of " + e(counts.filesDiscovered) + " enumerated files · " + e(counts.bytesRead) + " bytes read</p>" +
+  const count = (value) => e(displayReportCount(value));
+  const coverage = report.coverage ? '<h2 id="report-coverage" tabindex="-1">Coverage</h2><p>Read ' + count(counts.filesRead) +
+    " of " + count(counts.filesDiscovered) + " enumerated files · " + count(counts.bytesRead) + " bytes read</p>" +
     (report.coverage.issues.length
       ? "<ul>" + report.coverage.issues.map((issue) => "<li>" + e(issue.code) + ": " + e(issue.path) + "</li>").join("") + "</ul>"
       : "<p>No coverage issues were recorded.</p>") + back : "";
@@ -32,7 +33,7 @@ export function renderHtml(report) {
     "nav ul{display:flex;flex-wrap:wrap;gap:8px 20px;padding:0;list-style:none}nav li{margin:0}nav a,.report-return{color:#9de6ff;text-underline-offset:.18em}" +
     "nav a:focus-visible,.report-return:focus-visible,h2:focus-visible{outline:2px solid #ffcb76;outline-offset:3px}" + REPORT_NARROW_CSS + REPORT_LIGHT_CSS + REPORT_PRINT_CSS + "</style></head><body><main><h1>" + e(report.tool) + "</h1><p>Repository health report · Captured: " + htmlCaptureTime(report.generatedAt) +
     "</p><p class=\"coverage\">" + e(coverageNotice(report)) + "</p><p class=\"score\">" + e(s.score) + "/100 <small>" + (provisional ? "Provisional observed grade " : "Grade ") + e(s.grade) +
-    "</small></p><p>" + e(s.filesScanned) + " files enumerated · " + e(s.checksPassed) + "/" + e(s.checksTotal) + " checks passed · " + e(s.findings) + " findings</p>" + severitySummary + contents + REPORT_THEME_CHOICE + coverage +
+    "</small></p><p>" + count(s.filesScanned) + " files enumerated · " + count(s.checksPassed) + "/" + count(s.checksTotal) + " checks passed · " + count(s.findings) + " findings</p>" + severitySummary + contents + REPORT_THEME_CHOICE + coverage +
     '<h2 id="report-checks" tabindex="-1">Checks</h2><table><caption>Repository health checks</caption><thead><tr><th scope="col">Rule</th><th scope="col">Status</th><th scope="col">Points</th></tr></thead><tbody>' + rows + "</tbody></table>" + back +
     '<h2 id="report-findings" tabindex="-1">Findings</h2>' + findings + back + "<p><small>Advisory results only. Not a security certification.</small></p></main></body></html>";
 }

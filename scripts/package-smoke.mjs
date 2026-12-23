@@ -173,6 +173,16 @@ try {
     assert.equal(compared.counts.introduced, 0);
     assert.equal(compared.counts.resolved, 0);
   });
+  check("installed review can inspect one existing snapshot from an unrelated directory", () => {
+    const help = run(reviewBin, ["inspect", "--help"]);
+    assert.equal(help.stdout, run(reviewBin, ["help", "inspect"]).stdout);
+    const result = run(reviewBin, ["inspect", cleanEvidence.file], 0, consumer);
+    assert.equal(result.stderr, "");
+    assert.match(result.stdout, /^Coverage: COMPLETE for the declared policy$/m);
+    assert.match(result.stdout, /^Score: 100\/100 \(A\)$/m);
+    assert.match(result.stdout, /^Findings recorded: 0$/m);
+    assert(!result.stdout.includes(cleanEvidence.file));
+  });
   check("installed review accepts --json as the structured compare format", () => {
     const inputs = ["compare", cleanEvidence.file, cleanEvidence.file];
     const explicit = run(reviewBin, [...inputs, "--format=json"]);

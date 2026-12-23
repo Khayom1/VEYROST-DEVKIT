@@ -107,7 +107,7 @@ async function checkForcedFocus(page, name) {
 }
 
 try {
-  fs.writeFileSync(path.join(project, "README.md"), "# Browser acceptance\n\nInstallation, usage, and maintenance for a synthetic repository.\n".repeat(4));
+  fs.writeFileSync(path.join(project, "README.md"), "# Browser acceptance\n\nInstallation, usage, and maintenance for a synthetic repository.\n".repeat(16));
   const before = path.join(evidence, "before.json");
   const after = path.join(evidence, "after.json");
   review(["snapshot", project, "--output", before], 0);
@@ -224,6 +224,12 @@ try {
           assert.equal(await time.getAttribute("datetime"), expected);
           assert.equal(await time.innerText(), expected.replace("T", " ").replace(/Z$/, " UTC"));
           assert.ok(await time.isVisible());
+        }
+        if (sample.name === "complete" || sample.name === "comparison") {
+          const bytes = report.coverage.counts.bytesRead.toLocaleString("en-US");
+          assert.ok(bytes.includes(","), "browser fixture has a large coverage count");
+          const totals = sample.comparison ? page.locator(".snapshot-coverage").nth(1) : page.locator("#report-coverage + p");
+          assert.ok((await totals.innerText()).includes(" · " + bytes + " bytes"), "HTML displays the exact count with a thousands separator");
         }
         if (sample.name === "partial-comparison") {
           const reasons = page.getByRole("list").filter({ hasText: "The after snapshot is incomplete." });
