@@ -159,6 +159,12 @@ With `--output`, compare writes the same report it would print. The terminal sho
 
 Shell redirection is controlled by the shell, so its overwrite behavior does not receive the CLI file-output protection. Prefer --output when preserving existing files matters.
 
+### Read a shortened next-step list
+
+A complete scanner report can contain more suggested next steps than its terminal recap displays. A label such as `showing 10 of 12` describes the bounded recommendation recap, not missing inspection evidence. The detailed findings and the coverage status are separate from that recap.
+
+Read the explicit COMPLETE or INCOMPLETE notice and retain the command's exit code. A report can be complete and still show a shortened recap; an incomplete report remains incomplete even if every available recommendation fits. The display limit does not change coverage or turn an exit 4 into a success.
+
 ### Export one comparison in two formats
 
 Keep JSON for automation and HTML for people without capturing the project again. Use the same snapshots in the same order, with the same threshold. For example, from the folder containing the saved snapshots:
