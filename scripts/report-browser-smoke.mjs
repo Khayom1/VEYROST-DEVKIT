@@ -38,6 +38,47 @@ function save(name, html, extension = ".html") {
   return target;
 }
 
+function computedColor(color) {
+  const channels = color.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*(\d*\.?\d+))?\)$/);
+  assert.ok(channels, "expected a computed RGB color, got " + color);
+  return { rgb: channels.slice(1, 4).map(Number), alpha: Number(channels[4] ?? 1) };
+}
+
+function colorLuminance(rgb) {
+  const [red, green, blue] = rgb.map(channel => {
+    const value = channel / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+async function checkForcedFocus(page, name) {
+  const ring = await page.evaluate(() => {
+    const focus = document.activeElement;
+    const outline = getComputedStyle(focus);
+    return {
+      focusVisible: focus.matches(":focus-visible"),
+      style: outline.outlineStyle,
+      width: parseFloat(outline.outlineWidth),
+      offset: parseFloat(outline.outlineOffset),
+      foreground: outline.outlineColor,
+      // Navigation and section backgrounds are transparent; the offset ring sits over the page canvas.
+      background: getComputedStyle(document.body).backgroundColor
+    };
+  });
+  assert.ok(ring.focusVisible, name + " receives visible keyboard focus");
+  assert.equal(ring.style, "solid", name + " keeps a solid focus outline");
+  assert.ok(ring.width >= 2 && ring.offset >= 1, name + " keeps a separated focus outline");
+  const ink = computedColor(ring.foreground);
+  const canvas = computedColor(ring.background);
+  assert.equal(canvas.alpha, 1, "the page canvas must be opaque");
+  // Chromium can use a semitransparent system focus color; measure after compositing over the canvas.
+  const outline = ink.rgb.map((channel, i) => channel * ink.alpha + canvas.rgb[i] * (1 - ink.alpha));
+  const [dark, light] = [colorLuminance(outline), colorLuminance(canvas.rgb)].sort((a, b) => a - b);
+  const contrast = (light + 0.05) / (dark + 0.05);
+  assert.ok(contrast >= 3, name + " outline contrasts with the forced-color canvas (" + contrast.toFixed(2) + ":1)");
+}
+
 try {
   fs.writeFileSync(path.join(project, "README.md"), "# Browser acceptance\n\nInstallation, usage, and maintenance for a synthetic repository.\n".repeat(4));
   const before = path.join(evidence, "before.json");
@@ -52,6 +93,13 @@ try {
   review(["snapshot", project, "--output", after], 0);
   const comparison = path.join(evidence, "comparison.html");
   review(["compare", before, after, "--format", "html", "--output", comparison], 1);
+
+  const lowBudgetConfig = path.join(evidence, "low-budget.json");
+  const partial = path.join(evidence, "partial.json");
+  const partialComparison = path.join(evidence, "partial-comparison.html");
+  fs.writeFileSync(lowBudgetConfig, JSON.stringify({ maxFileBytes: 8 }));
+  review(["snapshot", project, "--config", lowBudgetConfig, "--output", partial], 4);
+  review(["compare", before, partial, "--format", "html", "--output", partialComparison], 4);
 
   const report = analyzeRepository(project);
   assert.equal(report.coverage.complete, true);
@@ -71,19 +119,26 @@ try {
   const hostile = save("hostile-text", renderHtml(hostileReport));
   const completeSvg = save("complete-score", renderSvg(report), ".svg");
   const incompleteSvg = save("incomplete-score", renderSvg(incompleteReport), ".svg");
+  const zeroSvg = save("zero-score", renderSvg({ ...report, summary: { ...report.summary, score: 0 } }), ".svg");
 
   browser = await chromium.launch({ headless: true });
   const pages = [
     { name: "complete", file: complete, expected: /Findings/i },
     { name: "incomplete", file: incomplete, expected: /INCOMPLETE/i },
-    { name: "comparison", file: comparison, expected: /introduced|new findings/i },
+    { name: "comparison", file: comparison, expected: /introduced|new findings/i, comparison: true },
+    { name: "partial-comparison", file: partialComparison, expected: /comparison is provisional/i, comparison: true },
     { name: "hostile-text", file: hostile, expected: /Literal markup:/i }
   ];
   let checkedPages = 0;
+  let checkedPrintPages = 0;
+  let checkedForcedColorPages = 0;
   const browserErrors = [];
   const remoteRequests = [];
-  for (const width of [360, 1280]) {
-    const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: "block" });
+  // A 640-device-pixel surface at 2x scale still offers only 320 CSS pixels.
+  // Test effective layout width and density separately, rather than treating DPR as browser zoom.
+  const viewports = [[320, 1], [320, 2], [360, 1], [1280, 1]];
+  for (const [width, deviceScaleFactor] of viewports) {
+    const context = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor, serviceWorkers: "block" });
     await context.route(/^https?:/i, async route => {
       remoteRequests.push({ page: route.request().resourceType(), width });
       await route.abort();
@@ -113,8 +168,163 @@ try {
           sample.name + " must fit " + width + "px without horizontal scrolling: " + JSON.stringify(dimensions));
         assert.ok(!body.includes(token), sample.name + " must not reveal the matched synthetic credential");
         if (sample.name === "hostile-text") assert.ok(body.includes(attack), "escaped markup remains readable");
+        const tableSpecs = sample.comparison
+          ? [["Finding occurrences", ["Classification", "Count"]], ["Before and after check results", ["Check", "Before", "After", "Change"]]]
+          : [["Repository health checks", ["Rule", "Status", "Points"]]];
+        assert.equal(await page.getByRole("table").count(), tableSpecs.length);
+        for (const [caption, headings] of tableSpecs) {
+          const table = page.getByRole("table", { name: caption, exact: true });
+          assert.ok(await table.isVisible(), "table exposes its visible caption as its name");
+          assert.deepEqual(await table.getByRole("columnheader").allTextContents(), headings);
+          assert.ok(await table.getByRole("rowheader").count() > 0, "table has row headers in the accessibility tree");
+          if (width <= 360) {
+            const layout = await table.evaluate(element => {
+              const tableWidth = element.getBoundingClientRect().width;
+              const headers = [...element.querySelectorAll("thead th")].map(header => {
+                const range = document.createRange();
+                range.selectNodeContents(header);
+                const lines = new Set([...range.getClientRects()].map(rect => Math.round(rect.top)));
+                return { text: header.textContent, lines: lines.size };
+              });
+              return { tableWidth, headers };
+            });
+            assert.ok(layout.tableWidth >= width - 56, sample.name + " leaves enough room for its evidence");
+            for (const header of layout.headers) {
+              assert.equal(header.lines, 1, sample.name + " preserves column heading " + header.text + " at " + width + " CSS px");
+            }
+          }
+        }
+        {
+          const navigation = page.getByRole("navigation", { name: "Report contents" });
+          const links = navigation.getByRole("link");
+          const sectionCount = sample.comparison ? 7 : 3;
+          assert.equal(await links.count(), sectionCount);
+          for (const link of await links.all()) {
+            const fragment = await link.getAttribute("href");
+            assert.match(fragment, /^#report-[a-z]+$/);
+            assert.equal(await page.locator('h2' + fragment + '[tabindex="-1"]').count(), 1);
+          }
+          const destination = sample.comparison ? "report-coverage" : "report-findings";
+          const steps = sample.comparison ? 1 : sectionCount;
+          for (let i = 0; i < steps; i += 1) await page.keyboard.press("Tab");
+          assert.equal(await page.locator(":focus").getAttribute("href"), "#" + destination);
+          assert.equal(await page.locator(":focus").evaluate((link) => getComputedStyle(link).outlineStyle), "solid");
+          await page.keyboard.press("Enter");
+          await page.waitForFunction(expected => location.hash === "#" + expected, destination);
+          assert.equal(await page.locator(":focus").getAttribute("id"), destination);
+          assert.equal(await page.getByRole("link", { name: "Back to contents", exact: true }).count(), sectionCount);
+          await page.keyboard.press("Tab");
+          assert.equal(await page.locator(":focus").getAttribute("href"), "#report-contents");
+          await page.keyboard.press("Enter");
+          await page.waitForFunction(() => location.hash === "#report-contents");
+          assert.equal(await page.locator(":focus").getAttribute("id"), "report-contents");
+          await page.keyboard.press("Tab");
+          assert.equal(await page.locator(":focus").getAttribute("href"), "#report-coverage", "the contents links are reachable again");
+        }
+        if (sample.comparison) {
+          const score = page.locator(".score-change");
+          assert.ok(await score.isVisible(), "comparison exposes readable score evidence");
+          const scoreText = await score.innerText();
+          assert.match(scoreText, /Before \d+\/100; after \d+\/100\./);
+          if (sample.name === "partial-comparison") {
+            assert.match(scoreText, /Observed scores \(provisional\).*not a verified score change/);
+            assert.doesNotMatch(scoreText, /increased|decreased|no change/i);
+          } else {
+            assert.match(scoreText, /Health score:.*(?:Increased by \d+ points?|Decreased by \d+ points?|No change)\./);
+          }
+          const coverage = page.locator(".snapshot-coverage");
+          const before = coverage.nth(0);
+          const after = coverage.nth(1);
+          assert.equal(await coverage.count(), 2);
+          assert.ok(await before.getByRole("heading", { name: "Before snapshot", level: 3 }).isVisible());
+          assert.ok(await after.getByRole("heading", { name: "After snapshot", level: 3 }).isVisible());
+          assert.match(await before.innerText(), /COMPLETE · /);
+          assert.equal(await before.getByRole("list").count(), 0);
+          if (sample.name === "partial-comparison") {
+            assert.match(await after.innerText(), /INCOMPLETE · /);
+            assert.ok((await after.getByRole("listitem").count()) > 0, "coverage issues are grouped only with After");
+          } else {
+            assert.match(await after.innerText(), /COMPLETE · /);
+            assert.equal(await after.getByRole("list").count(), 0);
+          }
+        }
         checkedPages += 1;
+
+        const evidenceText = () => page.locator("main").evaluate((main) => {
+          const text = child => child.innerText.replace(/\s+/g, " ").trim();
+          const isEvidence = child => !child.matches("nav,.report-return");
+          return [...main.children].filter(isEvidence).flatMap(child => child.tagName === "SECTION"
+            ? [...child.children].filter(isEvidence).map(text) : [text(child)]);
+        });
+        const screenEvidence = await evidenceText();
+        await page.emulateMedia({ media: "print" });
+        const print = await page.evaluate((comparison) => {
+          const style = (selector) => getComputedStyle(document.querySelector(selector));
+          const status = style(comparison ? ".status" : ".coverage");
+          return {
+            background: style("body").backgroundColor,
+            foreground: style("body").color,
+            heading: style("h1").color,
+            cardBackground: style("main").backgroundColor,
+            statusBackground: status.backgroundColor,
+            statusBorder: status.borderLeftStyle,
+            statusBorderWidth: parseFloat(status.borderLeftWidth),
+            headerGroup: style("thead").display,
+            rowBreak: style("tr").breakInside,
+            navigation: style("nav").display,
+            focusedHeadingOutline: style("#report-coverage").outlineStyle
+          };
+        }, Boolean(sample.comparison));
+        assert.equal(print.background, "rgb(255, 255, 255)", sample.name + " prints on white");
+        assert.equal(print.foreground, "rgb(23, 23, 23)", sample.name + " prints dark evidence");
+        assert.equal(print.heading, print.foreground);
+        assert.equal(print.cardBackground, "rgba(0, 0, 0, 0)");
+        assert.equal(print.statusBackground, "rgba(0, 0, 0, 0)");
+        assert.equal(print.statusBorder, "solid", "status keeps a visible boundary without color");
+        assert.ok(print.statusBorderWidth >= 2);
+        assert.equal(print.headerGroup, "table-header-group");
+        assert.equal(print.rowBreak, "avoid");
+        assert.equal(print.navigation, "none");
+        assert.deepEqual(await page.locator(".report-return").evaluateAll(
+          links => links.map(link => getComputedStyle(link).display)), Array(sample.comparison ? 7 : 3).fill("none"), "return links are not printed");
+        assert.equal(print.focusedHeadingOutline, "none", "screen focus ring is not printed");
+        assert.deepEqual(await evidenceText(), screenEvidence, "print preserves all evidence except screen navigation");
+        assert.match(await page.locator("body").innerText(), sample.expected);
+        checkedPrintPages += 1;
         await page.close();
+
+        if (sample.comparison) {
+          const forcedPage = await context.newPage();
+          forcedPage.on("pageerror", error => browserErrors.push(error.message));
+          try {
+            await forcedPage.emulateMedia({ forcedColors: "active" });
+            await forcedPage.goto(pathToFileURL(sample.file).href, { waitUntil: "load", timeout: 15000 });
+            assert.ok(await forcedPage.evaluate(() => matchMedia("(forced-colors: active)").matches));
+            const navigation = forcedPage.getByRole("navigation", { name: "Report contents" });
+            const links = navigation.getByRole("link");
+            // Visit every section link with a real Tab key; Enter on the last link moves focus to its heading.
+            for (const link of await links.all()) {
+              await forcedPage.keyboard.press("Tab");
+              assert.equal(await forcedPage.locator(":focus").getAttribute("href"), await link.getAttribute("href"));
+              await checkForcedFocus(forcedPage, await link.innerText());
+            }
+            const fragment = await links.last().getAttribute("href");
+            await forcedPage.keyboard.press("Enter");
+            await forcedPage.waitForFunction(expected => location.hash === expected, fragment);
+            assert.equal(await forcedPage.locator(":focus").getAttribute("id"), fragment.slice(1));
+            await checkForcedFocus(forcedPage, "destination heading");
+            await forcedPage.keyboard.press("Tab");
+            assert.equal(await forcedPage.locator(":focus").getAttribute("href"), "#report-contents");
+            await checkForcedFocus(forcedPage, "return link");
+            await forcedPage.keyboard.press("Enter");
+            await forcedPage.waitForFunction(() => location.hash === "#report-contents");
+            assert.equal(await forcedPage.locator(":focus").getAttribute("id"), "report-contents");
+            await checkForcedFocus(forcedPage, "contents heading");
+            checkedForcedColorPages += 1;
+          } finally {
+            await forcedPage.close();
+          }
+        }
       }
     } finally {
       await context.close();
@@ -128,7 +338,7 @@ try {
       await route.abort();
     });
     try {
-      for (const [file, complete] of [[completeSvg, true], [incompleteSvg, false]]) {
+      for (const [file, complete, score] of [[completeSvg, true, report.summary.score], [incompleteSvg, false, 0], [zeroSvg, true, 0]]) {
         const page = await context.newPage();
         page.on("pageerror", error => browserErrors.push(error.message));
         await page.goto(pathToFileURL(file).href, { waitUntil: "load", timeout: 15000 });
@@ -149,12 +359,21 @@ try {
             for (const effect of arc.getAnimations()) {
               if (effect.animationName === "scoreReveal") effect.finish();
             }
+            const pulse = document.querySelector(".pulse");
+            const decoration = pulse.getAnimations().find(effect => effect.animationName === "pulse");
+            const pulseEndMs = decoration ? decoration.effect.getComputedTiming().endTime : null;
+            // Advance to the natural end without a real-time sleep.
+            if (decoration && Number.isFinite(pulseEndMs)) decoration.finish();
             return {
+              pulseEndMs,
+              pulseState: decoration?.playState ?? "disabled",
+              pulseRadius: parseFloat(getComputedStyle(pulse).r),
               tag: arc.localName,
               radius: Number(arc.getAttribute("r")),
               computedRadius: Number.parseFloat(getComputedStyle(arc).r),
               width: box.width, height: box.height,
               arc: getComputedStyle(arc).animationName,
+              arcVisibility: getComputedStyle(arc).visibility,
               pulse: getComputedStyle(document.querySelector(".pulse")).animationName,
               dash: arc.getAttribute("stroke-dasharray").split(/\s+/).map(Number),
               computedDash: getComputedStyle(arc).strokeDasharray.split(/[,\s]+/).filter(Boolean).map(Number.parseFloat),
@@ -173,6 +392,15 @@ try {
         assert.equal(animation.height, 224);
         assert.equal(animation.arc, reducedMotion === "reduce" ? "none" : "scoreReveal");
         assert.equal(animation.pulse, reducedMotion === "reduce" ? "none" : "pulse");
+        if (reducedMotion === "reduce") {
+          assert.equal(animation.pulseEndMs, null, "decorative pulse is never started in reduced motion");
+          assert.equal(animation.pulseState, "disabled");
+        } else {
+          assert.ok(animation.pulseEndMs > 0 && animation.pulseEndMs <= 5000,
+            "decorative pulse must stop within five seconds; browser effect ends after " + animation.pulseEndMs + "ms");
+          assert.equal(animation.pulseState, "finished");
+        }
+        assert.equal(animation.pulseRadius, 8, "the dot stays at its normal radius after motion");
         const circumference = 2 * Math.PI * 112;
         // SVG2 getTotalLength is a user-agent approximation, not an exact 2πr API.
         // Compare independent circles within this browser; check authored score math separately.
@@ -180,7 +408,8 @@ try {
         assert.ok(Number.isFinite(animation.circumference) && animation.circumference > 0);
         assert.ok(Math.abs(animation.circumference - animation.referenceCircumference) < 0.001,
           "score circle and independent r112 reference must have the same browser geometry");
-        const expectedDash = complete ? report.summary.score / 100 * circumference : 0;
+        const expectedDash = complete ? score / 100 * circumference : 0;
+        assert.equal(animation.arcVisibility, expectedDash > 0 ? "visible" : "hidden", "the rounded stroke cannot paint a progress dot when no progress is shown");
         assert.ok(Math.abs(animation.dash[0] - expectedDash) < 0.001);
         assert.ok(Math.abs(animation.dash[1] - circumference) < 0.001);
         assert.ok(Math.abs(animation.computedDash[0] - expectedDash) < 0.01);
@@ -198,9 +427,9 @@ try {
   console.log(JSON.stringify({
     suite: "report-browser-smoke", status: "passed", browser: browser.version(),
     playwright: require("playwright/package.json").version, node: process.version,
-    htmlPages: checkedPages, svgPages: checkedSvgPages, viewports: [360, 1280], remoteRequests: 0,
+    htmlPages: checkedPages, printPages: checkedPrintPages, forcedColorPages: checkedForcedColorPages, svgPages: checkedSvgPages, viewports, remoteRequests: 0,
     reducedMotion: ["reduce", "no-preference"],
-    coverage: "real offline Chromium; synthetic files; complete/incomplete/comparison/hostile-text and SVG motion/score geometry",
+    coverage: "real offline Chromium; synthetic files; complete/incomplete/comparison/hostile-text, narrow reflow, forced-color keyboard focus, print evidence and SVG motion/score geometry",
     limitations: "not a physical phone, screen-reader audit, or Firefox/WebKit run"
   }));
 } finally {

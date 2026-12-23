@@ -99,7 +99,12 @@ try {
     const suffix = process.platform === "win32" ? ".cmd" : "";
     legacyBin = path.join(consumer, "node_modules", ".bin", "veyrost-devkit" + suffix);
     reviewBin = path.join(consumer, "node_modules", ".bin", "veyrost-review" + suffix);
-    for (const bin of [legacyBin, reviewBin]) assert(fs.existsSync(bin), "missing installed binary");
+    for (const bin of [legacyBin, reviewBin]) {
+      assert(fs.existsSync(bin), "missing installed binary");
+      const version = run(bin, ["--version"]);
+      assert.equal(version.stdout, pkg.version + "\n");
+      assert.equal(version.stderr, "");
+    }
     console.log("PACKAGE " + JSON.stringify({ name: pkg.name, version: pkg.version, files: packed[0].files.length, unpackedBytes: packed[0].unpackedSize, integrity: packed[0].integrity, install: "offline tarball; lifecycle scripts disabled" }));
   });
   check("both installed binaries provide usable help", () => {
@@ -107,6 +112,27 @@ try {
     const help = run(reviewBin, ["--help"]).stdout;
     assert.match(help, /snapshot/);
     assert.match(help, /compare/);
+  });
+
+  check("installed snapshot and compare help list only their own options", () => {
+    const snapshotHelp = run(reviewBin, ["snapshot", "--help"]);
+    const compareHelp = run(reviewBin, ["compare", "-h"]);
+    assert.equal(snapshotHelp.stderr + compareHelp.stderr, "");
+    assert.match(snapshotHelp.stdout, /--config FILE/);
+    assert.doesNotMatch(snapshotHelp.stdout, /--fail-on/);
+    assert.match(compareHelp.stdout, /--fail-on LEVEL/);
+    assert.doesNotMatch(compareHelp.stdout, /--config/);
+  });
+
+  check("installed review options point to the right subcommand without printing values", () => {
+    const capture = run(reviewBin, ["snapshot", "--format=example-format"], 2);
+    assert.equal(capture.stdout, "");
+    assert.equal(capture.stderr,
+      "VEYROST REVIEW: Unsupported option for this command: --format is only available with compare. Run veyrost-review compare --help.\n");
+    const review = run(reviewBin, ["compare", "--config", "example-config.json"], 2);
+    assert.equal(review.stdout, "");
+    assert.equal(review.stderr,
+      "VEYROST REVIEW: Unsupported option for this command: --config is only available with snapshot. Run veyrost-review snapshot --help.\n");
   });
 
   const clean = healthyProject(path.join(temporary, "clean"));
@@ -120,6 +146,14 @@ try {
     assert.equal(report.summary.score, 100);
     assert.equal(report.findings.length, 0);
     assert(report.checks.some((item) => item.id === "changelog" && item.passed), "preserved changelog feature must be installed");
+  });
+  check("both installed binaries accept attached short output filenames", () => {
+    run(legacyBin, [clean, "--json", "-o=-scan=copy.json"], 0, evidence);
+    run(reviewBin, ["snapshot", clean, "-o=-snapshot=copy.json"], 0, evidence);
+    const saved = JSON.parse(fs.readFileSync(path.join(evidence, "-scan=copy.json"), "utf8"));
+    const captured = JSON.parse(fs.readFileSync(path.join(evidence, "-snapshot=copy.json"), "utf8"));
+    assert.equal(saved.coverage.complete, true);
+    assert.equal(captured.report.coverage.complete, true);
   });
   check("snapshot and compare are an installed end-to-end clean workflow", () => {
     cleanEvidence = snapshot(clean, "clean");

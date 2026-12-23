@@ -5,24 +5,54 @@ function requireValue(option, value, separated = false) {
   return value;
 }
 
+const reportFormats = new Set(["text","terminal","json","markdown","md","html","svg","badge"]);
+function canonicalFormat(format) {
+  if (format === "terminal") return "text";
+  if (format === "md") return "markdown";
+  return format;
+}
+
 export function parseArgs(argv) {
-  const result = { target:".", format:"text", output:null, config:null, help:false, strict:false };
+  const result = { target:".", format:"text", output:null, config:null, help:false, version:false, strict:false };
+  if (argv.length === 1 && argv[0] === "--version") { result.version = true; return result; }
   let targetSet = false;
+  let afterSeparator = false;
+  let chosenFormat;
+  function selectFormat(format) {
+    if (!reportFormats.has(format)) throw new Error("Unsupported format: " + format);
+    const canonical = canonicalFormat(format);
+    if (chosenFormat !== undefined && chosenFormat !== canonical) {
+      throw new Error("Choose one report format (use --format or --json).");
+    }
+    chosenFormat = canonical;
+    result.format = format;
+  }
   for (let i=0;i<argv.length;i+=1) {
     const arg = argv[i];
+    if (!afterSeparator && arg==="--") { afterSeparator=true; continue; }
+    if (afterSeparator || !arg.startsWith("-")) {
+      if (targetSet) throw new Error("Unexpected argument: " + arg);
+      result.target=arg;
+      targetSet=true;
+      continue;
+    }
     if (arg==="--help" || arg==="-h") result.help=true;
     else if (arg==="--strict") result.strict=true;
-    else if (arg==="--json") result.format="json";
-    else if (arg==="--format") { result.format=requireValue(arg, argv[++i], true); }
-    else if (arg.startsWith("--format=")) result.format=requireValue("--format", arg.slice(9));
-    else if (arg==="--output" || arg==="-o") result.output=requireValue(arg, argv[++i], true);
-    else if (arg.startsWith("--output=")) result.output=requireValue("--output", arg.slice(9));
-    else if (arg==="--config") result.config=requireValue(arg, argv[++i], true);
-    else if (arg.startsWith("--config=")) result.config=requireValue("--config", arg.slice(9));
-    else if (arg.startsWith("-")) throw new Error("Unknown option: " + arg);
-    else if (!targetSet) { result.target=arg; targetSet=true; }
-    else throw new Error("Unexpected argument: " + arg);
+    else if (arg==="--json") selectFormat("json");
+    else if (arg==="--format") { selectFormat(requireValue(arg, argv[++i], true)); }
+    else if (arg.startsWith("--format=")) selectFormat(requireValue("--format", arg.slice(9)));
+    else if (arg==="--output" || arg==="-o" || arg.startsWith("--output=") || arg.startsWith("-o=")) {
+      if (result.output !== null) throw new Error("Specify the output file only once (use --output or -o).");
+      const equal = arg.indexOf("=");
+      result.output = equal < 0 ? requireValue(arg, argv[++i], true) :
+        requireValue(arg.slice(0, equal), arg.slice(equal + 1));
+    }
+    else if (arg==="--config" || arg.startsWith("--config=")) {
+      if (result.config !== null) throw new Error("Specify the configuration file only once (use --config).");
+      result.config = arg === "--config" ? requireValue(arg, argv[++i], true) :
+        requireValue("--config", arg.slice(9));
+    }
+    else throw new Error("Unknown option: " + arg);
   }
-  if (!["text","terminal","json","markdown","md","html","svg","badge"].includes(result.format)) throw new Error("Unsupported format: " + result.format);
   return result;
 }

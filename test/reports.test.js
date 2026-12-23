@@ -16,7 +16,30 @@ test("HTML renderer escapes untrusted report text",()=>{
   assert.match(output,/Review &lt;title&gt;/);
   assert.match(output,/Unsafe &amp; unusual/);
 });
+test("HTML keeps a readable recommendation with its finding, but no blank label",()=>{
+  const first = { ...sample.findings[0], recommendation: "Read <draft> & revise the guide." };
+  const second = { ...sample.findings[0], title: "Information only", recommendation: null };
+  const output = renderHtml({ ...sample, findings: [first, second] });
+  const renderedFindings = output.match(/<ul><li><strong>LOW — Review[^]*?<\/ul>/)[0];
+  assert.match(renderedFindings, /<p><strong>Recommendation:<\/strong> Read &lt;draft&gt; &amp; revise the guide\.<\/p><\/li>/);
+  assert.equal((renderedFindings.match(/Recommendation:/g) ?? []).length, 1);
+});
 test("SVG report and badge contain accessible labels and bounded values",()=>{
   assert.match(renderSvg(sample),/aria-labelledby/);
   assert.match(renderBadge(140,"A"),/100\/100/);
+});
+
+test("SVG paints progress only for a positive, complete score", () => {
+  const complete = { complete: true, issues: [] };
+  const partial = { complete: false, issues: [{ code: "LIMIT", path: "notes.md" }] };
+  const zero = renderSvg({ ...sample, summary: { ...sample.summary, score: 0 }, coverage: complete });
+  const withheld = renderSvg({ ...sample, coverage: partial });
+  const earned = renderSvg({ ...sample, coverage: complete });
+  const arc = (svg) => svg.match(/<circle[^>]*class="score-arc"[^>]*>/)[0];
+  assert.match(arc(zero), /visibility="hidden"/);
+  assert.match(arc(withheld), /visibility="hidden"/);
+  assert.doesNotMatch(arc(earned), /visibility="hidden"/);
+  assert.match(zero, /Repository health score 0 out of 100/);
+  assert.match(withheld, /INCOMPLETE scan. Provisional observed score 88 out of 100/);
+  assert.match(earned, /Repository health score 88 out of 100/);
 });

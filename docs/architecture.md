@@ -37,14 +37,22 @@ VEYROST-DEVKIT is a dependency-free local Node.js application. Its analysis engi
 - `directoriesVisited`: successfully opened directory iterators, including the root.
 - `filesDiscovered`: admitted regular files, including unsupported text types.
 - `filesRead`: completed bounded byte reads admitted to the scan cache, including completed reads rejected as binary/invalid UTF-8.
-- `bytesRead`: bytes actually consumed for those reads and partial failed reads, including reused preflight bytes when admitted.
-- `excludedEntries`, `symlinksSkipped`, `unsupportedFiles`: deliberate scope exclusions; pruned descendants are not enumerated.
+- `bytesRead`: bytes actually consumed for those reads and partial failed reads, including reused preflight bytes when admitted. An admitted repository config counts once, against the same per-file and total read limits. An explicitly selected config outside the scanned repository has its own fixed preflight limit and does not consume repository scan budgets.
+- `excludedEntries`, `symlinksSkipped`, `unsupportedFiles`: deliberate scope exclusions; pruned descendants are not enumerated. An explicitly excluded file counts as a visited entry but is not admitted. A regular file with an unsupported format counts toward file admission but not toward completed reads or bytes read. Neither case alone makes the declared coverage incomplete.
 - `binaryFiles`, `failedReads`: selected inputs that could not provide usable text; binary/invalid encoding reads are included in failed reads.
 - `findings`: retained flat findings, equal to the report's finding count.
 
-Every issue is `{code,path}`, where the path is portable and relative, or `.` for a global/root issue. Codes distinguish resource limits, read/directory/root errors, changed files, encoding/binary failures, unsupported paths and invalid metadata/policy. Issue records never copy raw filesystem errors. An overflow marker makes truncation explicit.
+Every issue is `{code,path}`, where the path is portable and relative, or `.` for a global/root issue. Codes distinguish resource limits, read/directory/root errors, changed files, encoding/binary failures, unsupported paths and invalid metadata/policy. Issue records never copy raw filesystem errors. When distinct issues exceed `maxIssues`, a `MAX_ISSUES` marker at `.` replaces the last issue slot without exceeding the cap. Snapshots and comparisons keep the marker and still report incomplete coverage.
 
 Counters never exceed their corresponding configured admission/read budgets. A fixed ten-million-step ignore guard and bounded policy/path sizes supplement configurable resource limits. Findings and issues have final hard caps; ordinary hygiene temporary arrays also remain bounded by file admission. Incomplete traversal selection may depend on filesystem enumeration order and must not be used as a complete comparison baseline.
+
+Reaching an entry or regular-file limit exactly is complete if traversal finishes there. If another entry exceeds `maxEntries`, the scan records `MAX_ENTRIES` at the containing directory without counting the extra entry. If traversal has room for the entry but admission would exceed `maxFiles`, the extra entry is counted as visited, not admitted, and `MAX_FILES` names that relative file. Both cases save incomplete snapshot evidence and prevent a clean comparison.
+
+`maxDirectories` includes the repository root and empty directories. Reaching it exactly is complete if no additional directory needs to be opened. The first additional directory is counted as a visited entry, not an opened directory; `MAX_DIRECTORIES` names its relative path and the saved coverage is incomplete.
+
+`maxDepth` counts the repository root as depth zero. A directory one level beyond the cap is counted as a visited entry but is not opened. `MAX_DEPTH` names that branch, traversal still visits in-scope siblings, and the saved evidence is incomplete. Descendants of the pruned branch do not consume file or entry budgets.
+
+`maxFileBytes` and `maxTotalBytes` count on-disk bytes, not decoded characters. Reaching a byte limit exactly does not make the scan incomplete (an empty file also needs no remaining byte budget). If a selected file exceeds either bound, the scan records the applicable issue. `snapshot` still saves the evidence and exits 4; comparing it also exits 4, even with `--fail-on none`.
 
 ## Evidence and testing
 

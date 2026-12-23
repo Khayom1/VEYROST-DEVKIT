@@ -1,0 +1,47 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { spawnSync } from "node:child_process";
+
+const cli = fileURLToPath(new URL("../src/review-cli.js", import.meta.url));
+
+function run(args) {
+  const result = spawnSync(process.execPath, [cli, ...args], { encoding: "utf8", timeout: 10000 });
+  assert.ifError(result.error);
+  assert.equal(result.signal, null);
+  return result;
+}
+
+test("compare identifies the rejected input position without echoing paths or contents", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "veyrost-input-error-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const project = fs.mkdirSync(path.join(root, "project"), { recursive: true });
+  fs.writeFileSync(path.join(project, "README.md"), "# Demo\n");
+  const good = path.join(root, "valid.json");
+  const bad = path.join(root, "local-label.json");
+  const missing = path.join(root, "missing-label.json");
+  const output = path.join(root, "comparison.json");
+  fs.writeFileSync(bad, '{"ordinary-fixture":');
+  const capture = run(["snapshot", project, "--output", good]);
+  assert.equal(capture.status, 0, capture.stderr);
+
+  for (const [before, after, label, reason] of [
+    [bad, good, "BEFORE.json", "input is not valid JSON"],
+    [good, bad, "AFTER.json", "input is not valid JSON"],
+    [missing, good, "BEFORE.json", "input could not be read safely"],
+    [good, missing, "AFTER.json", "input could not be read safely"]
+  ]) {
+    const result = run(["compare", before, after, "--format", "json", "--output", output]);
+    assert.equal(result.status, 2, result.stderr);
+    assert.equal(result.stdout, "");
+    assert.equal(result.stderr, "VEYROST REVIEW: " + label + ": Invalid snapshot: " + reason + ".\n");
+    assert.equal(fs.existsSync(output), false);
+  }
+  const clean = run(["compare", good, good, "--format", "json"]);
+  assert.equal(clean.status, 0, clean.stderr);
+  assert.equal(clean.stderr, "");
+  assert.equal(JSON.parse(clean.stdout).comparable, true);
+});

@@ -20,6 +20,19 @@ export function coverageNotice(report) {
   if (state === "UNKNOWN") return "INCOMPLETE / UNKNOWN coverage: this report has no verifiable coverage metadata.";
   return "INCOMPLETE: the score and findings describe only inspected evidence; do not use this report as a clean gate.";
 }
+// Give evidence more room on narrow screens while retaining semantic table layout.
+export const REPORT_NARROW_CSS = "@media screen and (max-width:480px){" +
+  "body{margin:16px auto;padding:0 12px}main{padding:12px}" +
+  "h1,h2{overflow-wrap:anywhere}main ul{padding-inline-start:20px}main nav ul{padding-inline-start:0}" +
+  "th,td{padding:6px 4px}thead th{overflow-wrap:normal}" +
+  "}";
+// Keep printed/PDF evidence readable without background graphics or color ink.
+export const REPORT_PRINT_CSS = "@media print{" +
+  "@page{margin:12mm}body{max-width:none;margin:0;padding:0;background:#fff;color:#171717;font-size:11pt}" +
+  "main{background:transparent;border:0;border-radius:0;padding:0}h1,h2,strong,small{color:inherit}h1,h2,caption{break-after:avoid}" +
+  "nav,.report-return{display:none}h2:focus-visible{outline:none}.coverage,.status{color:inherit;background:transparent;border:1px solid #555;border-left-width:3px;break-inside:avoid}" +
+  "th,td{border-color:#777}thead{display:table-header-group}tr{break-inside:avoid}.score{font-size:24pt}" +
+  "}";
 const GROUPS = [
   ["introduced","Introduced"],["worsened","Worsened"],["persisting","Persisting debt"],
   ["resolved","Resolved"],["unobserved","Unobserved — resolution unconfirmed"]
@@ -36,15 +49,29 @@ function decision(result) {
   if (result.status === "fail") return "Introduced or worsened findings meet the " + result.failOn + " threshold.";
   return "No introduced or worsened findings meet the " + result.failOn + " threshold. Existing debt remains visible.";
 }
+function coverageSummary(coverage) {
+  return (coverage.complete ? "COMPLETE" : "INCOMPLETE") + " · " +
+    coverage.counts.filesRead + "/" + coverage.counts.filesDiscovered + " files read · " + coverage.counts.bytesRead + " bytes";
+}
 function coverageLines(result) {
   const lines = [];
   for (const name of ["before","after"]) {
     const coverage = result[name].coverage;
-    lines.push(name + ": " + (coverage.complete ? "COMPLETE" : "INCOMPLETE") + " · " +
-      coverage.counts.filesRead + "/" + coverage.counts.filesDiscovered + " files read · " + coverage.counts.bytesRead + " bytes");
+    lines.push(name + ": " + coverageSummary(coverage));
     for (const issue of coverage.issues) lines.push("  " + issue.code + " " + issue.path);
   }
   return lines;
+}
+function coverageGroups(result) {
+  return [["before", "Before snapshot"],["after", "After snapshot"]].map(([name,title]) => {
+    const { coverage, generatedAt } = result[name];
+    const captured = safeHtml(generatedAt.replace("T", " ").replace(/Z$/, " UTC"));
+    const issues = coverage.issues.length
+      ? "<ul>" + coverage.issues.map((issue) => "<li>" + safeHtml(issue.code + " " + issue.path) + "</li>").join("") + "</ul>"
+      : "<p>No coverage issues were recorded.</p>";
+    return '<div class="snapshot-coverage"><h3>' + title + '</h3><p>Captured: <time datetime="' + safeHtml(generatedAt) +
+      '">' + captured + "</time></p><p>" + safeHtml(coverageSummary(coverage)) + "</p>" + issues + "</div>";
+  }).join("");
 }
 function renderText(result) {
   const lines = ["VEYROST REVIEW — " + result.status.toUpperCase(),decision(result),
@@ -90,11 +117,23 @@ function renderMarkdown(result) {
   lines.push("","Evidence digests detect accidental changes; they do not authenticate a scan.","");
   return lines.join("\n");
 }
+function htmlScoreSummary(score) {
+  const label = score.provisional ? "Observed scores (provisional)" : "Health score";
+  const points = Math.abs(score.delta);
+  const change = score.provisional ? "This is not a verified score change."
+    : score.delta === 0 ? "No change."
+    : (score.delta > 0 ? "Increased by " : "Decreased by ") + points + (points === 1 ? " point." : " points.");
+  return '<p class="score-change"><strong>' + label + ":</strong> Before " + safeHtml(score.before) +
+    "/100; after " + safeHtml(score.after) + "/100. " + change + "</p>";
+}
 function renderHtml(result) {
   const summary = GROUPS.map(([key,title]) => "<tr><th scope=\"row\">" + safeHtml(title) + "</th><td>" + result[key].length + "</td></tr>").join("");
-  const sections = GROUPS.map(([key,title]) => "<section><h2>" + safeHtml(title) +
+  const links = [["coverage","Coverage"], ...GROUPS, ["checks","Check changes"]].map(([key,title]) =>
+    '<li><a href="#report-' + key + '">' + safeHtml(title) + "</a></li>").join("");
+  const back = '<a class="report-return" href="#report-contents">Back to contents</a>';
+  const sections = GROUPS.map(([key,title]) => '<section><h2 id="report-' + key + '" tabindex="-1">' + safeHtml(title) +
     (!result.comparable && ["introduced","worsened"].includes(key) ? " (provisional)" : "") +
-    "</h2>" + (result[key].length ? "<ul>" + result[key].map((value) => "<li>" + safeHtml(findingLine(value,key)) + "</li>").join("") + "</ul>" : "<p>None observed.</p>") + "</section>").join("");
+    "</h2>" + (result[key].length ? "<ul>" + result[key].map((value) => "<li>" + safeHtml(findingLine(value,key)) + "</li>").join("") + "</ul>" : "<p>None observed.</p>") + back + "</section>").join("");
   const checks = result.checks.map((check) => {
     const points = (value) => value ? value.points + "/" + value.possible + (value.passed ? " PASS" : " REVIEW") : "unobserved";
     return "<tr><th scope=\"row\">" + safeHtml(check.id) + "</th><td>" + points(check.before) + "</td><td>" + points(check.after) + "</td><td>" + check.change + "</td></tr>";
@@ -103,16 +142,20 @@ function renderHtml(result) {
     "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">" +
     "<title>VEYROST review — " + safeHtml(result.status) + "</title><style>" +
     "body{font:16px/1.6 system-ui,sans-serif;background:#0b1020;color:#e8edf7;margin:auto;max-width:1000px;padding:24px}main{padding:24px;border:1px solid #536680;border-radius:16px}" +
-    "h1,h2{color:#9de6ff}.status{border-left:6px solid #ffcb76;padding:12px;background:#18243a}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid #536680}" +
-    "li,p,td,th{overflow-wrap:anywhere}section{margin-top:32px}small{color:#c1cde0}@media(prefers-reduced-motion:reduce){*{animation:none}}" +
-    "</style></head><body><main><h1>VEYROST review — " + safeHtml(result.status.toUpperCase()) + "</h1>" +
+    "h1,h2{color:#9de6ff}.status{border-left:6px solid #ffcb76;padding:12px;background:#18243a}table{width:100%;border-collapse:collapse}caption{text-align:left;font-weight:600;padding:8px}th,td{text-align:left;padding:8px;border-bottom:1px solid #536680}" +
+    "li,p,td,th{overflow-wrap:anywhere}section{margin-top:32px}small{color:#c1cde0}" +
+    "nav ul{display:flex;flex-wrap:wrap;gap:8px 20px;padding:0;list-style:none}nav a,.report-return{color:#9de6ff;text-underline-offset:.18em}" +
+    "nav a:focus-visible,.report-return:focus-visible,h2:focus-visible{outline:2px solid #ffcb76;outline-offset:3px}@media(prefers-reduced-motion:reduce){*{animation:none}}" +
+    REPORT_NARROW_CSS + REPORT_PRINT_CSS + "@media print{.snapshot-coverage h3{break-after:avoid}}" + "</style></head><body><main><h1>VEYROST review — " + safeHtml(result.status.toUpperCase()) + "</h1>" +
     "<p class=\"status\">" + safeHtml(decision(result)) + "</p><p>Exit " + result.exitCode + " · threshold " + safeHtml(result.failOn) +
-    " · score " + result.score.before + " → " + result.score.after + (result.score.provisional ? " (provisional)" : "") + "</p>" +
+    "</p>" + htmlScoreSummary(result.score) +
     (result.reasons.length ? "<p>Reasons: " + result.reasons.map(safeHtml).join(", ") + "</p>" : "") +
-    "<table><caption>Finding occurrences</caption><thead><tr><th>Classification</th><th>Count</th></tr></thead><tbody>" + summary + "</tbody></table>" +
-    "<h2>Coverage</h2><ul>" + coverageLines(result).map((line) => "<li>" + safeHtml(line) + "</li>").join("") + "</ul>" + sections +
-    "<h2>Check changes</h2><table><thead><tr><th>Check</th><th>Before</th><th>After</th><th>Change</th></tr></thead><tbody>" + checks +
-    "</tbody></table><p><small>Generated locally. Evidence digests detect accidental changes; they do not authenticate a scan. Scores are advisory.</small></p></main></body></html>\n";
+    '<nav aria-label="Report contents"><h2 id="report-contents" tabindex="-1">In this report</h2><ul>' + links + "</ul></nav>" +
+    "<table><caption>Finding occurrences</caption><thead><tr><th scope=\"col\">Classification</th><th scope=\"col\">Count</th></tr></thead><tbody>" + summary + "</tbody></table>" +
+    '<h2 id="report-coverage" tabindex="-1">Coverage</h2>' + coverageGroups(result) + back + sections +
+    '<h2 id="report-checks" tabindex="-1">Check changes</h2><table><caption>Before and after check results</caption><thead><tr><th scope="col">Check</th>' +
+    "<th scope=\"col\">Before</th><th scope=\"col\">After</th><th scope=\"col\">Change</th></tr></thead><tbody>" + checks +
+    "</tbody></table>" + back + "<p><small>Generated locally. Evidence digests detect accidental changes; they do not authenticate a scan. Scores are advisory.</small></p></main></body></html>\n";
 }
 export function renderComparison(result, format = "text") {
   if (format === "json") return JSON.stringify(result,null,2) + "\n";

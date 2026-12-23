@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { analyzeRepository } from "./engine.js";
 import { loadConfig } from "./config.js";
 import { TOOL_VERSION } from "./constants.js";
+import { describeTargetStatError } from "./target-diagnostic.js";
 import { createSnapshot, readSnapshot, serializeSnapshot, SnapshotError } from "./review-snapshot.js";
 import { compareSnapshots } from "./review-compare.js";
 import { renderComparison, safeTerminal } from "./review-render.js";
@@ -33,8 +34,12 @@ export function parseReviewArgs(argv) {
       const flag = equal < 0 ? arg : arg.slice(0,equal);
       const names = {"--output":"output","-o":"output","--config":"config","--format":"format","--fail-on":"failOn"};
       const field = names[flag];
-      if (!field || (result.command === "snapshot" && !["output","config"].includes(field)) ||
-          (result.command === "compare" && field === "config")) throw new UsageError("Unsupported option for this command.");
+      if (!field) throw new UsageError("Unsupported option for this command.");
+      const requiredCommand = {config:"snapshot",format:"compare",failOn:"compare"}[field];
+      if (requiredCommand && result.command !== requiredCommand) {
+        throw new UsageError("Unsupported option for this command: " + flag + " is only available with " + requiredCommand +
+          ". Run veyrost-review " + requiredCommand + " --help.");
+      }
       if (seen.has(field)) throw new UsageError("An option was supplied more than once.");
       seen.add(field);
       result[field] = requireValue(flag,equal < 0 ? argv[++index] : arg.slice(equal+1),equal < 0);
@@ -43,7 +48,8 @@ export function parseReviewArgs(argv) {
   if (result.help) return result;
   if (result.command === "snapshot") {
     if (positional.length > 1) throw new UsageError("snapshot accepts one target directory.");
-    result.target = positional[0] || ".";
+    if (positional[0] === "") throw new UsageError("Target directory cannot be empty. Omit it or use .");
+    result.target = positional[0] ?? ".";
     if (!result.output) throw new UsageError("snapshot requires --output FILE outside the target directory.");
   } else {
     if (positional.length !== 2) throw new UsageError("compare requires BEFORE.json and AFTER.json.");
@@ -53,13 +59,69 @@ export function parseReviewArgs(argv) {
   }
   return result;
 }
-export function reviewHelp() {
+export function reviewHelp(command) {
+  if (command === "snapshot") {
+    return [
+      "VEYROST REVIEW SNAPSHOT — capture portable repository evidence",
+      "",
+      "Usage:",
+      "  veyrost-review snapshot [DIRECTORY] --output FILE [--config FILE]",
+      "",
+      "Options:",
+      "  --output FILE, -o   Required: save evidence to a new file outside the scanned directory",
+      "  --config FILE       Read config relative to DIRECTORY, unless absolute",
+      "  --help, -h          Show snapshot help",
+      "",
+      "DIRECTORY defaults to the current directory. The output parent must exist.",
+      "Existing output files, output symlinks and symlink parents are refused.",
+      "A complete snapshot captures existing findings without applying a comparison threshold.",
+      "",
+      "Exit codes:",
+      "  0 Complete capture, including existing findings",
+      "  2 Invalid arguments, target, config or output",
+      "  3 Unexpected internal error",
+      "  4 Incomplete scan; evidence is saved but cannot pass a comparison gate",
+      "",
+      "Example (create the sibling artifacts directory first):",
+      "  veyrost-review snapshot . --output ../review-artifacts/before.json",
+      ""
+    ].join("\n");
+  }
+  if (command === "compare") {
+    return [
+      "VEYROST REVIEW COMPARE — compare two saved snapshots",
+      "",
+      "Usage:",
+      "  veyrost-review compare BEFORE.json AFTER.json [options]",
+      "",
+      "Options:",
+      "  --format TYPE       text (default; terminal alias), json, markdown (md alias), html",
+      "  --output FILE, -o   Save to a new file instead of stdout; its parent must exist",
+      "  --fail-on LEVEL    critical, high (default), medium, low, info, none",
+      "  --help, -h          Show compare help",
+      "",
+      "Inputs must be schema-1 snapshots containing schema-2 reports, at most 32 MiB each.",
+      "Findings are never called resolved when evidence is incomplete or incompatible.",
+      "",
+      "Exit codes:",
+      "  0 Complete compatible evidence without threshold regressions",
+      "  1 Introduced or worsened findings meet the threshold",
+      "  2 Invalid arguments, artifact or output",
+      "  3 Unexpected internal error",
+      "  4 Incomplete or incompatible evidence, even with --fail-on none",
+      "",
+      "Example:",
+      "  veyrost-review compare ../review-artifacts/before.json ../review-artifacts/after.json --format json",
+      ""
+    ].join("\n");
+  }
   return [
     "VEYROST REVIEW — offline, coverage-aware repository changes",
     "",
     "Usage:",
     "  veyrost-review snapshot [DIRECTORY] --output FILE [--config FILE]",
     "  veyrost-review compare BEFORE.json AFTER.json [options]",
+    "  Use snapshot --help or compare --help for command-specific examples.",
     "",
     "Snapshot captures existing debt; a complete capture exits 0 even with findings.",
     "Choose a NEW output file OUTSIDE the scanned directory. Its parent must exist.",
@@ -95,15 +157,22 @@ export function reviewHelp() {
     ""
   ].join("\n");
 }
+function readComparisonInput(filename, label) {
+  try { return readSnapshot(filename); }
+  catch (error) {
+    if (!(error instanceof SnapshotError)) throw error;
+    throw new SnapshotError(label + ": " + error.message);
+  }
+}
 export function runReview(argv = process.argv.slice(2), io = process) {
   try {
     const options = parseReviewArgs(argv);
-    if (options.help) { io.stdout.write(reviewHelp()); return 0; }
+    if (options.help) { io.stdout.write(reviewHelp(options.command)); return 0; }
     if (options.version) { io.stdout.write(TOOL_VERSION + "\n"); return 0; }
     if (options.command === "snapshot") {
       const root = path.resolve(options.target);
       let stat;
-      try { stat = fs.statSync(root); } catch { throw new UsageError("Target directory is unavailable."); }
+      try { stat = fs.statSync(root); } catch (error) { throw new UsageError(describeTargetStatError(error)); }
       if (!stat.isDirectory()) throw new UsageError("Target must be a directory.");
       validateOutputPath(options.output,{forbiddenRoots:[root]});
       let config;
@@ -117,7 +186,10 @@ export function runReview(argv = process.argv.slice(2), io = process) {
         "INCOMPLETE — evidence saved, but this scan cannot pass a comparison gate.\n");
       return snapshot.report.coverage.complete ? 0 : 4;
     }
-    const result = compareSnapshots(readSnapshot(options.before),readSnapshot(options.after),{failOn:options.failOn});
+    if (options.output) validateOutputPath(options.output);
+    const before = readComparisonInput(options.before, "BEFORE.json");
+    const after = readComparisonInput(options.after, "AFTER.json");
+    const result = compareSnapshots(before,after,{failOn:options.failOn});
     const output = validateOutputSize(renderComparison(result,options.format));
     if (options.output) io.stdout.write("Review written to " + safeTerminal(writeOutput(options.output,output)) + "\n");
     else io.stdout.write(output);
@@ -137,4 +209,11 @@ function isMainModule() {
       fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url));
   } catch { return false; }
 }
-if (isMainModule()) process.exitCode = runReview();
+if (isMainModule()) {
+  process.stdout.on("error", (error) => {
+    if (error.code !== "EPIPE") throw error;
+    // Preserve the existing failure status without a stack trace when a downstream reader exits.
+    process.exitCode ||= 1;
+  });
+  process.exitCode = runReview();
+}

@@ -5,7 +5,9 @@
     veyrost-devkit [DIRECTORY] [options]
     node src/cli.js [DIRECTORY] [options]
 
-DIRECTORY defaults to the current directory. The scanner reports all observed findings and gates them at the configured threshold.
+Omit DIRECTORY or use `.` to scan the current directory. An explicitly empty directory argument (for example, an empty quoted shell variable) returns exit 2 in both the scanner and `veyrost-review snapshot`. The scanner reports all observed findings and gates them at the configured threshold.
+
+For both the scanner and snapshot, a missing target returns exit 2. If the filesystem identifies a non-directory path component, the CLI explains that instead. These diagnostics do not repeat the supplied path.
 
 | Option | Meaning |
 |---|---|
@@ -16,21 +18,30 @@ DIRECTORY defaults to the current directory. The scanner reports all observed fi
 | --format svg | Animated SVG card; static with reduced motion |
 | --format badge | Compact SVG badge |
 | --json | Shortcut for --format json |
-| --output FILE, -o FILE | Write a new file outside DIRECTORY; parent must already exist |
+| --output FILE, -o FILE | Write one new file outside DIRECTORY; parent must already exist |
 | --config FILE | Read bounded JSON config; relative to DIRECTORY unless absolute |
 | --strict | Fail on low-or-higher findings or score below 80; incomplete still returns 4 |
 | --help, -h | Usage and examples |
+| --version | Print the tool version without scanning; use on its own |
 
-Separated option values cannot consume another option. For dash-prefixed paths use --output=-report.json or ./-report.json. Empty option values and unknown arguments are errors. Existing argument-validation behavior is retained.
+Choose one report format. Conflicting `--format` and `--json` selections exit 2 without writing a report; equivalent spellings such as `--json --format=json` still work.
+
+Use `--` to end options before a dash-prefixed DIRECTORY; place options before the separator. For dash-prefixed output filenames, use `--output=-report.json`, `-o=-report.json`, or `--output ./-report.json` from outside the scanned directory. Separated option values cannot consume another option or the separator itself. Empty option values and unknown arguments are errors. Specify `--config` only once: a repeated configuration argument returns exit 2 instead of silently choosing the last file. Specify the output option only once: repeats of either alias return exit 2 without writing a file.
+
+If the receiving program closes a stdout pipe before the scanner finishes writing, the scanner stops without a stack trace. It returns 1 if the scan otherwise succeeded, or keeps the existing nonzero result.
 
     veyrost-devkit ./project --format html --output ./review.html
     veyrost-devkit ./project --config ./settings/scan.json
     veyrost-devkit ./project --json
+    veyrost-devkit --json -- -project
+    veyrost-devkit --version
 
 ## Review
 
     veyrost-review snapshot [DIRECTORY] --output FILE [--config FILE]
     veyrost-review compare BEFORE.json AFTER.json [options]
+    veyrost-review snapshot --help
+    veyrost-review compare --help
     node src/review-cli.js --help
 
 Snapshot requires a new explicit output file outside the target directory. A complete capture succeeds even with debt. It saves incomplete evidence but exits 4. Snapshot accepts output/config/help options only; it does not suppress findings with a threshold.
@@ -52,6 +63,12 @@ The standalone --version option prints the package/tool version. The review CLI 
     veyrost-review compare ./before.json ./after.json --format json
     veyrost-review compare ./before.json ./after.json --fail-on medium --format html --output ./review.html
 
+Use `--config` with `snapshot`; it sets the capture policy. Use `--format` and `--fail-on` with `compare` to select how the saved evidence is reviewed. If an option belongs to the other command, the CLI points to that command’s help without printing the option value.
+
+When given an explicit `--output`, compare checks that the filename is available before reading either snapshot. The destination is checked again when publishing the report.
+
+If a snapshot cannot be read or validated, the error identifies the rejected position (`BEFORE.json` or `AFTER.json`) without printing the path. Both cases return exit 2.
+
 The after snapshot should represent actual changes made after before. Repeated scans without changes preserve existing debt. For detailed semantics, see [Offline change review](review.md).
 
 ## Exit codes
@@ -64,11 +81,21 @@ The after snapshot should represent actual changes made after before. Repeated s
 | 3 | Unexpected internal error | Unexpected internal error | Unexpected internal error |
 | 4 | Incomplete declared inspection | Incomplete evidence saved | Incomplete or incompatible evidence |
 
+If a review output pipe closes early (for example, when a downstream reader stops), the executable stops without a stack trace. It returns 1 if the review otherwise succeeded, or keeps the existing nonzero result (including 4 for incomplete evidence). Use a reader that consumes the full report for automation.
+
 Incomplete has priority over finding thresholds and failOn none. A comparison never treats unobserved findings as confirmed resolved. Missing coverage in a legacy report is not evidence of a complete scan.
 
 ## Configuration
 
 The default filename is veyrost.config.json in the target repository. An explicit --config path is resolved against that repository unless absolute. A user-selected external config remains bounded and must be a readable UTF-8 regular file; symlink config files are refused. Missing default config uses defaults. Missing explicit config, malformed JSON, unsupported keys or invalid values return 2.
+
+Relative paths do not all use the same starting directory. For example, from the parent of `project/`:
+
+    mkdir review-artifacts
+    veyrost-devkit ./project --config settings/scan.json --format json --output review-artifacts/scan.json
+    veyrost-review snapshot ./project --config settings/scan.json --output review-artifacts/before.json
+
+Both commands read `project/settings/scan.json`, but write into `review-artifacts/` beside `project/`. Relative target and output paths start at the shell's working directory, not the target directory. Relative BEFORE and AFTER paths for `veyrost-review compare` also start at the shell's working directory.
 
 Example:
 
@@ -114,6 +141,6 @@ Unsupported file types and symbolic links are counted policy exclusions. A selec
 
 Snapshots use a versioned envelope and schema-2 report. Input files are at most 32 MiB. Findings are limited to 10,000, issues to 2,000, checks to 128, and relative paths to 4,096 characters. The validator checks all collection, integer, score, count, fingerprint, catalog and digest invariants. Unknown fields and older unbounded report formats are refused rather than silently trusted.
 
-Outputs are at most 64 MiB. Use --output with a new filename and an existing local parent directory. The writer refuses existing destinations, output symlinks and symlink parents, and publishes only a complete temporary file using an atomic hard link. There is no overwrite flag. Keep the destination directory stable while writing; choose another local directory if its filesystem does not support hard links.
+Outputs are at most 64 MiB. Use --output with a new filename and an existing local parent directory. Directory-style output paths such as `report.json/` and `report.json/.` are rejected with exit 2 and do not create a file. The writer refuses existing destinations, output symlinks and symlink parents, and publishes only a complete temporary file using an atomic hard link. There is no overwrite flag. Keep the destination directory stable while writing; choose another local directory if its filesystem does not support hard links.
 
 Snapshot and scanner output must be outside the scanned repository. Compare inputs contain no absolute root, so comparison output cannot enforce a former scan boundary; use the same external artifacts directory. No existing source or evidence file is overwritten.

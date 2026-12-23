@@ -16,6 +16,22 @@ Use a fresh filename for each capture. All output parents must already exist. Sn
 
 A complete capture exits 0 even if findings exist. This allows recording an honest baseline without pretending the repository is clean. A scan with the original scanner command has different semantics: it gates all observed findings, including existing debt.
 
+### Which snapshot goes first?
+
+Pass the trusted baseline first and the candidate second. The command does not sort snapshots by filename or capture time. If you capture the candidate first and later recover the original baseline from a separate checkout, still pass the baseline first:
+
+    veyrost-review compare ../review-artifacts/baseline.json ../review-artifacts/candidate.json --fail-on low
+
+Swapping the files reverses the question. For example, if the candidate introduced a short-README finding, the correct order reports it as introduced and returns 1 at this threshold. The reversed order reports it as resolved and can return 0. Check the snapshot roles before interpreting a pass.
+
+### Filenames that begin with a dash
+
+Put compare options before the `--` separator so that the remaining arguments are read as literal filenames, not as options. From the directory holding the saved snapshots:
+
+    veyrost-review compare --format json --output=-review.json -- -before.json -after.json
+
+You can also prefix the filenames with `./` (for example, `./-before.json`) and omit the separator. For a dash-prefixed option value, use the attached form above or pass `--output ./-review.json`.
+
 ## Comparison decisions
 
 The default comparison threshold is high. Use --fail-on critical, high, medium, low, info or none to change it. Disabling the finding threshold never suppresses coverage or policy failures.
@@ -29,6 +45,14 @@ The default comparison threshold is high. Use --fail-on critical, high, medium, 
 | Unobserved | An old occurrence is missing from incomplete or incompatible evidence; resolution is unconfirmed. |
 
 An unchanged high-severity finding stays visible but does not fail the comparison as a new regression. A new or worsened high finding returns 1 by default. Check results and normalized score changes are always displayed; their score changes alone are not a separate comparison gate.
+
+For example, a newly shortened README can introduce a low-severity finding. With the default threshold, that finding remains in the report but does not fail an otherwise complete and compatible comparison. To fail on new findings of low severity or higher, compare the same saved snapshots:
+
+    veyrost-review compare ../review-artifacts/before.json ../review-artifacts/after.json --fail-on low --format json
+
+Changing the comparison threshold does not require a new capture. The JSON still reports the same introduced findings; `gate.threshold` and `gate.failedFindings` explain why the exit code changed.
+
+The comparison gate and the full-project scanner answer different questions. If you repair a short README without introducing other findings, a complete comparison can pass and list the repair under `resolved`. The score can improve and still be below 80. Running `veyrost-devkit . --strict --format json` on that candidate can still return 1 for the low overall score or remaining findings. A passing comparison means the change cleared its regression gate, not that the candidate passed a strict full-project scan.
 
 Every occurrence counts. Two identical credentials on one line remain two occurrences. Adding a third creates one introduced occurrence. Stable fingerprints ignore line numbers, so inserting lines does not fabricate changes. Matching material at the same path remains stable; a credential rotation changes its fingerprint. PEM identity covers its bounded block, with whitespace normalized so line wrapping alone does not create new risk. Rename detection is intentionally conservative: moving a file produces introduced/resolved occurrences. The tool does not infer Git rename history.
 
@@ -45,6 +69,13 @@ Each schema-2 report contains:
 - policyFingerprint: identity of the effective rule version, root ignore rules, configured ignores/excluded directories and declared text scope.
 
 Resource limits are reported separately from policy identity. Different budgets can be compared if both scans actually complete. Finding thresholds also do not change scanning policy. An ignore-rule or detector-policy change is incompatible even if the resulting findings happen to be identical.
+
+For example, if an existing baseline completed with `maxFiles: 5000`, you can capture the candidate with `maxFiles: 6000` without recreating the baseline, provided the candidate also completes and uses the same tool and scope. Copy the baseline configuration, change only that limit, and keep the copy beside the artifacts, outside the project. From the parent directory:
+
+    veyrost-review snapshot ./project --config ../review-artifacts/candidate-config.json --output review-artifacts/after.json
+    veyrost-review compare review-artifacts/before.json review-artifacts/after.json --format json
+
+The relative configuration path above starts inside `project/`; the output and comparison paths start where the commands are run. The JSON records the two budgets separately in `before.coverage.limits` and `after.coverage.limits`. A larger candidate budget does not repair an incomplete baseline: capture that baseline again from the original checkout.
 
 "Complete" is scoped. Excluded directories, ignored entries, symbolic links and unsupported types are not inspected. Those policy exclusions have counters. A selected text file that is unreadable, invalid UTF-8, binary, concurrently changed, or over budget makes coverage incomplete. The same applies to traversal failures, invalid selected metadata and exhausted work budgets. A bounded issue list uses a MAX_ISSUES marker when further issues cannot be retained.
 
@@ -76,6 +107,8 @@ Comparison supports terminal text, JSON, Markdown and standalone HTML. The origi
 
 File output requests mode 0600 for its temporary file, then publishes it with an atomic hard link. Unix permission bits depend on filesystem support; existing Windows directory ACLs still apply. Existing destinations, including dangling symbolic links, cannot be overwritten. Parent symlinks are refused; parent identity is checked during writing. Parents must already exist, and the filesystem must support hard links. On unsupported/network filesystems choose another existing local artifact directory. Output is limited to 64 MiB. This is not a transaction against arbitrary concurrent directory mutation; use a stable artifact directory.
 
+With `--output`, compare writes the same report it would print. The terminal shows only where it was saved. A saved report is not a passing gate: the command still exits 1 for threshold regressions or 4 for an incomplete or incompatible comparison. Keep the report for review and check the exit code separately.
+
 Shell redirection is controlled by the shell, so its overwrite behavior does not receive the CLI file-output protection. Prefer --output when preserving existing files matters.
 
 ## Exit codes and automation
@@ -91,6 +124,8 @@ Shell redirection is controlled by the shell, so its overwrite behavior does not
 Keep every nonzero code visible in automation. Do not transform code 4 into success to suppress noisy scans; inspect the coverage issues and adjust the explicit scope or budgets.
 
 For review in CI, capture the trusted baseline and candidate using the same package/rule version and declared ignore policy. Store artifacts outside both repositories. Compare them and retain the exit code. Do not execute repository package scripts merely to produce a snapshot.
+
+The baseline and candidate can be in different checkout directories. If their observed files and effective policy are identical and both scans complete, existing findings persist even when you move the saved snapshots elsewhere. The capture time can differ; the two snapshot files need not be byte-for-byte identical.
 
 ## Verification and release preparation
 
