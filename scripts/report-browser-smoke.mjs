@@ -212,6 +212,11 @@ try {
           ? [["Finding occurrences", ["Classification", "Count"]], ["Before and after check results", ["Check", "Before", "After", "Change"]]]
           : [["Repository health checks", ["Rule", "Status", "Points"]]];
         assert.equal(await page.getByRole("table").count(), tableSpecs.length);
+        const checksTable = page.getByRole("table", {
+          name: sample.comparison ? "Before and after check results" : "Repository health checks",
+        });
+        assert.ok(await checksTable.getByRole("rowheader", { name: "Project documentation (project-docs)", exact: true }).isVisible());
+        assert.ok(await checksTable.getByRole("rowheader", { name: "README", exact: true }).isVisible());
         for (const [caption, headings] of tableSpecs) {
           const table = page.getByRole("table", { name: caption, exact: true });
           assert.ok(await table.isVisible(), "table exposes its visible caption as its name");

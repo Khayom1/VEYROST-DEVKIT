@@ -1,4 +1,4 @@
-import { safeHtml as e, coverageNotice, coverageStatus, REPORT_NARROW_CSS, REPORT_PRINT_CSS } from "./review-render.js";
+import { safeHtml as e, coverageNotice, coverageStatus, htmlCheckLabel, REPORT_NARROW_CSS, REPORT_PRINT_CSS } from "./review-render.js";
 export function renderHtml(report) {
   const s = report.summary;
   const severities = ["Critical", "High", "Medium", "Low", "Info"].flatMap((label) => {
@@ -10,7 +10,7 @@ export function renderHtml(report) {
     : "";
   const status = coverageStatus(report);
   const provisional = status !== "COMPLETE";
-  const rows = report.checks.map((c) => "<tr><th scope=\"row\">" + e(c.id) + "</th><td>" + (c.passed ? "Passed" : "Review") + "</td><td>" + e(c.points) + "/" + e(c.possible) + "</td></tr>").join("");
+  const rows = report.checks.map((c) => "<tr><th scope=\"row\">" + htmlCheckLabel(c.id) + "</th><td>" + (c.passed ? "Passed" : "Review") + "</td><td>" + e(c.points) + "/" + e(c.possible) + "</td></tr>").join("");
   const findings = report.findings.length ? "<ul>" + report.findings.map((f) =>
     "<li><strong>" + e(f.severity.toUpperCase()) + " — " + e(f.title) + "</strong><p>" + e(f.message) + "</p><small>" +
     e(f.location?.file || "repository") + (f.location?.line ? ":" + e(f.location.line) : "") + "</small>" +

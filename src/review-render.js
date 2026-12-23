@@ -33,6 +33,16 @@ export const REPORT_PRINT_CSS = "@media print{" +
   "nav,.report-return{display:none}h2:focus-visible{outline:none}.coverage,.status{color:inherit;background:transparent;border:1px solid #555;border-left-width:3px;break-inside:avoid}" +
   "th,td{border-color:#777}thead{display:table-header-group}tr{break-inside:avoid}.score{font-size:24pt}" +
   "}";
+const CHECK_LABELS = new Map([
+  ["readme", "README"], ["license", "License"], ["gitignore", "Ignore rules"],
+  ["package", "Package metadata"], ["tests", "Automated tests"], ["ci", "CI workflow"],
+  ["project-docs", "Project documentation"], ["changelog", "Changelog"],
+]);
+export function htmlCheckLabel(id) {
+  const label = CHECK_LABELS.get(id);
+  if (!label) return safeHtml(id);
+  return label + (label.toLowerCase() === id ? "" : " <small>(" + safeHtml(id) + ")</small>");
+}
 const GROUPS = [
   ["introduced","Introduced"],["worsened","Worsened"],["persisting","Persisting debt"],
   ["resolved","Resolved"],["unobserved","Unobserved — resolution unconfirmed"]
@@ -164,7 +174,7 @@ function renderHtml(result) {
     "</h2>" + (result[key].length ? "<ul>" + result[key].map((value) => findingDetail(value, key)).join("") + "</ul>" : "<p>None observed.</p>") + back + "</section>").join("");
   const checks = result.checks.map((check) => {
     const points = (value) => value ? value.points + "/" + value.possible + (value.passed ? " PASS" : " REVIEW") : "unobserved";
-    return "<tr><th scope=\"row\">" + safeHtml(check.id) + "</th><td>" + points(check.before) + "</td><td>" + points(check.after) + "</td><td>" + check.change + "</td></tr>";
+    return "<tr><th scope=\"row\">" + htmlCheckLabel(check.id) + "</th><td>" + points(check.before) + "</td><td>" + points(check.after) + "</td><td>" + check.change + "</td></tr>";
   }).join("");
   const checkConfidence = result.comparable ? "" :
     '<p id="report-check-confidence" class="status">These check changes are provisional until both snapshots are complete and compatible.</p>';
