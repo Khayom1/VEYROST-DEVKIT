@@ -241,7 +241,9 @@ function renderHtml(result) {
     '<nav aria-label="Report contents"><h2 id="report-contents" tabindex="-1">In this report</h2><ul>' + links + "</ul></nav>" +
     REPORT_THEME_CHOICE +
     "<table><caption>Finding occurrences</caption><thead><tr><th scope=\"col\">Classification</th><th scope=\"col\">Count</th></tr></thead><tbody>" + summary + "</tbody></table>" +
-    '<h2 id="report-coverage" tabindex="-1">Coverage</h2>' + coverageGroups(result) + back + sections +
+    '<h2 id="report-coverage" tabindex="-1">Coverage</h2>' +
+    earlyReportReturnLink(result.before.coverage.issues.length + result.after.coverage.issues.length) +
+    coverageGroups(result) + back + sections +
     '<h2 id="report-checks" tabindex="-1">Check changes' + (result.comparable ? "" : " (provisional)") + "</h2>" +
     checkConfidence + (result.comparable ? "<table>" : '<table aria-describedby="report-check-confidence">') +
     '<caption>Before and after check results</caption><thead><tr><th scope="col">Check</th>' +

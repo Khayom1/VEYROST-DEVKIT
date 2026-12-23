@@ -18,11 +18,14 @@ function fixture(t) {
   return { root, project };
 }
 
-function run(cli, ...args) {
+function runAtExit(cli, expected, ...args) {
   const result = spawnSync(process.execPath, [cli, ...args], { encoding: "utf8", timeout: 10000 });
   assert.ifError(result.error);
-  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.equal(result.status, expected, result.stderr || result.stdout);
   return result.stdout;
+}
+function run(cli, ...args) {
+  return runAtExit(cli, 0, ...args);
 }
 
 function assertTables(html, expected) {
@@ -109,5 +112,36 @@ test("long HTML findings have a return link before and after the list without ad
     assert.ok(section.startsWith(link + "<ul>"), "return link is reachable before reading the long list");
     assert.ok(html.startsWith(endLink, listEnd), "the original end link is preserved");
     assert.equal(html.split(classes).length - 1, 1, "no extra link is added to empty or short sections");
+  }
+});
+
+test("long HTML coverage has a return link at both ends, while short coverage keeps only the end link", (t) => {
+  const { root, project } = fixture(t);
+  const config = path.join(root, "config.json");
+  fs.writeFileSync(config, JSON.stringify({ maxFileBytes: 8 }));
+  const early = '<a class="report-return report-return-early" href="#report-contents">Back to contents</a>';
+  const end = '<a class="report-return" href="#report-contents">Back to contents</a>';
+  const heading = '<h2 id="report-coverage" tabindex="-1">Coverage</h2>';
+  for (const long of [false, true]) {
+    if (long) {
+      for (let i = 0; i < 12; i += 1) {
+        fs.writeFileSync(path.join(project, "ordinary-note-" + i + ".md"), "# A local example\n");
+      }
+    }
+    const snapshot = path.join(root, (long ? "long" : "short") + ".json");
+    runAtExit(review, 4, "snapshot", project, "--config", config, "--output", snapshot);
+    for (const [html, next] of [
+      [runAtExit(scanner, 4, project, "--config", config, "--format", "html"), '<h2 id="report-checks"'],
+      [runAtExit(review, 4, "compare", snapshot, snapshot, "--format", "html"), "<section>"]
+    ]) {
+      const start = html.indexOf(heading);
+      assert.ok(start >= 0, "Coverage remains a focusable heading");
+      const contentStart = start + heading.length;
+      const section = html.slice(contentStart, html.indexOf(next, contentStart));
+      const items = (section.match(/<li(?: |>)/g) || []).length;
+      assert.ok(long ? items >= 10 : items < 10, "fixture represents the intended list length");
+      assert.equal(section.startsWith(early), long, "only long coverage gets an early return link");
+      assert.ok(section.endsWith(end), "the end return link is preserved");
+    }
   }
 });
