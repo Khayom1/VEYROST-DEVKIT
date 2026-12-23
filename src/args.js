@@ -36,6 +36,7 @@ export function parseArgs(argv) {
       targetSet=true;
       continue;
     }
+    if (arg === "--version") throw new Error("Use --version by itself.");
     if (arg==="--help" || arg==="-h") result.help=true;
     else if (arg==="--strict") result.strict=true;
     else if (arg==="--json") selectFormat("json");

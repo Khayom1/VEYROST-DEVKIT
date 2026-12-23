@@ -20,7 +20,7 @@ test("recognizes version only as a standalone option",()=>{
   assert.equal(parseArgs(["--","--version"]).target,"--version");
   assert.equal(parseArgs(["--","--version"]).version,false);
   for (const argv of [["--version","."],["--json","--version"],["--version","--help"]]) {
-    assert.throws(()=>parseArgs(argv),/Unknown option: --version/);
+    assert.throws(()=>parseArgs(argv),/Use --version by itself\./);
   }
 });
 test("rejects unknown options and unsupported formats",()=>{
