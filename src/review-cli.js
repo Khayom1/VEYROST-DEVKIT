@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { analyzeRepository } from "./engine.js";
-import { loadConfig } from "./config.js";
+import { loadConfig, describeConfigError } from "./config.js";
 import { TOOL_VERSION } from "./constants.js";
 import { describeTargetStatError } from "./target-diagnostic.js";
 import { createSnapshot, readSnapshot, serializeSnapshot, SnapshotError } from "./review-snapshot.js";
@@ -177,7 +177,7 @@ export function runReview(argv = process.argv.slice(2), io = process) {
       validateOutputPath(options.output,{forbiddenRoots:[root]});
       let config;
       try { config = loadConfig(root,options.config); }
-      catch { throw new UsageError("Configuration is unavailable, invalid or exceeds its safety limits."); }
+      catch (error) { throw new UsageError(describeConfigError(error)); }
       const snapshot = createSnapshot(analyzeRepository(root,config));
       const target = writeOutput(options.output,serializeSnapshot(snapshot),{forbiddenRoots:[root]});
       io.stdout.write("Snapshot written to " + safeTerminal(target) + "\n");

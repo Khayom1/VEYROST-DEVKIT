@@ -6,6 +6,13 @@ import {
 } from "./constants.js";
 import { readBoundedText } from "./fs-safe.js";
 
+// Only deliberate, path-free validation messages may reach the CLI.
+class ConfigurationError extends Error {}
+export function describeConfigError(error) {
+  return error instanceof ConfigurationError ?
+    error.message : "Configuration is unavailable, invalid or exceeds its safety limits.";
+}
+
 const loadedSources = new WeakMap();
 export function loadedConfigSource(config) { return loadedSources.get(config) || null; }
 
@@ -15,30 +22,30 @@ export function defaultConfig() {
 export function validateConfig(value = {}) {
   if (!value || typeof value !== "object" || Array.isArray(value) ||
       ![Object.prototype, null].includes(Object.getPrototypeOf(value))) {
-    throw new Error("Configuration must be a JSON object.");
+    throw new ConfigurationError("Configuration must be a JSON object.");
   }
   const allowed = new Set([...Object.keys(DEFAULT_LIMITS), "excludedDirectories", "ignorePatterns", "failOn"]);
-  for (const key of Object.keys(value)) if (!allowed.has(key)) throw new Error("Unsupported configuration option.");
+  for (const key of Object.keys(value)) if (!allowed.has(key)) throw new ConfigurationError("Unsupported configuration option.");
   const config = { ...defaultConfig(), ...value };
   for (const [key, maximum] of Object.entries(HARD_LIMITS)) {
     const minimum = key === "maxDepth" ? 0 : 1;
     if (!Number.isSafeInteger(config[key]) || config[key] < minimum || config[key] > maximum) {
-      throw new Error(key + " must be an integer between " + minimum + " and " + maximum + ".");
+      throw new ConfigurationError(key + " must be an integer between " + minimum + " and " + maximum + ".");
     }
   }
   for (const key of ["excludedDirectories", "ignorePatterns"]) {
     if (!Array.isArray(config[key]) || config[key].length > MAX_POLICY_PATTERNS ||
         config[key].some((item) => typeof item !== "string" || !item.trim() ||
           item.length > MAX_PATTERN_LENGTH || /[\x00-\x1f\x7f]/.test(item))) {
-      throw new Error(key + " must contain at most " + MAX_POLICY_PATTERNS + " bounded, nonempty single-line strings.");
+      throw new ConfigurationError(key + " must contain at most " + MAX_POLICY_PATTERNS + " bounded, nonempty single-line strings.");
     }
     config[key] = [...config[key]];
   }
   if (config.excludedDirectories.some((item) => /[\\/:]/.test(item) || item === "." || item === "..")) {
-    throw new Error("excludedDirectories must contain directory names, not paths.");
+    throw new ConfigurationError("excludedDirectories must contain directory names, not paths.");
   }
   if (!["critical", "high", "medium", "low", "none"].includes(config.failOn)) {
-    throw new Error("failOn must be critical, high, medium, low, or none.");
+    throw new ConfigurationError("failOn must be critical, high, medium, low, or none.");
   }
   if (loadedSources.has(value)) loadedSources.set(config, loadedSources.get(value));
   return config;
@@ -48,7 +55,7 @@ export function loadConfig(root, explicitPath = null) {
   try { fs.lstatSync(selected); }
   catch (error) {
     if (!explicitPath && error.code === "ENOENT") return defaultConfig();
-    throw new Error("Configuration file is unavailable.");
+    throw new ConfigurationError("Configuration file is unavailable.");
   }
   // An explicit external configuration is operator-selected, but remains bounded
   // and cannot be a symlink. Repository-default configuration stays under root.
@@ -56,13 +63,13 @@ export function loadConfig(root, explicitPath = null) {
   const relative = explicitPath ? path.basename(selected) : DEFAULT_CONFIG_FILE;
   const result = readBoundedText(readRoot, relative, { maxBytes: MAX_CONFIG_BYTES, remainingBytes: MAX_CONFIG_BYTES });
   if (!result.ok) {
-    if (result.code === "MAX_FILE_BYTES" || result.code === "MAX_TOTAL_BYTES") throw new Error("Configuration exceeds the 65536-byte limit.");
-    throw new Error(explicitPath ? "Configuration must be a readable UTF-8 regular file." :
+    if (result.code === "MAX_FILE_BYTES" || result.code === "MAX_TOTAL_BYTES") throw new ConfigurationError("Configuration exceeds the 65536-byte limit.");
+    throw new ConfigurationError(explicitPath ? "Configuration must be a readable UTF-8 regular file." :
       "Configuration must be a readable UTF-8 regular file inside the target repository.");
   }
   let parsed;
   try { parsed = JSON.parse(result.text); }
-  catch { throw new Error("Configuration is not valid JSON."); }
+  catch { throw new ConfigurationError("Configuration is not valid JSON."); }
   const config = validateConfig(parsed);
   loadedSources.set(config, Object.freeze({ ...result, path: path.resolve(fs.realpathSync(readRoot), relative) }));
   return config;
