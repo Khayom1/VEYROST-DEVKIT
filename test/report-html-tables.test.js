@@ -88,3 +88,26 @@ test("HTML groups large coverage totals without rounding or changing the saved e
   assert.equal(JSON.parse(run(review, ...args, "json")).before.coverage.counts.bytesRead, bytes);
   assert.match(run(review, ...args, "text"), new RegExp("\\b" + bytes + " bytes"));
 });
+
+test("long HTML findings have a return link before and after the list without adding one to empty sections", (t) => {
+  const { root, project } = fixture(t);
+  const snapshot = path.join(root, "snapshot.json");
+  run(review, "snapshot", project, "--output", snapshot);
+  const classes = 'class="report-return report-return-early"';
+  const link = '<a ' + classes + ' href="#report-contents">Back to contents</a>';
+  const endLink = '<a class="report-return" href="#report-contents">Back to contents</a>';
+  for (const [html, id] of [
+    [run(scanner, project, "--format", "html"), "report-findings"],
+    [run(review, "compare", snapshot, snapshot, "--format", "html"), "report-persisting"]
+  ]) {
+    const start = html.indexOf('<h2 id="' + id + '" tabindex="-1">');
+    assert.ok(start >= 0, id + " remains a focusable heading target");
+    const headingEnd = html.indexOf("</h2>", start) + "</h2>".length;
+    const listEnd = html.indexOf("</ul>", headingEnd) + "</ul>".length;
+    const section = html.slice(headingEnd, listEnd);
+    assert.ok((section.match(/<li(?: |>)/g) || []).length >= 10, "fixture must contain a long list");
+    assert.ok(section.startsWith(link + "<ul>"), "return link is reachable before reading the long list");
+    assert.ok(html.startsWith(endLink, listEnd), "the original end link is preserved");
+    assert.equal(html.split(classes).length - 1, 1, "no extra link is added to empty or short sections");
+  }
+});
