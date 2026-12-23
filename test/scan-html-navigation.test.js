@@ -39,6 +39,10 @@ test("actual scan HTML links to coverage, checks and findings even when scan is 
     assert.ifError(run.error);
     assert.equal(run.status, expected, run.stderr);
     assert.ok(run.stdout.includes(label), "coverage status is still visible");
+    const time = run.stdout.match(/Captured: <time datetime="([^"]+)">([^<]+)<\/time>/);
+    assert.ok(time, "browser output exposes the actual capture time");
+    assert.equal(new Date(time[1]).toISOString(), time[1]);
+    assert.equal(time[2], time[1].replace("T", " ").replace(/Z$/, " UTC"));
     const title = expected === 0 ? "Coverage complete" : "Coverage incomplete";
     assert.ok(run.stdout.includes("<title>" + title + " — VEYROST-DEVKIT report</title>"),
       "browser tabs identify the scan's coverage state");

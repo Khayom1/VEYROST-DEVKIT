@@ -16,6 +16,13 @@ test("HTML renderer escapes untrusted report text",()=>{
   assert.match(output,/Review &lt;title&gt;/);
   assert.match(output,/Unsafe &amp; unusual/);
 });
+test("scan HTML exposes the capture time as a readable UTC timestamp", () => {
+  const html = renderHtml({ ...sample, generatedAt: "2026-11-11T10:00:00.123Z" });
+  assert.match(html, /Captured: <time datetime="2026-11-11T10:00:00\.123Z">2026-11-11 10:00:00\.123 UTC<\/time>/);
+  const invalid = renderHtml({ ...sample, generatedAt: "2026-02-30T10:00:00Z" });
+  assert.match(invalid, /Captured: not available/);
+  assert.doesNotMatch(invalid, /<time datetime=/);
+});
 test("HTML keeps a readable recommendation with its finding, but no blank label",()=>{
   const first = { ...sample.findings[0], recommendation: "Read <draft> & revise the guide." };
   const second = { ...sample.findings[0], title: "Information only", recommendation: null };
