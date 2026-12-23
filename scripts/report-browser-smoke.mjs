@@ -317,6 +317,35 @@ try {
           assert.ok(parseFloat(sizes.heading) > 32, label + " heading should retain its hierarchy");
           assert.ok(sizes.document <= sizes.viewport + 1 && sizes.bodyWidth <= sizes.viewport + 1,
             label + " must still reflow without horizontal scrolling: " + JSON.stringify(sizes));
+          for (const table of await page.getByRole("table").all()) {
+            const headers = await table.evaluate(element => [...element.querySelectorAll("thead th")].map(header => {
+              const range = document.createRange();
+              range.selectNodeContents(header);
+              return { text: header.textContent, lines: new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size };
+            }));
+            for (const header of headers) {
+              assert.equal(header.lines, 1, label + " must keep column heading " + header.text + " readable");
+            }
+            const region = table.locator("..");
+            const name = await table.locator("caption").innerText();
+            assert.equal(await page.getByRole("region", { name, exact: true }).count(), 1);
+            const hint = await region.getAttribute("aria-describedby");
+            assert.ok(hint && await page.locator("#" + hint).isVisible(), "visible scroll guidance is associated with the region");
+            assert.ok(await region.evaluate(element => element.scrollWidth > element.clientWidth),
+              "only the table has local horizontal scrolling");
+            assert.ok(await table.getByRole("rowheader").count() > 0, "native table headers remain available");
+          }
+          await page.locator('nav a[href="#report-checks"]').focus();
+          await page.keyboard.press("Enter");
+          await page.waitForFunction(() => location.hash === "#report-checks");
+          assert.equal(await page.locator(":focus").getAttribute("id"), "report-checks");
+          await page.keyboard.press("Tab");
+          const focused = page.locator(":focus");
+          assert.ok(await focused.evaluate(element => element.classList.contains("report-table-scroll") && element.matches(":focus-visible")));
+          assert.equal(await focused.evaluate(element => getComputedStyle(element).outlineStyle), "solid");
+          await page.keyboard.press("ArrowRight");
+          await page.waitForFunction(() => document.activeElement.scrollLeft > 0);
+          assert.equal(await page.evaluate(() => window.scrollX), 0, "keyboard scrolling stays inside the table");
           checkedLargeDefaultTextPages += 1;
         } finally {
           await page.close();
@@ -433,6 +462,8 @@ try {
         for (const [caption, headings] of tableSpecs) {
           const table = page.getByRole("table", { name: caption, exact: true });
           assert.ok(await table.isVisible(), "table exposes its visible caption as its name");
+          assert.equal(await table.locator("..").evaluate(element => getComputedStyle(element).display), "contents",
+            "ordinary viewports retain the original native table layout");
           assert.deepEqual(await table.getByRole("columnheader").allTextContents(), headings);
           assert.ok(await table.getByRole("rowheader").count() > 0, "table has row headers in the accessibility tree");
           if (width <= 360) {
@@ -556,7 +587,7 @@ try {
 
         const evidenceText = () => page.locator("main").evaluate((main) => {
           const text = child => child.innerText.replace(/\s+/g, " ").trim();
-          const isEvidence = child => !child.matches("nav,.report-return,.report-theme");
+          const isEvidence = child => !child.matches("nav,.report-return,.report-theme,.report-table-hint");
           return [...main.children].filter(isEvidence).flatMap(child => child.tagName === "SECTION"
             ? [...child.children].filter(isEvidence).map(text) : [text(child)]);
         });
@@ -591,6 +622,10 @@ try {
         assert.equal(print.rowBreak, "avoid");
         assert.equal(print.navigation, "none");
         assert.equal(await colors.isVisible(), false, "print omits the display controls");
+        assert.ok(await page.locator(".report-table-scroll").evaluateAll(regions =>
+          regions.every(region => getComputedStyle(region).display === "contents")), "print retains natural table pagination");
+        assert.ok(await page.locator(".report-table-hint").evaluateAll(hints =>
+          hints.every(hint => getComputedStyle(hint).display === "none")), "print omits table scrolling hints");
         assert.equal(await page.locator(".report-return:not(.report-return-early)").count(), sample.comparison ? 7 : 3);
         assert.ok(await page.locator(".report-return").evaluateAll(
           links => links.every(link => getComputedStyle(link).display === "none")), "return links are not printed");

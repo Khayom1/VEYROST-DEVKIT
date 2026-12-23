@@ -154,6 +154,12 @@ Keep JSON for automation and HTML for people without capturing the project again
 
 The format does not change the decision. If a comparison fails its threshold or is provisional, it can still save its report with exit 1 or 4. Run the two commands separately if your shell stops after the first nonzero exit, and keep their exit codes.
 
+### Read HTML reports with larger text
+
+Open the HTML file directly in a local browser. Use the browser's default text-size setting to enlarge it. Where the Report colors control is available, choose System, Light, or Dark for the current report. System follows the browser's color preference; a new report starts with System rather than storing a choice from another file.
+
+Use the contents links to jump to sections and Back to contents to return, including near the start of long evidence lists. These are regular links, so you can use Tab to focus them and Enter to follow them. On narrow screens or with larger text, the tables may need to scroll sideways independently of the page. When the scrolling hint appears, Tab to the labelled table region and use the Left/Right arrow keys, or use its horizontal scrolling control. The table keeps its native row and column headings.
+
 ### Print or save the HTML report as a PDF
 
 Open the saved `review.html` in a local browser. The standalone report works offline; use the browser's Print or Save as PDF feature if available. Its print layout omits the screen navigation and color controls and keeps individual entries together when they fit on a page. Check the print preview, especially for long reports. Printing does not rerun the comparison or change its exit code.
