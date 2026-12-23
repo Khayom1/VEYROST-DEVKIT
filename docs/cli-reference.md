@@ -36,6 +36,12 @@ If the receiving program closes a stdout pipe before the scanner finishes writin
     veyrost-devkit --json -- -project
     veyrost-devkit --version
 
+From the DEVKIT source checkout, the `scan`, `report:json` and `report:svg` npm
+shortcuts also accept one local directory after `--`. Omit it to inspect the
+checkout itself. Use `--silent` for JSON or SVG on stdout without the npm banner.
+
+    npm run --silent report:json -- ../local-project
+
 ## Review
 
     veyrost-review snapshot [DIRECTORY] --output FILE [--config FILE]

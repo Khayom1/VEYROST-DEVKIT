@@ -12,9 +12,9 @@
   "scripts": {
     "test": "node --test",
     "check": "node --check src/cli.js && node --check src/review-cli.js && node --test",
-    "scan": "node src/cli.js .",
-    "report:json": "node src/cli.js . --format json",
-    "report:svg": "node src/cli.js . --format svg",
+    "scan": "node src/cli.js",
+    "report:json": "node src/cli.js --format json",
+    "report:svg": "node src/cli.js --format svg",
     "review": "node src/review-cli.js"
   },
   "engines": {
