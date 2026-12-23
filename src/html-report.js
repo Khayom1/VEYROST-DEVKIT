@@ -22,7 +22,8 @@ export function renderHtml(report) {
   const back = REPORT_RETURN_LINK;
   const counts = report.coverage?.counts;
   const count = (value) => e(displayReportCount(value));
-  const coverage = report.coverage ? '<h2 id="report-coverage" tabindex="-1">Coverage</h2><p>Read ' + count(counts.filesRead) +
+  const coverage = report.coverage ? '<h2 id="report-coverage" tabindex="-1">Coverage</h2>' +
+    earlyReportReturnLink(report.coverage.issues.length) + "<p>Read " + count(counts.filesRead) +
     " of " + count(counts.filesDiscovered) + " enumerated files · " + count(counts.bytesRead) + " bytes read</p>" +
     (report.coverage.issues.length
       ? "<ul>" + report.coverage.issues.map((issue) => "<li>" + e(issue.code) + ": " + e(issue.path) + "</li>").join("") + "</ul>"

@@ -55,9 +55,6 @@ export function parseReviewArgs(argv) {
       const wantsJson = arg === "--json";
       const field = wantsJson ? "format" : names[flag];
       if (!field) throw new UsageError("Unsupported option for this command.");
-      if (field === "output" && result.command === "inspect") {
-        throw new UsageError("inspect writes its summary to stdout; it does not accept --output.");
-      }
       const inspectJson = wantsJson && result.command === "inspect";
       const requiredCommand = inspectJson ? null : {config:"snapshot",format:"compare",failOn:"compare"}[field];
       if (requiredCommand && result.command !== requiredCommand) {
@@ -123,16 +120,17 @@ export function reviewHelp(command) {
       "VEYROST REVIEW INSPECT — show a short summary of one saved snapshot",
       "",
       "Usage:",
-      "  veyrost-review inspect SNAPSHOT.json [--json]",
+      "  veyrost-review inspect SNAPSHOT.json [--json] [--output FILE]",
       "",
       "Validates the file and prints capture time, recorded coverage, score and counts to stdout.",
-      "Use --json to print the same compact summary as one JSON document, not the full snapshot.",
-      "It does not read the original project, print filenames or run a comparison gate.",
+      "Use --json for one compact JSON summary, not the full snapshot.",
+      "Use --output FILE or -o FILE to save the summary to a new file instead of stdout.",
+      "The summary never contains file paths. No project files are read, and no gate is run.",
       "Use -- before a dash-prefixed filename; --help or -h displays this help.",
       "",
       "Exit codes:",
       "  0 Valid snapshot with complete declared coverage (not a gate result)",
-      "  2 Invalid arguments or unreadable/invalid snapshot",
+      "  2 Invalid arguments, unreadable/invalid snapshot or unavailable output",
       "  3 Unexpected internal error",
       "  4 Valid snapshot with incomplete declared coverage",
       ""
@@ -174,7 +172,7 @@ export function reviewHelp(command) {
     "Usage:",
     "  veyrost-review snapshot [DIRECTORY] --output FILE [--config FILE]",
     "  veyrost-review compare BEFORE.json AFTER.json [options]",
-    "  veyrost-review inspect SNAPSHOT.json [--json]",
+    "  veyrost-review inspect SNAPSHOT.json [--json] [--output FILE]",
     "  veyrost-review help [snapshot|inspect|compare]",
     "  Use help COMMAND for command-specific examples.",
     "",
@@ -242,12 +240,14 @@ export function runReview(argv = process.argv.slice(2), io = process) {
         "INCOMPLETE — evidence saved, but this scan cannot pass a comparison gate.\n");
       return snapshot.report.coverage.complete ? 0 : 4;
     }
+    if (options.output) validateOutputPath(options.output);
     if (options.command === "inspect") {
       const snapshot = readLabeledSnapshot(options.input, "SNAPSHOT.json");
-      io.stdout.write(renderSnapshotInspection(snapshot, options.format === "json"));
+      const output = renderSnapshotInspection(snapshot, options.format === "json");
+      if (options.output) io.stdout.write("Inspection written to " + safeTerminal(writeOutput(options.output,output)) + "\n");
+      else io.stdout.write(output);
       return snapshot.report.coverage.complete ? 0 : 4;
     }
-    if (options.output) validateOutputPath(options.output);
     const before = readLabeledSnapshot(options.before, "BEFORE.json");
     const after = readLabeledSnapshot(options.after, "AFTER.json");
     const result = compareSnapshots(before,after,{failOn:options.failOn});

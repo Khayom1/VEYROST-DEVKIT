@@ -38,7 +38,7 @@ function save(name, html, extension = ".html") {
   return target;
 }
 
-async function checkEarlyReturn(context, file, id) {
+async function checkEarlyReturn(context, file, id, coverageComparison = null) {
   const page = await context.newPage();
   try {
     await page.setViewportSize({ width: 320, height: 680 });
@@ -52,9 +52,13 @@ async function checkEarlyReturn(context, file, id) {
     assert.equal(await early.innerText(), "Back to contents");
     const bounds = await early.boundingBox();
     assert.ok(bounds && bounds.y >= 0 && bounds.y + bounds.height <= 680, "the return is onscreen before scrolling");
-    const entries = page.locator(start + " + ul > li");
-    assert.ok(await entries.count() >= 10, "the fixture has a long findings list");
-    const end = page.locator(start + " + ul + a.report-return:not(.report-return-early)");
+    const listSelector = coverageComparison === true ? ".snapshot-coverage ul > li" :
+      start + (coverageComparison === false ? " + p + ul > li" : " + ul > li");
+    const entries = page.locator(listSelector);
+    assert.ok(await entries.count() >= 10, "the fixture has a long evidence list");
+    const endSelector = coverageComparison === true ? ".snapshot-coverage" :
+      start + (coverageComparison === false ? " + p + ul" : " + ul");
+    const end = page.locator(endSelector + " + a.report-return:not(.report-return-early)");
     assert.equal(await end.getAttribute("href"), "#report-contents");
     assert.ok((await end.boundingBox()).y > 680, "the original return link is below the viewport");
     await page.keyboard.press("Tab");
@@ -199,6 +203,23 @@ try {
   review(["snapshot", longProject, "--output", longSnapshot], 0);
   review(["compare", longSnapshot, longSnapshot, "--format", "html", "--output", longComparison], 0);
 
+  // A deliberately small read budget produces coverage notices for ordinary local documents.
+  const coverageProject = path.join(temporary, "coverage-project");
+  fs.mkdirSync(coverageProject);
+  for (let i = 1; i <= 80; i += 1) {
+    fs.writeFileSync(path.join(coverageProject, "ordinary-document-" + i + ".md"), "# A normal local text document\n");
+  }
+  const coverageOutput = spawnSync(process.execPath,
+    [path.join(repo, "src/cli.js"), coverageProject, "--config", lowBudgetConfig, "--format", "html"],
+    { encoding: "utf8", timeout: 30000, cwd: repo });
+  assert.ifError(coverageOutput.error);
+  assert.equal(coverageOutput.status, 4, coverageOutput.stderr);
+  const longCoverageScan = save("long-coverage-scan", coverageOutput.stdout);
+  const coverageSnapshot = path.join(evidence, "long-coverage-snapshot.json");
+  const longCoverageComparison = path.join(evidence, "long-coverage-comparison.html");
+  review(["snapshot", coverageProject, "--config", lowBudgetConfig, "--output", coverageSnapshot], 4);
+  review(["compare", coverageSnapshot, coverageSnapshot, "--format", "html", "--output", longCoverageComparison], 4);
+
   browser = await chromium.launch({ headless: true });
   const pages = [
     { name: "complete", file: complete, expected: /Findings/i, title: "Coverage complete — VEYROST-DEVKIT report" },
@@ -213,6 +234,7 @@ try {
   let checkedPrintPages = 0;
   let checkedForcedColorPages = 0;
   let checkedEarlyReturns = 0;
+  let checkedCoverageReturns = 0;
   const browserErrors = [];
   const remoteRequests = [];
   // A 640-device-pixel surface at 2x scale still offers only 320 CSS pixels.
@@ -539,6 +561,10 @@ try {
           await checkEarlyReturn(context, file, id);
           checkedEarlyReturns += 1;
         }
+        for (const [file, comparison] of [[longCoverageScan, false], [longCoverageComparison, true]]) {
+          await checkEarlyReturn(context, file, "report-coverage", comparison);
+          checkedCoverageReturns += 1;
+        }
       }
     } finally {
       await context.close();
@@ -655,7 +681,7 @@ try {
   console.log(JSON.stringify({
     suite: "report-browser-smoke", status: "passed", browser: browser.version(),
     playwright: require("playwright/package.json").version, node: process.version,
-    htmlPages: checkedPages, colorSchemeChecks: checkedColorSchemes, themeChoices: checkedThemeChoices, printPages: checkedPrintPages, forcedColorPages: checkedForcedColorPages, earlyReturnChecks: checkedEarlyReturns, svgPages: checkedSvgPages, viewports, remoteRequests: 0,
+    htmlPages: checkedPages, colorSchemeChecks: checkedColorSchemes, themeChoices: checkedThemeChoices, printPages: checkedPrintPages, forcedColorPages: checkedForcedColorPages, earlyReturnChecks: checkedEarlyReturns, earlyCoverageReturnChecks: checkedCoverageReturns, svgPages: checkedSvgPages, viewports, remoteRequests: 0,
     reducedMotion: ["reduce", "no-preference"],
     coverage: "real offline Chromium; synthetic files; complete/incomplete/comparison/hostile-text, narrow reflow, forced-color keyboard focus, print evidence and SVG motion/score geometry",
     limitations: "not a physical phone, screen-reader audit, or Firefox/WebKit run"

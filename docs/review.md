@@ -117,6 +117,12 @@ Absolute repository paths, source text, raw credentials, token prefixes and nest
 
 Relative filenames and paths remain visible and can be sensitive. Fingerprints are deterministic opaque identifiers, not encryption or secret storage. Review artifacts before sharing them; treat them as project evidence rather than public telemetry. The legacy scanner JSON report is a full local report and can include an absolute repository path; use snapshots when portability/privacy of that field matters.
 
+For a handoff that needs only capture status and aggregate counts, save a compact inspection summary instead of sharing the full snapshot:
+
+    veyrost-review inspect before.json --json --output before-summary.json
+
+The summary omits relative filenames and individual findings. Its capture time, score, and counts can still be sensitive; review the summary and its intended audience before sharing. Keep the original `before.json` among the protected review artifacts. A summary is not a snapshot: neither `inspect` nor `compare` accepts `before-summary.json` as snapshot input.
+
 The digest is computed over canonical sorted-key evidence. It detects accidental modification, not authenticity. A person who changes the evidence can recompute its digest. It does not prove that a scan happened, that the files were trustworthy, or that the declared coverage is true. Protect trusted baseline files with the same review controls as other project evidence.
 
 ## Strict external input

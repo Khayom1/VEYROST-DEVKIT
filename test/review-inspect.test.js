@@ -14,7 +14,7 @@ function run(cwd, ...args) {
   return result;
 }
 function fixture(t) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "veyrost-inspect-"));
+  const root = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "veyrost-inspect-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const project = path.join(root, "example project");
   fs.mkdirSync(project);
@@ -69,7 +69,8 @@ test("inspect rejects invalid input and options without outputting paths or crea
     [[project], /SNAPSHOT\.json: .*regular file/i],
     [["private-invalid.json"], /SNAPSHOT\.json: .*JSON/i],
     [["private-missing.json"], /SNAPSHOT\.json: /i],
-    [["private-invalid.json", "--output", "not-written.txt"], /inspect writes its summary to stdout/i],
+    [["private-invalid.json", "--output", "not-written.txt"], /SNAPSHOT\.json: .*JSON/i],
+    [["private-missing.json", "--output", "nowhere/out.txt"], /Output directory is unavailable/i],
     [["private-invalid.json", "--format=json"], /only available with compare/i],
     [["private-invalid.json", "--json", "--json"], /more than once/i],
     [["private-invalid.json", "--json"], /SNAPSHOT\.json: .*JSON/i]
@@ -105,6 +106,37 @@ test("inspect --json emits only the compact summary and keeps the recorded cover
       findings: report.summary.findings
     });
     assert.doesNotMatch(result.stdout, /private fixture detail|example project|capture-[04]\.json|policyFingerprint|digest/);
+    assert.equal(fs.readFileSync(snapshot, "utf8"), original);
+  }
+});
+
+test("inspect saves the same summary to a new file and does not overwrite an existing one", (t) => {
+  const { root, project } = fixture(t);
+  fs.writeFileSync(path.join(project, "Another ordinary file.txt"), "Ordinary content\n");
+  for (const expected of [0, 4]) {
+    if (expected === 4) fs.writeFileSync(path.join(project, "veyrost.config.json"), '{"maxFiles":1}\n');
+    const snapshot = path.join(root, `input-${expected}.json`);
+    assert.equal(run(root, "snapshot", project, "-o", snapshot).status, expected);
+    const original = fs.readFileSync(snapshot, "utf8");
+    for (const format of ["text", "json"]) {
+      const args = ["inspect", snapshot, ...(format === "json" ? ["--json"] : [])];
+      const output = path.join(root, `short-${expected}.${format}`);
+      const summary = run(root, ...args);
+      assert.equal(summary.status, expected, summary.stderr);
+      const saved = run(root, ...args, "--output", output);
+      assert.equal(saved.status, expected, saved.stderr);
+      assert.equal(saved.stderr, "");
+      assert.equal(saved.stdout, `Inspection written to ${output}\n`);
+      assert.equal(fs.readFileSync(output, "utf8"), summary.stdout);
+      const blocked = run(root, ...args, "-o", output);
+      assert.equal(blocked.status, 2);
+      assert.equal(blocked.stdout, "");
+      assert.match(blocked.stderr, /never overwritten/i);
+      assert.equal(fs.readFileSync(output, "utf8"), summary.stdout);
+    }
+    const blockedInputOverwrite = run(root, "inspect", snapshot, "--output", snapshot);
+    assert.equal(blockedInputOverwrite.status, 2);
+    assert.match(blockedInputOverwrite.stderr, /never overwritten/i);
     assert.equal(fs.readFileSync(snapshot, "utf8"), original);
   }
 });
