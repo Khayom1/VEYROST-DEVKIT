@@ -129,6 +129,20 @@ With `--output`, compare writes the same report it would print. The terminal sho
 
 Shell redirection is controlled by the shell, so its overwrite behavior does not receive the CLI file-output protection. Prefer --output when preserving existing files matters.
 
+### Keep repeated reviews separate
+
+If a POSIX shell script runs reviews repeatedly, give each run a fresh sibling directory. This keeps each pair of snapshots with its report and leaves earlier runs intact. From the project directory:
+
+    mkdir -p ../review-artifacts || exit 2
+    run_dir=$(mktemp -d ../review-artifacts/run.XXXXXX) || exit 2
+    printf 'Review artifacts: %s\n' "$run_dir"
+    veyrost-review snapshot . --output "$run_dir/before.json" || exit $?
+    # Make and test your change.
+    veyrost-review snapshot . --output "$run_dir/after.json" || exit $?
+    veyrost-review compare "$run_dir/before.json" "$run_dir/after.json" --format json --output "$run_dir/review.json"
+
+Use the printed path to find that run's artifacts. A failed capture stops the script; exit 4 can still leave incomplete evidence to inspect. The final comparison keeps its own exit code even when it saves a report.
+
 ### Keeping a baseline for the next change
 
 Keep the accepted candidate's **snapshot** as the next `BEFORE.json`, as long as it describes the exact accepted files and the tool version and scan policy still match. For example, if `after-change-1.json` is the accepted snapshot and you capture fresh evidence in `after-change-2.json`:
