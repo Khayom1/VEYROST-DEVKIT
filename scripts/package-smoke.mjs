@@ -122,6 +122,8 @@ try {
     const snapshotHelp = run(reviewBin, ["snapshot", "--help"]);
     const compareHelp = run(reviewBin, ["compare", "-h"]);
     assert.equal(snapshotHelp.stderr + compareHelp.stderr, "");
+    assert.equal(run(reviewBin, ["help", "snapshot"]).stdout, snapshotHelp.stdout);
+    assert.equal(run(reviewBin, ["help", "compare"]).stdout, compareHelp.stdout);
     assert.match(snapshotHelp.stdout, /--config FILE/);
     assert.doesNotMatch(snapshotHelp.stdout, /--fail-on/);
     assert.match(compareHelp.stdout, /--fail-on LEVEL/);
