@@ -240,6 +240,30 @@ try {
           assert.equal(await page.locator(":focus").getAttribute("href"), "#report-coverage", "the contents links are reachable again");
         }
         if (sample.comparison) {
+          const summary = page.getByRole("table", { name: "Finding occurrences" });
+          const rows = summary.locator("tbody tr");
+          const keys = ["introduced", "worsened", "persisting", "resolved", "unobserved"];
+          assert.equal(await rows.count(), keys.length);
+          for (const [index, row] of (await rows.all()).entries()) {
+            const count = Number(await row.getByRole("cell").innerText());
+            const jump = row.getByRole("rowheader").getByRole("link");
+            assert.equal(await jump.count(), count ? 1 : 0,
+              "only nonempty classifications link from the summary");
+            if (count) assert.equal(await jump.getAttribute("href"), "#report-" + keys[index]);
+          }
+          if (sample.name === "comparison") {
+            const firstJump = summary.getByRole("link").first();
+            const target = await firstJump.getAttribute("href");
+            assert.equal(target, "#report-introduced", "the first nonempty classification can be reached");
+            // Focus is currently on the first of seven links in the contents.
+            for (let i = 0; i < 7; i += 1) await page.keyboard.press("Tab");
+            assert.equal(await page.locator(":focus").getAttribute("href"), target);
+            assert.equal(await page.locator(":focus").evaluate(
+              element => getComputedStyle(element).outlineStyle), "solid");
+            await page.keyboard.press("Enter");
+            await page.waitForFunction((fragment) => location.hash === fragment, target);
+            assert.equal(await page.locator(":focus").getAttribute("id"), target.slice(1));
+          }
           const score = page.locator(".score-change");
           assert.ok(await score.isVisible(), "comparison exposes readable score evidence");
           const scoreText = await score.innerText();
@@ -325,6 +349,14 @@ try {
               await forcedPage.keyboard.press("Tab");
               assert.equal(await forcedPage.locator(":focus").getAttribute("href"), await link.getAttribute("href"));
               await checkForcedFocus(forcedPage, await link.innerText());
+            }
+            const summaryLinks = forcedPage.getByRole("table", { name: "Finding occurrences" }).getByRole("link");
+            if (await summaryLinks.count()) {
+              await forcedPage.keyboard.press("Tab");
+              assert.equal(await forcedPage.locator(":focus").getAttribute("href"),
+                await summaryLinks.first().getAttribute("href"));
+              await checkForcedFocus(forcedPage, "finding summary link");
+              await forcedPage.keyboard.press("Shift+Tab");
             }
             const fragment = await links.last().getAttribute("href");
             await forcedPage.keyboard.press("Enter");

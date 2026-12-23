@@ -38,6 +38,13 @@ test("comparison HTML supports round trips between contents and all section head
     assert.equal(html.split('id="' + id + '"').length - 1, 1, id + " exists once");
     assert.ok(html.includes('<h2 id="' + id + '" tabindex="-1">'), id + " targets a focusable heading");
   }
+  const counts = JSON.parse(run("compare", snapshot, snapshot, "--format", "json").stdout).counts;
+  const summary = html.match(/<table><caption>Finding occurrences<\/caption>([\s\S]*?)<\/table>/)?.[1];
+  assert.ok(summary, "comparison includes the table of finding counts");
+  const tableLinks = [...summary.matchAll(/<a class="comparison-jump" href="#report-([^"]+)">/g)].map((match) => match[1]);
+  assert.ok(counts.persisting > 0, "fixture has existing debt to navigate");
+  assert.deepEqual(tableLinks,
+    ["introduced", "worsened", "persisting", "resolved", "unobserved"].filter(key => counts[key] > 0));
   const returns = '<a class="report-return" href="#report-contents">Back to contents</a>';
   for (const [i, id] of ids.entries()) {
     const start = html.indexOf('<h2 id="' + id + '"');
