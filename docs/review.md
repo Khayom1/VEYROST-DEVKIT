@@ -129,6 +129,15 @@ With `--output`, compare writes the same report it would print. The terminal sho
 
 Shell redirection is controlled by the shell, so its overwrite behavior does not receive the CLI file-output protection. Prefer --output when preserving existing files matters.
 
+### Export one comparison in two formats
+
+Keep JSON for automation and HTML for people without capturing the project again. Use the same snapshots in the same order, with the same threshold. For example, from the folder containing the saved snapshots:
+
+    veyrost-review compare before.json after.json --fail-on low --format json --output review.json
+    veyrost-review compare before.json after.json --fail-on low --format html --output review.html
+
+The format does not change the decision. If a comparison fails its threshold or is provisional, it can still save its report with exit 1 or 4. Run the two commands separately if your shell stops after the first nonzero exit, and keep their exit codes.
+
 ### Keep repeated reviews separate
 
 If a POSIX shell script runs reviews repeatedly, give each run a fresh sibling directory. This keeps each pair of snapshots with its report and leaves earlier runs intact. From the project directory:
