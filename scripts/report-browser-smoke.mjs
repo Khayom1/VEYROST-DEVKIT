@@ -401,9 +401,23 @@ try {
         const page = await context.newPage();
         page.on("pageerror", error => browserErrors.push(error.message));
         await page.goto(pathToFileURL(file).href, { waitUntil: "load", timeout: 15000 });
-        assert.equal(await page.locator('svg[role="img"]').count(), 1);
-        assert.ok((await page.locator("title").textContent()).trim());
-        assert.ok((await page.locator("desc").textContent()).trim());
+        const name = complete ? report.tool + " health score" : "Incomplete " + report.tool + " health scorecard";
+        const observedScore = complete ? score : incompleteReport.summary.score;
+        const description = complete ? "Repository health score " + observedScore + " out of 100, grade " + report.summary.grade + "." :
+          "INCOMPLETE scan. Provisional observed score " + observedScore + " out of 100. No verified grade was assigned.";
+        // The Chromium accessibility tree must expose the succinct name separately from the score detail.
+        const ax = await context.newCDPSession(page);
+        try {
+          const { root } = await ax.send("DOM.getDocument");
+          const { nodeId } = await ax.send("DOM.querySelector", { nodeId: root.nodeId, selector: "svg" });
+          const { nodes: [node] } = await ax.send("Accessibility.getPartialAXTree", { nodeId, fetchRelatives: false });
+          assert.equal(node.ignored, false);
+          assert.equal(node.role.value, "image");
+          assert.equal(node.name.value, name);
+          assert.equal(node.description.value, description);
+        } finally {
+          await ax.detach();
+        }
         assert.equal(await page.locator("script,animate,iframe,object,embed,image").count(), 0);
         const animation = await page.evaluate(() => {
           const arc = document.querySelector(".score-arc");

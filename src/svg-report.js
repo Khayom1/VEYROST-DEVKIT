@@ -4,13 +4,16 @@ export function renderSvg(report) {
   const complete = coverageStatus(report) === "COMPLETE";
   const grade = complete ? escapeHtml(report.summary.grade) : "?";
   const title = escapeHtml(report.tool);
+  const accessibleName = complete ? title + " health score" : "Incomplete " + title + " health scorecard";
+  const accessibleDetail = complete ? "Repository health score " + score + " out of 100, grade " + grade + "." :
+    "INCOMPLETE scan. Provisional observed score " + score + " out of 100. No verified grade was assigned.";
   const label = complete ? escapeHtml(report.summary.label || "Repository health") : "INCOMPLETE SCAN";
   const circumference = 2 * Math.PI * 112;
   const dash = complete ? (score / 100) * circumference : 0;
   // A round cap paints a dot even for a zero-length SVG dash. Keep only the track in that state.
   const arcVisibility = dash === 0 ? ' visibility="hidden"' : "";
-  return '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-labelledby="title desc">' +
-    '<title id="title">' + title + ' health score</title><desc id="desc">' + (complete ? 'Repository health score ' : 'INCOMPLETE scan. Provisional observed score ') + score + ' out of 100, grade ' + grade + '.</desc>' +
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-labelledby="title" aria-describedby="desc">' +
+    '<title id="title">' + accessibleName + '</title><desc id="desc">' + accessibleDetail + '</desc>' +
     '<style>@keyframes scoreReveal{from{stroke-dasharray:0 ' + circumference + '}to{stroke-dasharray:' + dash + ' ' + circumference + '}}@keyframes pulse{0%,100%{r:8px}50%{r:13px}}@media(prefers-reduced-motion:no-preference){.score-arc{animation:scoreReveal 1.4s ease-out both}.pulse{animation:pulse 2.2s ease-in-out 2}}@media(prefers-reduced-motion:reduce){.score-arc,.pulse{animation:none}}</style>' +
     '<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#0b1020"/><stop offset="1" stop-color="#192b4a"/></linearGradient><linearGradient id="accent"><stop stop-color="#56e0c2"/><stop offset="1" stop-color="#66aaff"/></linearGradient></defs>' +
     '<rect width="960" height="540" rx="32" fill="url(#bg)"/><circle cx="790" cy="110" r="130" fill="#5a9cff" opacity=".08"/>' +
