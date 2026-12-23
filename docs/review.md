@@ -81,6 +81,16 @@ The relative configuration path above starts inside `project/`; the output and c
 
 Use an immutable checkout or a quiescent working tree for reproducible evidence. Metadata checks detect obvious concurrent changes; no portable filesystem walk can promise an atomic view of an actively changing tree.
 
+### Recovering from a scope mismatch
+
+If the effective scan policy changed because you selected a different configuration, capture both the trusted baseline and the candidate with one agreed configuration. Do not replace the original artifacts. For example, from the parent of the two checkout directories, store the shared configuration in `review-artifacts/shared-policy.json`:
+
+    veyrost-review snapshot ./baseline --config ../review-artifacts/shared-policy.json --output review-artifacts/baseline-aligned.json
+    veyrost-review snapshot ./candidate --config ../review-artifacts/shared-policy.json --output review-artifacts/candidate-aligned.json
+    veyrost-review compare review-artifacts/baseline-aligned.json review-artifacts/candidate-aligned.json --fail-on low --format json
+
+This only addresses a configuration difference. If the checkouts' root `.gitignore` policies or tool versions also differ, using the same configuration file alone does not make them compatible. If you no longer have the original baseline checkout, keep the comparison provisional; capturing the candidate twice is not a replacement.
+
 ## Evidence format and privacy
 
 A snapshot envelope has kind veyrost-review-snapshot and schemaVersion 1. Its report has schemaVersion 2 and only these portable fields: tool/version, UTC generation timestamp, summary, checks, findings and coverage. The envelope includes a SHA-256 integrity digest.

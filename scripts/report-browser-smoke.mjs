@@ -168,6 +168,13 @@ try {
           sample.name + " must fit " + width + "px without horizontal scrolling: " + JSON.stringify(dimensions));
         assert.ok(!body.includes(token), sample.name + " must not reveal the matched synthetic credential");
         if (sample.name === "hostile-text") assert.ok(body.includes(attack), "escaped markup remains readable");
+        if (sample.name === "partial-comparison") {
+          const reasons = page.getByRole("list").filter({ hasText: "The after snapshot is incomplete." });
+          assert.equal(await reasons.count(), 1, "comparison reasons are a readable list");
+          const reason = reasons.getByRole("listitem");
+          assert.equal(await reason.innerText(),
+            "The after snapshot is incomplete. Check its coverage issues and capture the candidate again. AFTER_INCOMPLETE");
+        }
         if (sample.name === "comparison") {
           const finding = page.getByRole("listitem").filter({ hasText: "Contribution guide missing" });
           assert.equal(await finding.count(), 1, "a comparison finding remains a list item");

@@ -210,10 +210,12 @@ function isMainModule() {
   } catch { return false; }
 }
 if (isMainModule()) {
-  process.stdout.on("error", (error) => {
-    if (error.code !== "EPIPE") throw error;
-    // Preserve the existing failure status without a stack trace when a downstream reader exits.
-    process.exitCode ||= 1;
-  });
+  for (const stream of [process.stdout, process.stderr]) {
+    stream.on("error", (error) => {
+      if (error.code !== "EPIPE") throw error;
+      // A closed report or diagnostics pipe must not replace an existing failure status.
+      process.exitCode ||= 1;
+    });
+  }
   process.exitCode = runReview();
 }

@@ -136,6 +136,19 @@ function htmlScoreSummary(score) {
   return '<p class="score-change"><strong>' + label + ":</strong> Before " + safeHtml(score.before) +
     "/100; after " + safeHtml(score.after) + "/100. " + change + "</p>";
 }
+const COMPARISON_REASON_HELP = new Map([
+  ["BEFORE_INCOMPLETE", "The before snapshot is incomplete. Check its coverage issues and capture the original baseline again."],
+  ["AFTER_INCOMPLETE", "The after snapshot is incomplete. Check its coverage issues and capture the candidate again."],
+  ["POLICY_MISMATCH", "The scan policies differ. Capture the baseline and candidate with the same scan rules and scope."],
+  ["TOOL_VERSION_MISMATCH", "The snapshots use different tool versions. Capture both with the same version."],
+  ["CHECK_POLICY_MISMATCH", "The health checks or their weights differ. Capture both snapshots using the same check set and weights."],
+]);
+function htmlReasons(reasons) {
+  if (!reasons.length) return "";
+  return '<p><strong>Why this comparison cannot pass:</strong></p><ul class="comparison-reasons">' +
+    reasons.map((reason) => "<li>" + (COMPARISON_REASON_HELP.get(reason) ?? "Unrecognized comparison reason.") +
+      " <code>" + safeHtml(reason) + "</code></li>").join("") + "</ul>";
+}
 function renderHtml(result) {
   const summary = GROUPS.map(([key,title]) => "<tr><th scope=\"row\">" + safeHtml(title) + "</th><td>" + result[key].length + "</td></tr>").join("");
   const links = [["coverage","Coverage"], ...GROUPS, ["checks","Check changes"]].map(([key,title]) =>
@@ -160,7 +173,7 @@ function renderHtml(result) {
     REPORT_NARROW_CSS + REPORT_PRINT_CSS + "@media print{.snapshot-coverage h3{break-after:avoid}}" + "</style></head><body><main><h1>VEYROST review — " + safeHtml(result.status.toUpperCase()) + "</h1>" +
     "<p class=\"status\">" + safeHtml(decision(result)) + "</p><p>Exit " + result.exitCode + " · threshold " + safeHtml(result.failOn) +
     "</p>" + htmlScoreSummary(result.score) +
-    (result.reasons.length ? "<p>Reasons: " + result.reasons.map(safeHtml).join(", ") + "</p>" : "") +
+    htmlReasons(result.reasons) +
     '<nav aria-label="Report contents"><h2 id="report-contents" tabindex="-1">In this report</h2><ul>' + links + "</ul></nav>" +
     "<table><caption>Finding occurrences</caption><thead><tr><th scope=\"col\">Classification</th><th scope=\"col\">Count</th></tr></thead><tbody>" + summary + "</tbody></table>" +
     '<h2 id="report-coverage" tabindex="-1">Coverage</h2>' + coverageGroups(result) + back + sections +
