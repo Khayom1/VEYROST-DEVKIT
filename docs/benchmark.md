@@ -76,7 +76,7 @@ The benchmark does not publish a package, deploy a service, validate credentials
 
 - Node 18 verifies the declared compatibility floor; Node 26 verifies the current LTS. The existing Node 18/20/22 regression workflow is preserved. Node 18/20 are upstream EOL and are not recommended for deployment.
 - The current-LTS job also runs the complete unit/filesystem suite.
-- package-smoke.mjs creates a real npm tarball, installs it into an empty consumer directory using --offline and --ignore-scripts, and invokes both installed executables.
+- package-smoke.mjs creates a real npm tarball, installs it into an empty consumer directory using --offline and --ignore-scripts, and invokes both installed executables. It resolves the temporary parent directory first so a symlinked system temporary-directory path does not spuriously trigger the CLI's refusal of symbolic-link output parents.
 - CLI checks cover clean/debt/new/resolved review, material credential changes, duplicate occurrences, line moves, .env variants, seven resource budgets, binary/invalid UTF8, incompatible policies, redaction, malformed/re-signed hostile evidence, safe output, and legacy report disclosure.
 - On Node 26, the root-owned report-browser-smoke.mjs opens real complete, incomplete, comparison and hostile-text HTML in offline Chromium at 360px and 1280px; it checks visible results, structure, escaping, overflow and absence of remote requests.
 - Playwright 1.66.0 is a temporary development-only dependency outside the package, pinned to the version checked in the official release and Apache-2.0 LICENSE; it is not a runtime dependency or uploaded artifact.
