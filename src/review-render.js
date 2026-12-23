@@ -166,6 +166,8 @@ function renderHtml(result) {
     const points = (value) => value ? value.points + "/" + value.possible + (value.passed ? " PASS" : " REVIEW") : "unobserved";
     return "<tr><th scope=\"row\">" + safeHtml(check.id) + "</th><td>" + points(check.before) + "</td><td>" + points(check.after) + "</td><td>" + check.change + "</td></tr>";
   }).join("");
+  const checkConfidence = result.comparable ? "" :
+    '<p id="report-check-confidence" class="status">These check changes are provisional until both snapshots are complete and compatible.</p>';
   return "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
     "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">" +
     "<title>VEYROST review — " + safeHtml(result.status) + "</title><style>" +
@@ -182,7 +184,9 @@ function renderHtml(result) {
     '<nav aria-label="Report contents"><h2 id="report-contents" tabindex="-1">In this report</h2><ul>' + links + "</ul></nav>" +
     "<table><caption>Finding occurrences</caption><thead><tr><th scope=\"col\">Classification</th><th scope=\"col\">Count</th></tr></thead><tbody>" + summary + "</tbody></table>" +
     '<h2 id="report-coverage" tabindex="-1">Coverage</h2>' + coverageGroups(result) + back + sections +
-    '<h2 id="report-checks" tabindex="-1">Check changes</h2><table><caption>Before and after check results</caption><thead><tr><th scope="col">Check</th>' +
+    '<h2 id="report-checks" tabindex="-1">Check changes' + (result.comparable ? "" : " (provisional)") + "</h2>" +
+    checkConfidence + (result.comparable ? "<table>" : '<table aria-describedby="report-check-confidence">') +
+    '<caption>Before and after check results</caption><thead><tr><th scope="col">Check</th>' +
     "<th scope=\"col\">Before</th><th scope=\"col\">After</th><th scope=\"col\">Change</th></tr></thead><tbody>" + checks +
     "</tbody></table>" + back + "<p><small>Generated locally. Evidence digests detect accidental changes; they do not authenticate a scan. Scores are advisory.</small></p></main></body></html>\n";
 }

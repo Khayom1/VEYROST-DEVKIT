@@ -174,8 +174,17 @@ try {
           const reason = reasons.getByRole("listitem");
           assert.equal(await reason.innerText(),
             "The after snapshot is incomplete. Check its coverage issues and capture the candidate again. AFTER_INCOMPLETE");
+          const checksHeading = page.getByRole("heading", { name: "Check changes (provisional)", exact: true });
+          assert.ok(await checksHeading.isVisible(), "direct links to check changes retain the caveat");
+          const table = page.getByRole("table", { name: "Before and after check results" });
+          assert.equal(await table.getAttribute("aria-describedby"), "report-check-confidence");
+          const note = page.locator("#report-checks + #report-check-confidence");
+          assert.ok(await note.isVisible());
+          assert.match(await note.innerText(), /provisional until both snapshots are complete and compatible/);
         }
         if (sample.name === "comparison") {
+          const table = page.getByRole("table", { name: "Before and after check results" });
+          assert.equal(await table.getAttribute("aria-describedby"), null, "complete comparisons need no caveat");
           const finding = page.getByRole("listitem").filter({ hasText: "Contribution guide missing" });
           assert.equal(await finding.count(), 1, "a comparison finding remains a list item");
           const lines = await finding.locator(":scope > p").allInnerTexts();
