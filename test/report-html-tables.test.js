@@ -71,3 +71,20 @@ test("comparison HTML names findings and check-change tables and identifies head
   assert.match(html, /<th scope="row">CI workflow <small>\(ci\)<\/small><\/th>/);
   assertThemeChoice(html);
 });
+
+test("HTML groups large coverage totals without rounding or changing the saved evidence", (t) => {
+  const { root, project } = fixture(t);
+  const payload = "Garden note.\n".repeat(1000);
+  fs.writeFileSync(path.join(project, "README.md"), payload);
+  const bytes = Buffer.byteLength(payload);
+  const grouped = bytes.toLocaleString("en-US");
+  assert.notEqual(grouped, String(bytes));
+  assert.ok(run(scanner, project, "--format", "html").includes(" · " + grouped + " bytes read"));
+  const snapshot = path.join(root, "snapshot.json");
+  run(review, "snapshot", project, "--output", snapshot);
+  const args = ["compare", snapshot, snapshot, "--format"];
+  const comparison = run(review, ...args, "html");
+  assert.equal(comparison.split(" · " + grouped + " bytes").length - 1, 2);
+  assert.equal(JSON.parse(run(review, ...args, "json")).before.coverage.counts.bytesRead, bytes);
+  assert.match(run(review, ...args, "text"), new RegExp("\\b" + bytes + " bytes"));
+});
