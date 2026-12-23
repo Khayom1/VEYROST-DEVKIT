@@ -5,7 +5,7 @@ import { parseArgs } from "./args.js";
 import { TOOL_VERSION } from "./constants.js";
 import { describeTargetStatError } from "./target-diagnostic.js";
 import { analyzeRepository } from "./engine.js";
-import { loadConfig } from "./config.js";
+import { loadConfig, describeConfigError } from "./config.js";
 import { formatTerminal } from "./report.js";
 import { renderMarkdown } from "./markdown-report.js";
 import { renderHtml } from "./html-report.js";
@@ -44,7 +44,7 @@ try {
     if (options.output) validateOutputPath(options.output,{forbiddenRoots:[root]});
     let config;
     try { config=loadConfig(root,options.config); }
-    catch { throw new UsageError("Configuration is unavailable, invalid or exceeds its safety limits."); }
+    catch (error) { throw new UsageError(describeConfigError(error)); }
     const report=analyzeRepository(root,config);
     const output=validateOutputSize(render(report,options.format));
     if (options.output) console.log("Report written to "+safeTerminal(writeOutput(options.output,output,{forbiddenRoots:[root]})));

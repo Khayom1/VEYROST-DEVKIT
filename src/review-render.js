@@ -44,6 +44,16 @@ function findingLine(value, key) {
   return change + finding.severity.toUpperCase() + " " + finding.ruleId + " " + location(finding) +
     " — " + finding.title + ". " + finding.message + " " + finding.recommendation;
 }
+function findingDetail(value, key) {
+  const finding = key === "worsened" ? value.after : value;
+  const severity = (key === "worsened" ? value.before.severity.toUpperCase() + " to " : "") +
+    finding.severity.toUpperCase();
+  const label = key === "resolved" ? "Previous recommendation:" : "Recommendation:";
+  return '<li class="comparison-finding"><p><strong>' + safeHtml(severity + " — " + finding.title) +
+    "</strong></p><p><small>" + safeHtml(finding.ruleId + " · " + location(finding)) + "</small></p>" +
+    "<p>" + safeHtml(finding.message) + "</p>" +
+    (finding.recommendation ? "<p><strong>" + label + "</strong> " + safeHtml(finding.recommendation) + "</p>" : "") + "</li>";
+}
 function decision(result) {
   if (!result.comparable) return "Comparison is provisional. Missing findings are unobserved, never confirmed resolved.";
   if (result.status === "fail") return "Introduced or worsened findings meet the " + result.failOn + " threshold.";
@@ -133,7 +143,7 @@ function renderHtml(result) {
   const back = '<a class="report-return" href="#report-contents">Back to contents</a>';
   const sections = GROUPS.map(([key,title]) => '<section><h2 id="report-' + key + '" tabindex="-1">' + safeHtml(title) +
     (!result.comparable && ["introduced","worsened"].includes(key) ? " (provisional)" : "") +
-    "</h2>" + (result[key].length ? "<ul>" + result[key].map((value) => "<li>" + safeHtml(findingLine(value,key)) + "</li>").join("") + "</ul>" : "<p>None observed.</p>") + back + "</section>").join("");
+    "</h2>" + (result[key].length ? "<ul>" + result[key].map((value) => findingDetail(value, key)).join("") + "</ul>" : "<p>None observed.</p>") + back + "</section>").join("");
   const checks = result.checks.map((check) => {
     const points = (value) => value ? value.points + "/" + value.possible + (value.passed ? " PASS" : " REVIEW") : "unobserved";
     return "<tr><th scope=\"row\">" + safeHtml(check.id) + "</th><td>" + points(check.before) + "</td><td>" + points(check.after) + "</td><td>" + check.change + "</td></tr>";
@@ -144,6 +154,7 @@ function renderHtml(result) {
     "body{font:16px/1.6 system-ui,sans-serif;background:#0b1020;color:#e8edf7;margin:auto;max-width:1000px;padding:24px}main{padding:24px;border:1px solid #536680;border-radius:16px}" +
     "h1,h2{color:#9de6ff}.status{border-left:6px solid #ffcb76;padding:12px;background:#18243a}table{width:100%;border-collapse:collapse}caption{text-align:left;font-weight:600;padding:8px}th,td{text-align:left;padding:8px;border-bottom:1px solid #536680}" +
     "li,p,td,th{overflow-wrap:anywhere}section{margin-top:32px}small{color:#c1cde0}" +
+    ".comparison-finding{margin-block:0 16px}.comparison-finding p{margin:0 0 4px}" +
     "nav ul{display:flex;flex-wrap:wrap;gap:8px 20px;padding:0;list-style:none}nav a,.report-return{color:#9de6ff;text-underline-offset:.18em}" +
     "nav a:focus-visible,.report-return:focus-visible,h2:focus-visible{outline:2px solid #ffcb76;outline-offset:3px}@media(prefers-reduced-motion:reduce){*{animation:none}}" +
     REPORT_NARROW_CSS + REPORT_PRINT_CSS + "@media print{.snapshot-coverage h3{break-after:avoid}}" + "</style></head><body><main><h1>VEYROST review — " + safeHtml(result.status.toUpperCase()) + "</h1>" +

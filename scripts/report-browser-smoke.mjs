@@ -168,6 +168,17 @@ try {
           sample.name + " must fit " + width + "px without horizontal scrolling: " + JSON.stringify(dimensions));
         assert.ok(!body.includes(token), sample.name + " must not reveal the matched synthetic credential");
         if (sample.name === "hostile-text") assert.ok(body.includes(attack), "escaped markup remains readable");
+        if (sample.name === "comparison") {
+          const finding = page.getByRole("listitem").filter({ hasText: "Contribution guide missing" });
+          assert.equal(await finding.count(), 1, "a comparison finding remains a list item");
+          const lines = await finding.locator(":scope > p").allInnerTexts();
+          assert.deepEqual(lines, [
+            "INFO — Contribution guide missing",
+            "DOC010 · repository",
+            "CONTRIBUTING.md was not found.",
+            "Recommendation: Document setup, tests and contribution expectations.",
+          ], "the recommendation is a distinct paragraph after the evidence");
+        }
         const tableSpecs = sample.comparison
           ? [["Finding occurrences", ["Classification", "Count"]], ["Before and after check results", ["Check", "Before", "After", "Change"]]]
           : [["Repository health checks", ["Rule", "Status", "Points"]]];

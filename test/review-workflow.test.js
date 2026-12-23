@@ -643,7 +643,7 @@ test("legacy CLI rejects malformed configuration without echoing source excerpts
   const result=spawnSync(process.execPath,[legacy,root],{encoding:"utf8",timeout:10000});
   assert.equal(result.error,undefined);
   assert.equal(result.status,2,result.stderr);
-  assert.match(result.stderr,/Configuration is unavailable, invalid/);
+  assert.equal(result.stderr,"VEYROST-DEVKIT: Configuration is not valid JSON.\n");
   assert.ok(!result.stderr.includes(marker));
 });
 

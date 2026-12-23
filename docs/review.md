@@ -125,6 +125,18 @@ Keep every nonzero code visible in automation. Do not transform code 4 into succ
 
 For review in CI, capture the trusted baseline and candidate using the same package/rule version and declared ignore policy. Store artifacts outside both repositories. Compare them and retain the exit code. Do not execute repository package scripts merely to produce a snapshot.
 
+To save a report and keep the comparison's exit code, use this as the final part of a POSIX shell step, running from the project directory. Use a fresh report filename and configure later artifact collection to run even when the comparison step fails.
+
+```sh
+status=0
+veyrost-review compare ../review-artifacts/before.json ../review-artifacts/after.json \
+  --fail-on low --format json --output ../review-artifacts/review.json || status=$?
+printf 'Review exit: %s\n' "$status" >&2
+exit "$status"
+```
+
+The `||` saves the comparison's exit code even in a shell that exits on errors. It does not turn a failed review into success. Codes 1 and 4 can still save reports; a code 2 input or destination error may produce no new report. Avoid piping the compare command through another command when you need its exit code: the pipeline can instead report the last command's status.
+
 The baseline and candidate can be in different checkout directories. If their observed files and effective policy are identical and both scans complete, existing findings persist even when you move the saved snapshots elsewhere. The capture time can differ; the two snapshot files need not be byte-for-byte identical.
 
 ## Verification and release preparation
