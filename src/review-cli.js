@@ -33,7 +33,7 @@ export function parseReviewArgs(argv) {
       const equal = arg.indexOf("=");
       const flag = equal < 0 ? arg : arg.slice(0,equal);
       const names = {"--output":"output","-o":"output","--config":"config","--format":"format","--fail-on":"failOn"};
-      const field = names[flag];
+      const field = arg === "--json" ? "format" : names[flag];
       if (!field) throw new UsageError("Unsupported option for this command.");
       const requiredCommand = {config:"snapshot",format:"compare",failOn:"compare"}[field];
       if (requiredCommand && result.command !== requiredCommand) {
@@ -42,7 +42,8 @@ export function parseReviewArgs(argv) {
       }
       if (seen.has(field)) throw new UsageError("An option was supplied more than once.");
       seen.add(field);
-      result[field] = requireValue(flag,equal < 0 ? argv[++index] : arg.slice(equal+1),equal < 0);
+      result[field] = arg === "--json" ? "json" :
+        requireValue(flag,equal < 0 ? argv[++index] : arg.slice(equal+1),equal < 0);
     } else positional.push(arg);
   }
   if (result.help) return result;
@@ -96,6 +97,7 @@ export function reviewHelp(command) {
       "",
       "Options:",
       "  --format TYPE       text (default; terminal alias), json, markdown (md alias), html",
+      "  --json              Shortcut for --format json; specify the format only once",
       "  --output FILE, -o   Save to a new file instead of stdout; its parent must exist",
       "  --fail-on LEVEL    critical, high (default), medium, low, info, none",
       "  --help, -h          Show compare help",
@@ -130,6 +132,7 @@ export function reviewHelp(command) {
     "",
     "Compare options:",
     "  --format TYPE       text (default), json, markdown, html",
+    "  --json              Shortcut for --format json; specify the format only once",
     "  --output FILE, -o   Save a new report file instead of stdout",
     "  --fail-on LEVEL    critical, high (default), medium, low, info, none",
     "  --help, -h         Show help",

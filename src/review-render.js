@@ -150,7 +150,12 @@ function htmlReasons(reasons) {
       " <code>" + safeHtml(reason) + "</code></li>").join("") + "</ul>";
 }
 function renderHtml(result) {
-  const summary = GROUPS.map(([key,title]) => "<tr><th scope=\"row\">" + safeHtml(title) + "</th><td>" + result[key].length + "</td></tr>").join("");
+  const summary = GROUPS.map(([key,title]) => {
+    const label = safeHtml(title);
+    const count = result[key].length;
+    const heading = count ? '<a class="comparison-jump" href="#report-' + key + '">' + label + "</a>" : label;
+    return '<tr><th scope="row">' + heading + "</th><td>" + count + "</td></tr>";
+  }).join("");
   const links = [["coverage","Coverage"], ...GROUPS, ["checks","Check changes"]].map(([key,title]) =>
     '<li><a href="#report-' + key + '">' + safeHtml(title) + "</a></li>").join("");
   const back = '<a class="report-return" href="#report-contents">Back to contents</a>';
@@ -168,9 +173,9 @@ function renderHtml(result) {
     "h1,h2{color:#9de6ff}.status{border-left:6px solid #ffcb76;padding:12px;background:#18243a}table{width:100%;border-collapse:collapse}caption{text-align:left;font-weight:600;padding:8px}th,td{text-align:left;padding:8px;border-bottom:1px solid #536680}" +
     "li,p,td,th{overflow-wrap:anywhere}section{margin-top:32px}small{color:#c1cde0}" +
     ".comparison-finding{margin-block:0 16px}.comparison-finding p{margin:0 0 4px}" +
-    "nav ul{display:flex;flex-wrap:wrap;gap:8px 20px;padding:0;list-style:none}nav a,.report-return{color:#9de6ff;text-underline-offset:.18em}" +
-    "nav a:focus-visible,.report-return:focus-visible,h2:focus-visible{outline:2px solid #ffcb76;outline-offset:3px}@media(prefers-reduced-motion:reduce){*{animation:none}}" +
-    REPORT_NARROW_CSS + REPORT_PRINT_CSS + "@media print{.snapshot-coverage h3{break-after:avoid}}" + "</style></head><body><main><h1>VEYROST review — " + safeHtml(result.status.toUpperCase()) + "</h1>" +
+    "nav ul{display:flex;flex-wrap:wrap;gap:8px 20px;padding:0;list-style:none}nav a,.report-return,.comparison-jump{color:#9de6ff;text-underline-offset:.18em}" +
+    "nav a:focus-visible,.report-return:focus-visible,.comparison-jump:focus-visible,h2:focus-visible{outline:2px solid #ffcb76;outline-offset:3px}@media(prefers-reduced-motion:reduce){*{animation:none}}" +
+    REPORT_NARROW_CSS + REPORT_PRINT_CSS + "@media print{.snapshot-coverage h3{break-after:avoid}.comparison-jump{color:inherit;text-decoration:none}}" + "</style></head><body><main><h1>VEYROST review — " + safeHtml(result.status.toUpperCase()) + "</h1>" +
     "<p class=\"status\">" + safeHtml(decision(result)) + "</p><p>Exit " + result.exitCode + " · threshold " + safeHtml(result.failOn) +
     "</p>" + htmlScoreSummary(result.score) +
     htmlReasons(result.reasons) +
