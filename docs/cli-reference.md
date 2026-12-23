@@ -60,13 +60,13 @@ The after snapshot should represent actual changes made after before. Repeated s
 
 ## Exit codes
 
-| Code | Scanner | Snapshot | Compare |
-|---:|---|---|---|
-| 0 | Complete scan below finding/strict gate | Complete capture, including existing debt | Complete compatible evidence without threshold regressions |
-| 1 | Finding threshold or strict score fails | Not used for existing debt | Introduced/worsened findings meet threshold |
-| 2 | Invalid arguments/config/target/output | Invalid arguments/config/target/output | Invalid arguments/artifact/output |
-| 3 | Unexpected internal error | Unexpected internal error | Unexpected internal error |
-| 4 | Incomplete declared inspection | Incomplete evidence saved | Incomplete or incompatible evidence |
+| Code | Scanner | Snapshot | Inspect | Compare |
+|---:|---|---|---|---|
+| 0 | Complete scan below finding/strict gate | Complete capture, including existing debt | Valid saved snapshot with complete declared coverage; not a gate result | Complete compatible evidence without threshold regressions |
+| 1 | Finding threshold or strict score fails | Not used for existing debt | No finding gate; a closed output pipe can return 1 | Introduced/worsened findings meet threshold |
+| 2 | Invalid arguments/config/target/output | Invalid arguments/config/target/output | Invalid arguments, unreadable/invalid snapshot, or unavailable output | Invalid arguments/artifact/output |
+| 3 | Unexpected internal error | Unexpected internal error | Unexpected internal error | Unexpected internal error |
+| 4 | Incomplete declared inspection | Incomplete evidence saved | Valid incomplete snapshot; summary printed or saved | Incomplete or incompatible evidence |
 
 Incomplete has priority over finding thresholds and failOn none. A comparison never treats unobserved findings as confirmed resolved. Missing coverage in a legacy report is not evidence of a complete scan.
 
@@ -80,7 +80,7 @@ Relative paths do not all use the same starting directory. For example, from the
     veyrost-devkit ./project --config settings/scan.json --format json --output review-artifacts/scan.json
     veyrost-review snapshot ./project --config settings/scan.json --output review-artifacts/before.json
 
-Both commands read `project/settings/scan.json`, but write into `review-artifacts/` beside `project/`. Relative target and output paths start at the shell's working directory, not the target directory. Relative BEFORE and AFTER paths for `veyrost-review compare` also start at the shell's working directory.
+Both commands read `project/settings/scan.json`, but write into `review-artifacts/` beside `project/`. Relative target and output paths start at the shell's working directory, not the target directory. Relative SNAPSHOT paths for `veyrost-review inspect` and BEFORE/AFTER paths for `veyrost-review compare` also start at the shell's working directory. You can move the artifact directory and inspect a saved snapshot there without the original project.
 
 Example:
 
