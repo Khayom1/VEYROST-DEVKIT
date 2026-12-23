@@ -27,7 +27,7 @@ Requires Node.js 18 or newer. Use an actively supported Node release for normal 
     npm test
     npm run check
     npm pack --offline --ignore-scripts
-    npm install --global --offline --ignore-scripts --no-audit --no-fund ./veyrost-devkit-0.3.0.tgz
+    npm install --global --offline --ignore-scripts --no-audit --no-fund --bin-links ./veyrost-devkit-0.3.0.tgz
 
 To reproduce a particular validated source revision, check out its full commit SHA from the [acceptance record](docs/benchmark.md) before packing. Main may receive later changes. Installation uses local source and does not require a registry account or an API key.
 
@@ -36,13 +36,15 @@ The package installs both commands:
     veyrost-devkit --help
     veyrost-review --help
 
+The `--bin-links` flag creates these command launchers for this installation, even if your npm settings normally disable them. It does not change your saved npm settings. If you prefer not to create launchers, use the direct Node commands below.
+
 ### Install without a global npm prefix
 
 If you cannot install globally, keep the executables in a directory you own outside any project you will inspect. On a POSIX shell, run this from the source checkout after packing the tarball:
 
     tool_dir="$HOME/veyrost-tools"
     mkdir -p "$tool_dir"
-    npm install --prefix "$tool_dir" --offline --ignore-scripts --no-audit --no-fund --package-lock=false ./veyrost-devkit-0.3.0.tgz
+    npm install --prefix "$tool_dir" --offline --ignore-scripts --no-audit --no-fund --bin-links --package-lock=false ./veyrost-devkit-0.3.0.tgz
     "$tool_dir/node_modules/.bin/veyrost-devkit" --help
     "$tool_dir/node_modules/.bin/veyrost-review" --help
 

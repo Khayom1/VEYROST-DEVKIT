@@ -181,6 +181,16 @@ try {
     assert.equal(shortcut.stdout, explicit.stdout);
     assert.equal(JSON.parse(shortcut.stdout).status, "pass");
   });
+  check("installed review summary keeps coverage and exit status without long details", () => {
+    const inputs = ["compare", cleanEvidence.file, cleanEvidence.file];
+    const result = run(reviewBin, [...inputs, "--format", "summary"]);
+    assert.equal(result.stderr, "");
+    assert.match(result.stdout, /^VEYROST REVIEW — PASS/);
+    assert.match(result.stdout, /Exit code: 0.*threshold: high/);
+    assert.match(result.stdout, /Before coverage: COMPLETE/);
+    assert.match(result.stdout, /After coverage: COMPLETE/);
+    assert.doesNotMatch(result.stdout, /^Checks:\s*$/m);
+  });
   check("analysis leaves source unchanged and executes no project scripts", () => {
     assert.equal(manifest(clean).sha256, cleanManifest.sha256);
     assert(!fs.existsSync(path.join(clean, "EXECUTED.flag")));

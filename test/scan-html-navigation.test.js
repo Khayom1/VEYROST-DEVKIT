@@ -39,6 +39,7 @@ test("actual scan HTML links to coverage, checks and findings even when scan is 
     assert.ifError(run.error);
     assert.equal(run.status, expected, run.stderr);
     assert.ok(run.stdout.includes(label), "coverage status is still visible");
+    assert.match(run.stdout, /@media screen and \(prefers-color-scheme:light\)/);
     const time = run.stdout.match(/Captured: <time datetime="([^"]+)">([^<]+)<\/time>/);
     assert.ok(time, "browser output exposes the actual capture time");
     assert.equal(new Date(time[1]).toISOString(), time[1]);

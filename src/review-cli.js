@@ -75,7 +75,7 @@ export function parseReviewArgs(argv) {
     [result.before,result.after] = positional;
     if (result.before === "") throw new UsageError("BEFORE.json path cannot be empty.");
     if (result.after === "") throw new UsageError("AFTER.json path cannot be empty.");
-    if (!["text","terminal","json","markdown","md","html"].includes(result.format)) throw new UsageError("Comparison format must be text, json, markdown or html.");
+    if (!["text","terminal","summary","json","markdown","md","html"].includes(result.format)) throw new UsageError("Comparison format must be text, summary, json, markdown or html.");
     if (!["critical","high","medium","low","info","none"].includes(result.failOn)) throw new UsageError("fail-on must be critical, high, medium, low, info or none.");
   }
   return result;
@@ -116,7 +116,8 @@ export function reviewHelp(command) {
       "  veyrost-review compare BEFORE.json AFTER.json [options]",
       "",
       "Options:",
-      "  --format TYPE       text (default; terminal alias), json, markdown (md alias), html",
+      "  --format TYPE       text (default; terminal alias), summary, json, markdown (md alias), html",
+      "                       summary: compact status, counts and coverage",
       "  --json              Shortcut for --format json; specify the format only once",
       "  --output FILE, -o   Save to a new file instead of stdout; its parent must exist",
       "  --fail-on LEVEL    critical, high (default), medium, low, info, none",
@@ -152,7 +153,7 @@ export function reviewHelp(command) {
     "Config paths are relative to DIRECTORY, unless absolute.",
     "",
     "Compare options:",
-    "  --format TYPE       text (default), json, markdown, html",
+    "  --format TYPE       text (default), summary, json, markdown, html",
     "  --json              Shortcut for --format json; specify the format only once",
     "  --output FILE, -o   Save a new report file instead of stdout",
     "  --fail-on LEVEL    critical, high (default), medium, low, info, none",
