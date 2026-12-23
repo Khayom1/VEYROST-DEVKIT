@@ -13,6 +13,7 @@ import { writeOutput, validateOutputPath, validateOutputSize, OutputError } from
 
 class UsageError extends Error {}
 const standaloneVersion = "Use --version by itself.";
+const reviewCommands = new Set(["snapshot", "compare"]);
 function requireValue(option, value, separated) {
   if (!value || (separated && value.startsWith("-"))) throw new UsageError(option + " requires a value (use = or ./ for dash-prefixed paths).");
   return value;
@@ -26,8 +27,16 @@ export function parseReviewArgs(argv) {
     result.version = true;
     return result;
   }
+  if (argv[0] === "help") {
+    if (argv.length > 2 || (argv.length === 2 && !reviewCommands.has(argv[1]))) {
+      throw new UsageError("Use veyrost-review help [snapshot|compare].");
+    }
+    result.command = argv[1] ?? null;
+    result.help = true;
+    return result;
+  }
   result.command = argv[0];
-  if (!["snapshot","compare"].includes(result.command)) throw new UsageError("Expected snapshot or compare; use --help for examples.");
+  if (!reviewCommands.has(result.command)) throw new UsageError("Expected snapshot or compare; use --help for examples.");
   const positional = [], seen = new Set();
   let afterSeparator = false;
   for (let index = 1; index < argv.length; index += 1) {
@@ -134,6 +143,7 @@ export function reviewHelp(command) {
     "Usage:",
     "  veyrost-review snapshot [DIRECTORY] --output FILE [--config FILE]",
     "  veyrost-review compare BEFORE.json AFTER.json [options]",
+    "  veyrost-review help [snapshot|compare]",
     "  Use snapshot --help or compare --help for command-specific examples.",
     "",
     "Snapshot captures existing debt; a complete capture exits 0 even with findings.",

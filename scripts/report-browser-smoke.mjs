@@ -180,7 +180,18 @@ try {
           assert.equal(await summary.innerText(), "Observed findings by severity: " + counts.join(" · "));
         }
 
-        if (sample.name === "hostile-text") assert.ok(body.includes(attack), "escaped markup remains readable");
+        if (sample.name === "hostile-text") {
+          assert.ok(body.includes(attack), "escaped markup remains readable");
+          assert.match(body, /Captured: not available/);
+          assert.equal(await page.locator("time").count(), 0);
+        }
+        if (sample.name === "complete" || sample.name === "incomplete") {
+          const expected = sample.name === "complete" ? report.generatedAt : incompleteReport.generatedAt;
+          const time = page.locator("time");
+          assert.equal(await time.getAttribute("datetime"), expected);
+          assert.equal(await time.innerText(), expected.replace("T", " ").replace(/Z$/, " UTC"));
+          assert.ok(await time.isVisible());
+        }
         if (sample.name === "partial-comparison") {
           const reasons = page.getByRole("list").filter({ hasText: "The after snapshot is incomplete." });
           assert.equal(await reasons.count(), 1, "comparison reasons are a readable list");

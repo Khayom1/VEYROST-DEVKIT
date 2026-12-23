@@ -43,6 +43,14 @@ export function htmlCheckLabel(id) {
   if (!label) return safeHtml(id);
   return label + (label.toLowerCase() === id ? "" : " <small>(" + safeHtml(id) + ")</small>");
 }
+export function htmlCaptureTime(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)) return "not available";
+  const parsed = Date.parse(value);
+  const canonical = Number.isFinite(parsed) && new Date(parsed).toISOString();
+  if (canonical !== value && canonical !== value.replace(/Z$/, ".000Z")) return "not available";
+  const display = value.replace("T", " ").replace(/Z$/, " UTC");
+  return '<time datetime="' + safeHtml(value) + '">' + safeHtml(display) + "</time>";
+}
 const GROUPS = [
   ["introduced","Introduced"],["worsened","Worsened"],["persisting","Persisting debt"],
   ["resolved","Resolved"],["unobserved","Unobserved — resolution unconfirmed"]
@@ -85,12 +93,11 @@ function coverageLines(result) {
 function coverageGroups(result) {
   return [["before", "Before snapshot"],["after", "After snapshot"]].map(([name,title]) => {
     const { coverage, generatedAt } = result[name];
-    const captured = safeHtml(generatedAt.replace("T", " ").replace(/Z$/, " UTC"));
     const issues = coverage.issues.length
       ? "<ul>" + coverage.issues.map((issue) => "<li>" + safeHtml(issue.code + " " + issue.path) + "</li>").join("") + "</ul>"
       : "<p>No coverage issues were recorded.</p>";
-    return '<div class="snapshot-coverage"><h3>' + title + '</h3><p>Captured: <time datetime="' + safeHtml(generatedAt) +
-      '">' + captured + "</time></p><p>" + safeHtml(coverageSummary(coverage)) + "</p>" + issues + "</div>";
+    return '<div class="snapshot-coverage"><h3>' + title + "</h3><p>Captured: " + htmlCaptureTime(generatedAt) +
+      "</p><p>" + safeHtml(coverageSummary(coverage)) + "</p>" + issues + "</div>";
   }).join("");
 }
 function renderText(result) {
