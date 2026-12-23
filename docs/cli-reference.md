@@ -11,7 +11,7 @@ For both the scanner and snapshot, a missing target returns exit 2. If the files
 
 | Option | Meaning |
 |---|---|
-| --format text | Terminal report; default (terminal alias also supported) |
+| --format text | Terminal report with UTC capture time and tool version; default (terminal alias also supported) |
 | --format json | Full schema-2 local report, including repository path |
 | --format markdown | Markdown report (md alias also supported) |
 | --format html | Standalone offline HTML report |

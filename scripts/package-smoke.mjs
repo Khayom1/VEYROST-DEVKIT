@@ -167,6 +167,9 @@ try {
     assert.equal(report.summary.score, 100);
     assert.equal(report.findings.length, 0);
     assert(report.checks.some((item) => item.id === "changelog" && item.passed), "preserved changelog feature must be installed");
+    const text = run(legacyBin, [clean]).stdout;
+    assert.match(text, /^Captured \(UTC\): \d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/m);
+    assert(text.includes("Tool version: " + report.version + "\n"));
   });
   check("both installed binaries accept attached short output filenames", () => {
     run(legacyBin, [clean, "--json", "-o=-scan=copy.json"], 0, evidence);
