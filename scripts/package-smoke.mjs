@@ -191,6 +191,15 @@ try {
     assert.equal(compact.coverage.complete, true);
     assert.deepEqual(compact.score, { value: 100, grade: "A", provisional: false });
     assert.equal(compact.findings, 0);
+    const inspection = path.join(evidence, "inspection-summary.json");
+    const save = run(reviewBin, ["inspect", cleanEvidence.file, "--json", "-o", inspection], 0, consumer);
+    assert.equal(save.stderr, "");
+    assert.match(save.stdout, /^Inspection written to /);
+    assert.equal(fs.readFileSync(inspection, "utf8"), json.stdout);
+    const refuse = run(reviewBin, ["inspect", cleanEvidence.file, "-o", inspection], 2, consumer);
+    assert.equal(refuse.stdout, "");
+    assert.match(refuse.stderr, /never overwritten/);
+    assert.equal(fs.readFileSync(inspection, "utf8"), json.stdout);
   });
   check("installed review accepts --json as the structured compare format", () => {
     const inputs = ["compare", cleanEvidence.file, cleanEvidence.file];
