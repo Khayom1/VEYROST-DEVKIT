@@ -21,12 +21,18 @@ export function coverageNotice(report) {
   return "INCOMPLETE: the score and findings describe only inspected evidence; do not use this report as a clean gate.";
 }
 // Give evidence more room on narrow screens while retaining semantic table layout.
-// The em breakpoint also allows long table headings to reflow with larger browser default text.
-export const REPORT_NARROW_CSS = "@media screen and (max-width:480px){" +
+// At larger default text sizes, leave the whole page responsive and scroll only the tables.
+// The mixed breakpoint keeps ordinary 320px layouts unchanged while covering 200% default text.
+export const REPORT_NARROW_CSS = ".report-table-scroll{display:contents}.report-table-hint{display:none}" +
+  "@media screen and (max-width:480px){" +
   "body{margin:16px auto;padding:0 12px}main{padding:12px}" +
   "h1,h2{overflow-wrap:anywhere}main ul{padding-inline-start:20px}main nav ul{padding-inline-start:0}" +
   "th,td{padding:6px 4px}thead th{overflow-wrap:normal}" +
-  "}@media screen and (max-width:18em){thead th{overflow-wrap:anywhere}}";
+  "}@media screen and (max-width:18em),screen and (max-width:calc(24em - 80px)){" +
+  ".report-table-scroll{display:block;max-width:100%;overflow-x:auto}" +
+  ".report-table-scroll:focus-visible{outline:2px solid currentColor;outline-offset:3px}" +
+  ".report-table-hint{display:block;margin-block:8px}" +
+  ".report-table-scroll table{min-width:18em}.report-table-scroll th,.report-table-scroll td{overflow-wrap:normal}}";
 function lightThemeCss(root) {
   const within = (...selectors) => selectors.map(selector => root + " " + selector).join(",");
   return root + "{color-scheme:light;background:#f4f7fb;color:#172335}" +
@@ -91,6 +97,12 @@ export const REPORT_RETURN_LINK = reportReturnLink();
 // A long list can take many screens to traverse. Keep its return link reachable from the heading.
 export function earlyReportReturnLink(itemCount) {
   return itemCount >= 10 ? reportReturnLink(true) : "";
+}
+export function scrollableReportTable(id, caption, table) {
+  const hint = "report-" + safeHtml(id) + "-scroll-help";
+  return '<p class="report-table-hint" id="' + hint + '">Scroll sideways if needed to read all columns (Left/Right keys).</p>' +
+    '<div class="report-table-scroll" role="region" aria-label="' + safeHtml(caption) +
+    '" aria-describedby="' + hint + '" tabindex="0">' + table + "</div>";
 }
 const GROUPS = [
   ["introduced","Introduced"],["worsened","Worsened"],["persisting","Persisting debt"],
@@ -243,15 +255,15 @@ function renderHtml(result) {
     htmlReasons(result.reasons) +
     '<nav aria-label="Report contents"><h2 id="report-contents" tabindex="-1">In this report</h2><ul>' + links + "</ul></nav>" +
     REPORT_THEME_CHOICE +
-    "<table><caption>Finding occurrences</caption><thead><tr><th scope=\"col\">Classification</th><th scope=\"col\">Count</th></tr></thead><tbody>" + summary + "</tbody></table>" +
+    scrollableReportTable("occurrences", "Finding occurrences", "<table><caption>Finding occurrences</caption><thead><tr><th scope=\"col\">Classification</th><th scope=\"col\">Count</th></tr></thead><tbody>" + summary + "</tbody></table>") +
     '<h2 id="report-coverage" tabindex="-1">Coverage</h2>' +
     earlyReportReturnLink(result.before.coverage.issues.length + result.after.coverage.issues.length) +
     coverageGroups(result) + back + sections +
     '<h2 id="report-checks" tabindex="-1">Check changes' + (result.comparable ? "" : " (provisional)") + "</h2>" +
-    checkConfidence + (result.comparable ? "<table>" : '<table aria-describedby="report-check-confidence">') +
+    checkConfidence + scrollableReportTable("checks", "Before and after check results", (result.comparable ? "<table>" : '<table aria-describedby="report-check-confidence">') +
     '<caption>Before and after check results</caption><thead><tr><th scope="col">Check</th>' +
     "<th scope=\"col\">Before</th><th scope=\"col\">After</th><th scope=\"col\">Change</th></tr></thead><tbody>" + checks +
-    "</tbody></table>" + back + "<p><small>Generated locally. Evidence digests detect accidental changes; they do not authenticate a scan. Scores are advisory.</small></p></main></body></html>\n";
+    "</tbody></table>") + back + "<p><small>Generated locally. Evidence digests detect accidental changes; they do not authenticate a scan. Scores are advisory.</small></p></main></body></html>\n";
 }
 export function renderComparison(result, format = "text") {
   if (format === "json") return JSON.stringify(result,null,2) + "\n";

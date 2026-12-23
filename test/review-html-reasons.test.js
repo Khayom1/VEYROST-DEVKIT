@@ -49,7 +49,8 @@ test("comparison HTML explains which snapshots need recapturing and why", (t) =>
     ["BEFORE_INCOMPLETE", "POLICY_MISMATCH"]);
   assert.match(reasons, /The scan policies differ\. Capture the baseline and candidate with the same scan rules and scope\./);
   for (const report of [beforeIncomplete, afterIncomplete, incompatible]) {
-    assert.match(report, /id="report-checks" tabindex="-1">Check changes \(provisional\)<\/h2><p id="report-check-confidence" class="status">These check changes are provisional until both snapshots are complete and compatible\.<\/p><table aria-describedby="report-check-confidence">/);
+    assert.match(report, /id="report-checks" tabindex="-1">Check changes \(provisional\)<\/h2><p id="report-check-confidence" class="status">These check changes are provisional until both snapshots are complete and compatible\.<\/p>/);
+    assert.match(report, /<table aria-describedby="report-check-confidence">/);
   }
   const json = JSON.parse(run(4, ...args(incomplete, different), "json"));
   assert.deepEqual(json.reasons, ["BEFORE_INCOMPLETE", "POLICY_MISMATCH"]);
