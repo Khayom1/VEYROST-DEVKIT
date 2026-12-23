@@ -39,6 +39,9 @@ test("actual scan HTML links to coverage, checks and findings even when scan is 
     assert.ifError(run.error);
     assert.equal(run.status, expected, run.stderr);
     assert.ok(run.stdout.includes(label), "coverage status is still visible");
+    const title = expected === 0 ? "Coverage complete" : "Coverage incomplete";
+    assert.ok(run.stdout.includes("<title>" + title + " — VEYROST-DEVKIT report</title>"),
+      "browser tabs identify the scan's coverage state");
     assertNavigation(run.stdout, [["report-coverage", "Coverage"], ["report-checks", "Checks"], ["report-findings", "Findings"]]);
   }
 });
@@ -46,6 +49,7 @@ test("actual scan HTML links to coverage, checks and findings even when scan is 
 test("a scan without coverage metadata has no dead coverage link", () => {
   const html = renderHtml({ tool: "Fixture", generatedAt: "", checks: [], findings: [], summary: {} });
   assert.ok(html.includes("INCOMPLETE / UNKNOWN coverage"));
+  assert.ok(html.includes("<title>Coverage unknown — Fixture report</title>"));
   assert.doesNotMatch(html, /report-coverage/);
   assertNavigation(html, [["report-checks", "Checks"], ["report-findings", "Findings"]]);
 });

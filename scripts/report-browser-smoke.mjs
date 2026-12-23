@@ -123,11 +123,11 @@ try {
 
   browser = await chromium.launch({ headless: true });
   const pages = [
-    { name: "complete", file: complete, expected: /Findings/i },
-    { name: "incomplete", file: incomplete, expected: /INCOMPLETE/i },
+    { name: "complete", file: complete, expected: /Findings/i, title: "Coverage complete — VEYROST-DEVKIT report" },
+    { name: "incomplete", file: incomplete, expected: /INCOMPLETE/i, title: "Coverage incomplete — VEYROST-DEVKIT report" },
     { name: "comparison", file: comparison, expected: /introduced|new findings/i, comparison: true },
     { name: "partial-comparison", file: partialComparison, expected: /comparison is provisional/i, comparison: true },
-    { name: "hostile-text", file: hostile, expected: /Literal markup:/i }
+    { name: "hostile-text", file: hostile, expected: /Literal markup:/i, title: "Coverage complete — Synthetic <tool> & report report" }
   ];
   let checkedPages = 0;
   let checkedPrintPages = 0;
@@ -154,7 +154,9 @@ try {
         assert.equal(await page.locator("h1").count(), 1, sample.name + " has one primary heading");
         assert.equal(await page.locator("main").count(), 1, sample.name + " has a main landmark");
         assert.ok(await page.locator("h1").isVisible(), sample.name + " heading is visible");
-        assert.ok((await page.title()).trim().length > 0, sample.name + " has a page title");
+        const title = await page.title();
+        assert.ok(title.trim().length > 0, sample.name + " has a page title");
+        if (sample.title) assert.equal(title, sample.title, "coverage appears in the tab title");
         assert.ok(await page.locator("html").getAttribute("lang"), sample.name + " declares language");
         assert.ok(await page.locator('meta[name="viewport"]').count(), sample.name + " declares viewport");
         assert.equal(await page.locator("script,iframe,object,embed,img").count(), 0, sample.name + " contains no injected executable or external elements");
