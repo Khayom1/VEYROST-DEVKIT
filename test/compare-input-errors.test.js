@@ -45,3 +45,24 @@ test("compare identifies the rejected input position without echoing paths or co
   assert.equal(clean.stderr, "");
   assert.equal(JSON.parse(clean.stdout).comparable, true);
 });
+
+test("compare identifies an explicitly empty snapshot path before opening either snapshot", (t) => {
+  const root = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "veyrost-empty-comparison-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const malformed = path.join(root, "malformed.fixture.json");
+  const output = path.join(root, "must-not-be-created.json");
+  fs.writeFileSync(malformed, '{"malformed":');
+  const cases = [
+    { inputs: ["", malformed], label: "BEFORE.json" },
+    { inputs: [malformed, ""], label: "AFTER.json" },
+    { inputs: ["", ""], label: "BEFORE.json" },
+    { inputs: ["--", malformed, ""], label: "AFTER.json" }
+  ];
+  for (const { inputs, label } of cases) {
+    const result = run(["compare", "--json", "--output", output, ...inputs]);
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout, "");
+    assert.equal(result.stderr, "VEYROST REVIEW: " + label + " path cannot be empty.\n");
+    assert.equal(fs.existsSync(output), false);
+  }
+});
