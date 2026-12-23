@@ -48,10 +48,15 @@ If you cannot install globally, keep the executables in a directory you own outs
 
 Use those executable paths from your target project, or add that bin directory to your session's `PATH`. No system-wide installation or npm registry access is needed.
 
-You can also skip installation and run the source commands directly:
+### Run from source without installing
 
-    node src/cli.js /path/to/project
-    node src/review-cli.js --help
+If you already have a source checkout and Node.js, no npm install or package build is needed. Stay in the project you want to inspect, set an absolute path to the tool checkout, and run:
+
+    tool_source="/path/to/VEYROST-DEVKIT"
+    node "$tool_source/src/cli.js" --help
+    node "$tool_source/src/review-cli.js" --help
+
+In the examples below, replace `veyrost-devkit` with `node "$tool_source/src/cli.js"` and `veyrost-review` with `node "$tool_source/src/review-cli.js"`. The rest of each command stays the same. For example, `snapshot .` still captures the current project, not the tool checkout.
 
 The package includes runtime source, user documentation, examples, public project metadata and visual assets. Development tests, workflow files, benchmark scripts and generated local artifacts are excluded from the package. Clone the repository for development and benchmarking.
 
