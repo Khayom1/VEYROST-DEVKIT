@@ -16,12 +16,16 @@ export function renderMarkdown(report) {
   for (const check of report.checks) lines.push("| " + e(check.id) + " | " + (check.passed ? "PASS" : "REVIEW") + " | " + e(check.points) + "/" + e(check.possible) + " |");
   lines.push("", "## Findings", "");
   if (!report.findings.length) lines.push("No findings were observed within the inspected scope.");
-  else for (const item of report.findings) lines.push("- **" + e(item.severity.toUpperCase()) + " — " + e(item.title) + "** (" +
+  else for (const [index, item] of report.findings.entries()) lines.push((index + 1) + ". **" + e(item.severity.toUpperCase()) + " — " + e(item.title) + "** (" +
     e((item.location?.file || "repository") + (item.location?.line ? ":" + item.location.line : "")) + "): " + e(item.message));
   lines.push("", "## Next steps", "");
-  const actions = report.findings.filter((item) => item.recommendation).slice(0,12);
+  const available = report.findings.map((item, index) => ({ item, number: index + 1 })).filter(({item}) => item.recommendation);
+  const actions = available.slice(0,12);
   if (!actions.length) lines.push(provisional ? "Resolve coverage issues and scan again before using a gate." : "Keep checks passing and review changes regularly.");
-  else actions.forEach((item,i) => lines.push((i+1) + ". " + e(item.recommendation)));
+  else {
+    if (available.length > actions.length) lines.push("Only the first 12 available recommendations are shown below, in finding order.", "");
+    actions.forEach(({item, number}, i) => lines.push((i+1) + ". **Finding " + number + ":** " + e(item.recommendation)));
+  }
   lines.push("", "---", "", "Generated locally by " + e(report.tool) + ". The score is advisory, not a security certification.", "");
   return lines.join("\n");
 }

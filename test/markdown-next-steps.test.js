@@ -1,0 +1,59 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { renderMarkdown } from "../src/markdown-report.js";
+import { safeMarkdown } from "../src/review-render.js";
+
+const cli = fileURLToPath(new URL("../src/cli.js", import.meta.url));
+
+test("scanner Markdown connects the bounded next steps to numbered findings and explains the cap", (t) => {
+  const root = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "veyrost-markdown-steps-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const project = path.join(root, "project");
+  fs.mkdirSync(project);
+  fs.writeFileSync(path.join(project, "README.md"), "# Ordinary local example\n");
+  function run(format) {
+    const result = spawnSync(process.execPath, [cli, project, "--format", format],
+      { cwd: root, encoding: "utf8", timeout: 10000 });
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout;
+  }
+  const json = JSON.parse(run("json"));
+  const markdown = run("markdown");
+  const available = json.findings.map((finding, index) => ({ finding, number: index + 1 }))
+    .filter(({finding}) => finding.recommendation);
+  assert.ok(available.length > 12, "fixture exercises an actually truncated next-step summary");
+  const findings = markdown.split("## Findings\n")[1].split("## Next steps\n")[0];
+  const steps = markdown.split("## Next steps\n")[1].split("\n---")[0];
+  assert.match(steps, /Only the first 12 available recommendations/);
+  assert.equal(findings.split("\n").filter(line => /^\d+\. /.test(line)).length, json.findings.length);
+  const rendered = steps.split("\n").filter(line => /^\d+\. /.test(line));
+  assert.equal(rendered.length, 12, "the existing bound stays unchanged");
+  for (const [index, {finding, number}] of available.slice(0, 12).entries()) {
+    assert.ok(findings.includes(number + ". **" + safeMarkdown(finding.severity.toUpperCase()) + " — " + safeMarkdown(finding.title) + "**"));
+    assert.equal(rendered[index], (index + 1) + ". **Finding " + number + ":** " + safeMarkdown(finding.recommendation));
+  }
+});
+
+test("Markdown keeps finding numbers when some entries have no next step", () => {
+  const report = {
+    tool: "VEYROST-DEVKIT", generatedAt: "2026-12-24T00:00:00Z",
+    summary: { score: 80, grade: "B", filesScanned: 1, checksPassed: 1, checksTotal: 1, findings: 3 },
+    checks: [], findings: [
+      { severity: "info", title: "First", message: "Ordinary note." },
+      { severity: "info", title: "Second", message: "Ordinary note.", recommendation: "Read the guide." },
+      { severity: "info", title: "Third", message: "Ordinary note.", recommendation: "Update the example." },
+    ],
+  };
+  const markdown = renderMarkdown(report);
+  const steps = markdown.split("## Next steps\n")[1].split("\n---")[0];
+  assert.doesNotMatch(steps, /Only the first 12/);
+  assert.match(steps, /1\. \*\*Finding 2:\*\* Read the guide\./);
+  assert.match(steps, /2\. \*\*Finding 3:\*\* Update the example\./);
+  assert.doesNotMatch(steps, /Finding 1:/);
+});
