@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { createPackageTemporaryDirectory } from "./package-temp-root.mjs";
 import { healthyProject, githubToken, awsKey, privateKeyHeader, writeFixtureFile, manifest } from "./fixtures/review-corpus.mjs";
 
 const sourceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "veyrost-package-smoke-"));
+const temporary = createPackageTemporaryDirectory();
 const packDirectory = path.join(temporary, "pack");
 const consumer = path.join(temporary, "consumer");
 const evidence = path.join(temporary, "evidence");

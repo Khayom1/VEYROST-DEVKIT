@@ -78,6 +78,50 @@ async function checkEarlyReturn(context, file, id, coverageComparison = null) {
   }
 }
 
+async function checkPrintedFindings(context, file, id, extractPdfText) {
+  const page = await context.newPage();
+  const normalize = text => text.replace(/\s+/g, " ").trim();
+  try {
+    await page.goto(pathToFileURL(file).href, { waitUntil: "load", timeout: 15000 });
+    const entries = page.locator("#" + id + " + .report-return-early + ul > li");
+    const expected = (await entries.allInnerTexts()).map(normalize);
+    assert.ok(expected.length >= 10, "the print fixture has multiple findings");
+    await page.emulateMedia({ media: "print" });
+    const footer = normalize(await page.locator("main > p").last().innerText());
+    let checkedFormats = 0;
+    if (extractPdfText) {
+      for (const format of ["A4", "Letter"]) {
+        const pdf = path.join(evidence, path.basename(file, ".html") + "-" + format + ".pdf");
+        await page.pdf({ path: pdf, format, preferCSSPageSize: true });
+        const result = spawnSync("pdftotext", ["-layout", pdf, "-"], {
+          encoding: "utf8", timeout: 15000, maxBuffer: 4 * 1024 * 1024
+        });
+        assert.ifError(result.error);
+        assert.equal(result.status, 0, result.stderr);
+        const pages = result.stdout.split("\f").map(normalize).filter(Boolean);
+        assert.ok(pages.length > 1, "the test exercises genuine PDF page breaks");
+        assert.notEqual(pages.at(-1), footer, "printing must not leave only the closing note on an extra page");
+        const occurrences = new Map();
+        for (const item of expected) occurrences.set(item, (occurrences.get(item) || 0) + 1);
+        for (const [item, count] of occurrences) {
+          const onPrintedPages = pages.reduce((total, text) => total + text.split(item).length - 1, 0);
+          assert.equal(onPrintedPages, count,
+            path.basename(file) + " " + format + " must preserve each occurrence together on a printed page");
+        }
+        checkedFormats += 1;
+      }
+    }
+    assert.ok(await entries.evaluateAll(items => items.every(item => getComputedStyle(item).breakInside === "avoid")),
+      "print requests keeping individual entries together");
+    await page.emulateMedia({ media: "screen" });
+    assert.ok(await entries.evaluateAll(items => items.every(item => getComputedStyle(item).breakInside === "auto")),
+      "screen layout is unchanged");
+    return checkedFormats;
+  } finally {
+    await page.close();
+  }
+}
+
 function computedColor(color) {
   const channels = color.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*(\d*\.?\d+))?\)$/);
   assert.ok(channels, "expected a computed RGB color, got " + color);
@@ -235,6 +279,10 @@ try {
   let checkedForcedColorPages = 0;
   let checkedEarlyReturns = 0;
   let checkedCoverageReturns = 0;
+  let checkedPrintedFindings = 0;
+  let checkedPrintedFindingPdfs = 0;
+  const pdfTextTool = spawnSync("pdftotext", ["-v"], { encoding: "utf8", timeout: 5000 });
+  const extractPdfText = !pdfTextTool.error && pdfTextTool.status === 0;
   const browserErrors = [];
   const remoteRequests = [];
   // A 640-device-pixel surface at 2x scale still offers only 320 CSS pixels.
@@ -566,6 +614,12 @@ try {
           checkedCoverageReturns += 1;
         }
       }
+      if (width === 1280) {
+        for (const [file, id] of [[longScan, "report-findings"], [longComparison, "report-persisting"]]) {
+          checkedPrintedFindingPdfs += await checkPrintedFindings(context, file, id, extractPdfText);
+          checkedPrintedFindings += 1;
+        }
+      }
     } finally {
       await context.close();
     }
@@ -681,7 +735,7 @@ try {
   console.log(JSON.stringify({
     suite: "report-browser-smoke", status: "passed", browser: browser.version(),
     playwright: require("playwright/package.json").version, node: process.version,
-    htmlPages: checkedPages, colorSchemeChecks: checkedColorSchemes, themeChoices: checkedThemeChoices, printPages: checkedPrintPages, forcedColorPages: checkedForcedColorPages, earlyReturnChecks: checkedEarlyReturns, earlyCoverageReturnChecks: checkedCoverageReturns, svgPages: checkedSvgPages, viewports, remoteRequests: 0,
+    htmlPages: checkedPages, colorSchemeChecks: checkedColorSchemes, themeChoices: checkedThemeChoices, printPages: checkedPrintPages, forcedColorPages: checkedForcedColorPages, earlyReturnChecks: checkedEarlyReturns, earlyCoverageReturnChecks: checkedCoverageReturns, printedFindingChecks: checkedPrintedFindings, printedFindingPdfs: checkedPrintedFindingPdfs, pdfTextToolAvailable: extractPdfText, svgPages: checkedSvgPages, viewports, remoteRequests: 0,
     reducedMotion: ["reduce", "no-preference"],
     coverage: "real offline Chromium; synthetic files; complete/incomplete/comparison/hostile-text, narrow reflow, forced-color keyboard focus, print evidence and SVG motion/score geometry",
     limitations: "not a physical phone, screen-reader audit, or Firefox/WebKit run"

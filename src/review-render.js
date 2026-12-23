@@ -54,11 +54,13 @@ export const REPORT_THEME_CHOICE = '<fieldset class="report-theme"><legend>Repor
   '<label><input type="radio" name="report-theme" id="report-theme-light">Light</label>' +
   '<label><input type="radio" name="report-theme" id="report-theme-dark">Dark</label></fieldset>';
 // Keep printed/PDF evidence readable without background graphics or color ink.
+// Ask the browser to keep each list entry together when it fits on a page.
 export const REPORT_PRINT_CSS = "@media print{" +
   "@page{margin:12mm}body{max-width:none;margin:0;padding:0;background:#fff;color:#171717;font-size:11pt}" +
   "main{background:transparent;border:0;border-radius:0;padding:0}h1,h2,strong,small{color:inherit}h1,h2,caption{break-after:avoid}" +
   "nav,.report-return{display:none}h2:focus-visible{outline:none}.coverage,.status{color:inherit;background:transparent;border:1px solid #555;border-left-width:3px;break-inside:avoid}" +
-  "th,td{border-color:#777}thead{display:table-header-group}tr{break-inside:avoid}.score{font-size:24pt}" +
+  "th,td{border-color:#777}thead{display:table-header-group}tr,li{break-inside:avoid}.score{font-size:24pt}" +
+  ".comparison-finding{margin-block-end:8pt}" +
   "}";
 const CHECK_LABELS = new Map([
   ["readme", "README"], ["license", "License"], ["gitignore", "Ignore rules"],

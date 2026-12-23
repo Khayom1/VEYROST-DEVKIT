@@ -154,6 +154,12 @@ Keep JSON for automation and HTML for people without capturing the project again
 
 The format does not change the decision. If a comparison fails its threshold or is provisional, it can still save its report with exit 1 or 4. Run the two commands separately if your shell stops after the first nonzero exit, and keep their exit codes.
 
+### Print or save the HTML report as a PDF
+
+Open the saved `review.html` in a local browser. The standalone report works offline; use the browser's Print or Save as PDF feature if available. Its print layout omits the screen navigation and color controls and keeps individual entries together when they fit on a page. Check the print preview, especially for long reports. Printing does not rerun the comparison or change its exit code.
+
+The printed pages still contain detailed evidence, including relative filenames. Browser-added headers and footers may also disclose the local file URL or date. Turn those off when the browser permits it and review the resulting PDF before sharing. Use the compact inspection summary instead if the recipient only needs aggregate counts, and retain the original snapshots for any subsequent comparison.
+
 ### Keep repeated reviews separate
 
 If a POSIX shell script runs reviews repeatedly, give each run a fresh sibling directory. This keeps each pair of snapshots with its report and leaves earlier runs intact. From the project directory:
