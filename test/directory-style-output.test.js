@@ -27,21 +27,29 @@ test("directory-style output paths are rejected without creating report artifact
   const flows = [
     ["scan", scanner, [project, "--json"]],
     ["snapshot", review, ["snapshot", project]],
-    ["compare", review, ["compare", "record.json", "record.json", "--format", "json"]]
+    ["compare", review, ["compare", "record.json", "record.json", "--format", "json"]],
+    ["inspect", review, ["inspect", "record.json", "--json"]]
   ];
-  const endings = ["/", "/."];
-  if (path.sep === "\\") endings.push("\\", "\\.");
+  const endings = ["/", "/.", "/child/.."];
+  if (path.sep === "\\") endings.push("\\", "\\.", "\\child\\..");
   for (const [name, cli, args] of flows) {
     for (const [index, suffix] of endings.entries()) {
       const filename = name + " artifact-" + index + ".json";
       const option = index % 2 === 0 ? ["--output", filename + suffix] : ["-o=" + filename + suffix];
       const result = run(cli, [...args, ...option], root);
-      assert.equal(result.status, 2, name + " with " + JSON.stringify(suffix));
+      assert.equal(result.status, 2, name + " with " + JSON.stringify(suffix) +
+        "; unexpectedly created normalized file: " + fs.existsSync(path.join(root, filename)));
       assert.equal(result.stdout, "");
       assert.match(result.stderr, /Output must name a file, not a directory path\./);
       assert.equal(fs.existsSync(path.join(root, filename)), false);
     }
-    const filename = name + " actual.json";
+    for (const marker of [".", ".."]) {
+      const result = run(cli, [...args, "--output", marker], root);
+      assert.equal(result.status, 2, result.stderr);
+      assert.equal(result.stdout, "");
+      assert.match(result.stderr, /Output must name a file, not a directory path\./);
+    }
+    const filename = name + " actual..json";
     const good = run(cli, [...args, "--output", filename], root);
     assert.equal(good.status, 0, good.stderr);
     assert.equal(good.stderr, "");

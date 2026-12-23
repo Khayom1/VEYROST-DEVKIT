@@ -97,13 +97,13 @@ The after snapshot should represent actual changes made after before. Repeated s
 
 ## Exit codes
 
-| Code | Scanner | Snapshot | Compare |
-|---:|---|---|---|
-| 0 | Complete scan below finding/strict gate | Complete capture, including existing debt | Complete compatible evidence without threshold regressions |
-| 1 | Finding threshold or strict score fails | Not used for existing debt | Introduced/worsened findings meet threshold |
-| 2 | Invalid arguments/config/target/output | Invalid arguments/config/target/output | Invalid arguments/artifact/output |
-| 3 | Unexpected internal error | Unexpected internal error | Unexpected internal error |
-| 4 | Incomplete declared inspection | Incomplete evidence saved | Incomplete or incompatible evidence |
+| Code | Scanner | Snapshot | Inspect | Compare |
+|---:|---|---|---|---|
+| 0 | Complete scan below finding/strict gate | Complete capture, including existing debt | Valid saved snapshot with complete declared coverage; not a gate result | Complete compatible evidence without threshold regressions |
+| 1 | Finding threshold or strict score fails | Not used for existing debt | No finding gate; a closed output pipe can return 1 | Introduced/worsened findings meet threshold |
+| 2 | Invalid arguments/config/target/output | Invalid arguments/config/target/output | Invalid arguments, unreadable/invalid snapshot, or unavailable output | Invalid arguments/artifact/output |
+| 3 | Unexpected internal error | Unexpected internal error | Unexpected internal error | Unexpected internal error |
+| 4 | Incomplete declared inspection | Incomplete evidence saved | Valid incomplete snapshot; summary printed or saved | Incomplete or incompatible evidence |
 
 If a review output pipe closes early (for example, when a downstream reader stops), the executable stops without a stack trace. It returns 1 if the review otherwise succeeded, or keeps the existing nonzero result (including 4 for incomplete evidence). Use a reader that consumes the full report for automation.
 
@@ -119,7 +119,7 @@ Relative paths do not all use the same starting directory. For example, from the
     veyrost-devkit ./project --config settings/scan.json --format json --output review-artifacts/scan.json
     veyrost-review snapshot ./project --config settings/scan.json --output review-artifacts/before.json
 
-Both commands read `project/settings/scan.json`, but write into `review-artifacts/` beside `project/`. Relative target and output paths start at the shell's working directory, not the target directory. Relative BEFORE and AFTER paths for `veyrost-review compare` also start at the shell's working directory.
+Both commands read `project/settings/scan.json`, but write into `review-artifacts/` beside `project/`. Relative target and output paths start at the shell's working directory, not the target directory. Relative SNAPSHOT paths for `veyrost-review inspect` and BEFORE/AFTER paths for `veyrost-review compare` also start at the shell's working directory. You can move the artifact directory and inspect a saved snapshot there without the original project.
 
 Example:
 
@@ -165,6 +165,6 @@ Unsupported file types and symbolic links are counted policy exclusions. A selec
 
 Snapshots use a versioned envelope and schema-2 report. Input files are at most 32 MiB. Findings are limited to 10,000, issues to 2,000, checks to 128, and relative paths to 4,096 characters. The validator checks all collection, integer, score, count, fingerprint, catalog and digest invariants. Unknown fields and older unbounded report formats are refused rather than silently trusted.
 
-Outputs are at most 64 MiB. Use --output with a new filename and an existing local parent directory. Directory-style output paths such as `report.json/` and `report.json/.` are rejected with exit 2 and do not create a file. The writer refuses existing destinations, output symlinks and symlink parents, and publishes only a complete temporary file using an atomic hard link. There is no overwrite flag. Keep the destination directory stable while writing; choose another local directory if its filesystem does not support hard links.
+Outputs are at most 64 MiB. Use --output with a new filename and an existing local parent directory. Directory-style output paths such as `report.json/`, `report.json/.`, `.`, `..` and `missing/child/..` are rejected with exit 2 before normalization and do not create a file. The writer refuses existing destinations, output symlinks and symlink parents, and publishes only a complete temporary file using an atomic hard link. There is no overwrite flag. Keep the destination directory stable while writing; choose another local directory if its filesystem does not support hard links.
 
 Snapshot and scanner output must be outside the scanned repository. Compare inputs contain no absolute root, so comparison output cannot enforce a former scan boundary; use the same external artifacts directory. No existing source or evidence file is overwritten.
