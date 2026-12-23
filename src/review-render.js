@@ -1,3 +1,5 @@
+import { renderTextSummary } from "./review-summary.js";
+
 /** Escape terminal controls and bidirectional overrides without concealing their presence. */
 export function safeTerminal(value) {
   return String(value ?? "").replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/gu,
@@ -118,6 +120,7 @@ export function renderComparison(result, format = "text") {
   if (format === "json") return JSON.stringify(result,null,2) + "\n";
   if (format === "markdown" || format === "md") return renderMarkdown(result);
   if (format === "html") return renderHtml(result);
+  if (format === "summary") return renderTextSummary(result, decision(result));
   if (format === "text" || format === "terminal") return renderText(result);
   throw new TypeError("Unsupported comparison format.");
 }
