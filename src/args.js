@@ -39,6 +39,9 @@ export function parseArgs(argv) {
     if (arg === "--version") throw new Error("Use --version by itself.");
     if (arg==="--help" || arg==="-h") result.help=true;
     else if (arg==="--strict") result.strict=true;
+    else if (arg === "--fail-on" || arg.startsWith("--fail-on=")) {
+      throw new Error("Set failOn in veyrost.config.json or a --config file; --fail-on belongs to veyrost-review compare.");
+    }
     else if (arg==="--json") selectFormat("json");
     else if (arg==="--format") { selectFormat(requireValue(arg, argv[++i], true)); }
     else if (arg.startsWith("--format=")) selectFormat(requireValue("--format", arg.slice(9)));

@@ -38,6 +38,9 @@ export function parseReviewArgs(argv) {
     if (!afterSeparator && arg.startsWith("-")) {
       const equal = arg.indexOf("=");
       const flag = equal < 0 ? arg : arg.slice(0,equal);
+      if (flag === "--strict") {
+        throw new UsageError("--strict is a veyrost-devkit scanner option. Use veyrost-review compare --help for comparison thresholds.");
+      }
       const names = {"--output":"output","-o":"output","--config":"config","--format":"format","--fail-on":"failOn"};
       const field = arg === "--json" ? "format" : names[flag];
       if (!field) throw new UsageError("Unsupported option for this command.");
