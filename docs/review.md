@@ -109,6 +109,18 @@ If the effective scan policy changed because you selected a different configurat
 
 This only addresses a configuration difference. If the checkouts' root `.gitignore` policies or tool versions also differ, using the same configuration file alone does not make them compatible. If you no longer have the original baseline checkout, keep the comparison provisional; capturing the candidate twice is not a replacement.
 
+### Recovering from a tool-version mismatch
+
+If a comparison reports `TOOL_VERSION_MISMATCH`, check which version produced each saved capture and which executable you are using now:
+
+    veyrost-review inspect before.json
+    veyrost-review inspect after.json
+    veyrost-review --version
+
+The versions in the inspections are historical capture metadata; `--version` describes the currently selected executable and runs no scan. The mismatch is between the saved captures. Merely switching the reviewing executable or using `--fail-on none` does not reconcile two different capture versions. A matching package version also does not identify an exact source commit: record the tool checkout's revision separately if you need reproducibility.
+
+If both intended project checkouts remain available, capture them again using the same intended tool checkout. Save the new artifacts under fresh names and retain the originals. Otherwise leave the comparison provisional rather than treating a different executable as a repair.
+
 ## Evidence format and privacy
 
 A snapshot envelope has kind veyrost-review-snapshot and schemaVersion 1. Its report has schemaVersion 2 and only these portable fields: tool/version, UTC generation timestamp, summary, checks, findings and coverage. The envelope includes a SHA-256 integrity digest.
