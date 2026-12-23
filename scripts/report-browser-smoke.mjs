@@ -285,6 +285,47 @@ try {
   const extractPdfText = !pdfTextTool.error && pdfTextTool.status === 0;
   const browserErrors = [];
   const remoteRequests = [];
+  let checkedLargeDefaultTextPages = 0;
+  // Respect an actual browser default text-size preference of 200%, not just device density.
+  for (const width of [320, 640]) {
+    const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: "block", offline: true });
+    await context.route(/^https?:/i, async route => {
+      remoteRequests.push({ page: "large-default-text", width });
+      await route.abort();
+    });
+    try {
+      for (const file of [longScan, longComparison, longCoverageScan, longCoverageComparison]) {
+        const page = await context.newPage();
+        page.on("pageerror", error => browserErrors.push(error.message));
+        try {
+          await page.goto(pathToFileURL(file).href, { waitUntil: "load", timeout: 15000 });
+          const session = await context.newCDPSession(page);
+          await session.send("Page.setFontSizes", { fontSizes: { standard: 32, fixed: 24 } });
+          const sizes = await page.evaluate(() => ({
+            root: getComputedStyle(document.documentElement).fontSize,
+            body: getComputedStyle(document.body).fontSize,
+            heading: getComputedStyle(document.querySelector("h1")).fontSize,
+            cell: getComputedStyle(document.querySelector("table td")).fontSize,
+            viewport: innerWidth,
+            document: document.documentElement.scrollWidth,
+            bodyWidth: document.body.scrollWidth
+          }));
+          const label = path.basename(file) + " at " + width + " CSS px";
+          assert.equal(sizes.root, "32px", "Chromium must apply the larger default font preference");
+          assert.equal(sizes.body, sizes.root, label + " must honor the reader's default text size");
+          assert.equal(sizes.cell, sizes.root, label + " table text must also enlarge");
+          assert.ok(parseFloat(sizes.heading) > 32, label + " heading should retain its hierarchy");
+          assert.ok(sizes.document <= sizes.viewport + 1 && sizes.bodyWidth <= sizes.viewport + 1,
+            label + " must still reflow without horizontal scrolling: " + JSON.stringify(sizes));
+          checkedLargeDefaultTextPages += 1;
+        } finally {
+          await page.close();
+        }
+      }
+    } finally {
+      await context.close();
+    }
+  }
   // A 640-device-pixel surface at 2x scale still offers only 320 CSS pixels.
   // Test effective layout width and density separately, rather than treating DPR as browser zoom.
   const viewports = [[320, 1], [320, 2], [360, 1], [1280, 1]];
@@ -735,9 +776,9 @@ try {
   console.log(JSON.stringify({
     suite: "report-browser-smoke", status: "passed", browser: browser.version(),
     playwright: require("playwright/package.json").version, node: process.version,
-    htmlPages: checkedPages, colorSchemeChecks: checkedColorSchemes, themeChoices: checkedThemeChoices, printPages: checkedPrintPages, forcedColorPages: checkedForcedColorPages, earlyReturnChecks: checkedEarlyReturns, earlyCoverageReturnChecks: checkedCoverageReturns, printedFindingChecks: checkedPrintedFindings, printedFindingPdfs: checkedPrintedFindingPdfs, pdfTextToolAvailable: extractPdfText, svgPages: checkedSvgPages, viewports, remoteRequests: 0,
+    htmlPages: checkedPages, largeDefaultTextPages: checkedLargeDefaultTextPages, colorSchemeChecks: checkedColorSchemes, themeChoices: checkedThemeChoices, printPages: checkedPrintPages, forcedColorPages: checkedForcedColorPages, earlyReturnChecks: checkedEarlyReturns, earlyCoverageReturnChecks: checkedCoverageReturns, printedFindingChecks: checkedPrintedFindings, printedFindingPdfs: checkedPrintedFindingPdfs, pdfTextToolAvailable: extractPdfText, svgPages: checkedSvgPages, viewports, remoteRequests: 0,
     reducedMotion: ["reduce", "no-preference"],
-    coverage: "real offline Chromium; synthetic files; complete/incomplete/comparison/hostile-text, narrow reflow, forced-color keyboard focus, print evidence and SVG motion/score geometry",
+    coverage: "real offline Chromium; synthetic files; complete/incomplete/comparison/hostile-text, narrow reflow and larger browser default text, forced-color keyboard focus, print evidence and SVG motion/score geometry",
     limitations: "not a physical phone, screen-reader audit, or Firefox/WebKit run"
   }));
 } finally {

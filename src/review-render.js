@@ -21,11 +21,12 @@ export function coverageNotice(report) {
   return "INCOMPLETE: the score and findings describe only inspected evidence; do not use this report as a clean gate.";
 }
 // Give evidence more room on narrow screens while retaining semantic table layout.
+// The em breakpoint also allows long table headings to reflow with larger browser default text.
 export const REPORT_NARROW_CSS = "@media screen and (max-width:480px){" +
   "body{margin:16px auto;padding:0 12px}main{padding:12px}" +
   "h1,h2{overflow-wrap:anywhere}main ul{padding-inline-start:20px}main nav ul{padding-inline-start:0}" +
   "th,td{padding:6px 4px}thead th{overflow-wrap:normal}" +
-  "}";
+  "}@media screen and (max-width:18em){thead th{overflow-wrap:anywhere}}";
 function lightThemeCss(root) {
   const within = (...selectors) => selectors.map(selector => root + " " + selector).join(",");
   return root + "{color-scheme:light;background:#f4f7fb;color:#172335}" +
@@ -230,7 +231,7 @@ function renderHtml(result) {
   return "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
     "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">" +
     "<title>VEYROST review — " + safeHtml(result.status) + "</title><style>" +
-    "body{font:16px/1.6 system-ui,sans-serif;background:#0b1020;color:#e8edf7;margin:auto;max-width:1000px;padding:24px}main{padding:24px;border:1px solid #536680;border-radius:16px}" +
+    "body{font:1rem/1.6 system-ui,sans-serif;background:#0b1020;color:#e8edf7;margin:auto;max-width:1000px;padding:24px}main{padding:24px;border:1px solid #536680;border-radius:16px}" +
     "h1,h2{color:#9de6ff}.status{border-left:6px solid #ffcb76;padding:12px;background:#18243a}table{width:100%;border-collapse:collapse}caption{text-align:left;font-weight:600;padding:8px}th,td{text-align:left;padding:8px;border-bottom:1px solid #536680}" +
     "li,p,td,th{overflow-wrap:anywhere}section{margin-top:32px}small{color:#c1cde0}" +
     ".comparison-finding{margin-block:0 16px}.comparison-finding p{margin:0 0 4px}" +
