@@ -32,6 +32,8 @@ Swapping the files reverses the question. For example, if the candidate introduc
 
 ### Receiving saved snapshots
 
+Choose your language in the [localized local review quick-start](review-languages.md) for copyable inspect, HTML and aggregate JSON examples in all nine supported languages.
+
 If a teammate hands you two saved snapshots, check each file from the artifact directory, then compare them. You do not need the original checkout to do this:
 
     veyrost-review inspect before.json
