@@ -6,6 +6,8 @@
 
 <p align="center"><a href="https://veyrost.com/"><img src="https://img.shields.io/badge/Part%20of-VEYROST%20Ecosystem-8b7cf6?style=for-the-badge" alt="Part of VEYROST ecosystem"></a> <a href="https://github.com/Khayom1/Veyrost">Explore VEYROST ↗</a></p>
 
+**Start in your language:** [English](docs/start-here.md#en) · [Тоҷикӣ](docs/start-here.md#tg) · [Русский](docs/start-here.md#ru) · [O‘zbekcha](docs/start-here.md#uz) · [Türkçe](docs/start-here.md#tr) · [Español](docs/start-here.md#es) · [Français](docs/start-here.md#fr) · [Deutsch](docs/start-here.md#de) · [Português](docs/start-here.md#pt)
+
 ## What it does
 
 - Checks README quality, licensing, ignore rules, package metadata, tests, CI, contribution/security documentation, and changelog presence.

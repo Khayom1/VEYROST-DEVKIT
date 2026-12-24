@@ -2,6 +2,12 @@
 
 Contributions are welcome.
 
+New to the tool? The [reader and contributor orientation in nine languages](docs/start-here.md)
+explains the purpose, local source setup, privacy and which documentation
+to read before changing a file. For documentation work, the
+[saved-artifact smoke test](docs/report-selection.md#repeat-the-documentation-check-offline)
+uses frozen synthetic evidence; do not contribute reports from real projects.
+
 ## Development
 
 - Use Node.js 18 or newer.
