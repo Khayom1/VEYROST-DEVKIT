@@ -2,7 +2,7 @@
 
 Contributions are welcome.
 
-New to the tool? The [reader and contributor orientation in nine languages](docs/start-here.md)
+New to the tool? The [reader and contributor orientation in 12 languages](docs/start-here.md)
 explains the purpose, local source setup, privacy and which documentation
 to read before changing a file. For documentation work, the
 [saved-artifact smoke test](docs/report-selection.md#repeat-the-documentation-check-offline)

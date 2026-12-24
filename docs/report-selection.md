@@ -3,9 +3,12 @@
 Use this page after installing VEYROST-DEVKIT and obtaining two existing
 local snapshots. It is a decision guide, not another capture tutorial.
 For copyable commands with a translated explanation, see the
-[nine-language quick start](review-languages.md).
+[12-language quick start](review-languages.md).
 For the exact installed options, use `veyrost-review inspect --help` and
-`veyrost-review compare --help`.
+`veyrost-review compare --help`. If compact Markdown (`summary-md`) or a
+preferred human-readable locale is not listed, use the existing compact
+summary or canonical JSON instead. Translated documentation is not a claim
+that every installed version has all 12 display locales.
 
 ## What question are you answering?
 
@@ -13,7 +16,7 @@ For the exact installed options, use `veyrost-review inspect --help` and
 |---|---|---|
 | Is this one saved snapshot structurally valid, and what coverage does it record? | `inspect`, or `inspect --json` for a script | Capture time, tool/version, coverage and counts, score/grade; no individual findings or file paths. This is not a comparison. |
 | Does this change pass the selected review threshold? | `compare --format summary` for a reader, `compare --format summary-json` for a machine | Aggregate decision, score, counts, before/after coverage and reason codes. No individual evidence or paths. |
-| Which recorded details explain the result? | `compare --format html` for a detailed local review, or full `text`, `markdown` or `json` | Individual evidence, which can include relative filenames and identifiers. HTML supports nine interface languages. Keep detailed files private unless sharing is necessary. |
+| Which recorded details explain the result? | `compare --format html` for a detailed local review, or full `text`, `markdown` or `json` | Individual evidence, which can include relative filenames and identifiers. HTML interface languages depend on the installed revision. Keep detailed files private unless sharing is necessary. |
 | Can a teammate repeat the comparison later? | The original two snapshot files, kept in protected storage | Portable evidence, including relative locations and deterministic fingerprints. Required source artifacts for repeat comparisons; summaries cannot replace them. |
 | Is the project ready to release or safe to use? | Separate actual build, test and review results | No VEYROST-DEVKIT format certifies universal project quality, security, or runtime behavior. |
 
@@ -121,6 +124,9 @@ commands and locale-specific explanation, without duplicating them here.
 | [Français](review-languages.md#fr) | Un instantané : `inspect --json`. Décision sur une modification : `--format summary-json`. Détails : HTML local. | Le code 0 concerne le seuil de comparaison choisi. 4 signifie des éléments incomplets ou incompatibles ; même zéro constat au seuil ne vaut pas validation. Le score ne certifie pas la qualité globale. |
 | [Deutsch](review-languages.md#de) | Eine Momentaufnahme: `inspect --json`. Änderungsentscheidung: `--format summary-json`. Details: lokales HTML. | Code 0 gilt nur für den gewählten Vergleichsschwellenwert. 4 bedeutet unvollständige oder inkompatible Belege; auch null Feststellungen am Schwellenwert ergeben keinen Erfolg. Die Punktzahl ist kein allgemeines Qualitätszertifikat. |
 | [Português](review-languages.md#pt) | Um instantâneo: `inspect --json`. Decisão da alteração: `--format summary-json`. Detalhes: HTML local. | O código 0 refere-se ao limite escolhido na comparação. 4 indica evidência incompleta ou incompatível; nem zero constatações que atinjam o limite significa aprovação. A pontuação não certifica a qualidade geral. |
+| [Italiano](review-languages.md#it) | Un’istantanea: `inspect --json`. Decisione sulla modifica: `--format summary-json`. Dettagli: HTML locale. | Il codice 0 vale per la soglia di confronto scelta; 4 indica evidenza incompleta o incompatibile, anche con zero rilievi alla soglia. Il punteggio non certifica la qualità generale. |
+| [Bahasa Indonesia](review-languages.md#id) | Satu snapshot: `inspect --json`. Keputusan perubahan: `--format summary-json`. Detail: HTML lokal. | Kode 0 hanya berlaku untuk ambang perbandingan yang dipilih. 4 berarti bukti tidak lengkap atau tidak kompatibel; nol temuan yang mencapai ambang bukan kelulusan. Skor bukan sertifikasi kualitas umum. |
+| [Azərbaycanca](review-languages.md#az) | Bir vəziyyət qeydi: `inspect --json`. Dəyişiklik qərarı: `--format summary-json`. Təfərrüatlar: yerli HTML. | 0 kodu yalnız seçilmiş müqayisə həddinə aiddir. 4 natamam və ya uyğunsuz sübutdur; həddə çatan tapıntıların sayı sıfır olsa belə nəticə keçmir. Bal ümumi keyfiyyət sertifikatı deyil. |
 
 Keep the original snapshots private and read the relevant details locally.
 See [the full review guide](review.md), [CLI reference](cli-reference.md)
@@ -134,7 +140,9 @@ From the source checkout, with Node.js installed:
 node --test test/review-docs-smoke.test.js
 ```
 
-The test checks the nine quick-start anchors and fixed example commands,
+The test checks all 12 quick-start anchors, fixed baseline example commands
+(including the English HTML fallback for the added guides), and conditional
+locale examples according to the installed command help,
 then runs the explicit saved-artifact CLI arguments on [frozen synthetic
 snapshots](../test/fixtures/review-docs/README.md) only. It checks HTML
 document language, unchanged JSON aggregate fields, complete and incomplete

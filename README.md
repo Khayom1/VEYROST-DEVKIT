@@ -6,7 +6,7 @@
 
 <p align="center"><a href="https://veyrost.com/"><img src="https://img.shields.io/badge/Part%20of-VEYROST%20Ecosystem-8b7cf6?style=for-the-badge" alt="Part of VEYROST ecosystem"></a> <a href="https://github.com/Khayom1/Veyrost">Explore VEYROST ↗</a></p>
 
-**Start in your language:** [English](docs/start-here.md#en) · [Тоҷикӣ](docs/start-here.md#tg) · [Русский](docs/start-here.md#ru) · [O‘zbekcha](docs/start-here.md#uz) · [Türkçe](docs/start-here.md#tr) · [Español](docs/start-here.md#es) · [Français](docs/start-here.md#fr) · [Deutsch](docs/start-here.md#de) · [Português](docs/start-here.md#pt)
+**Start in your language:** [English](docs/start-here.md#en) · [Тоҷикӣ](docs/start-here.md#tg) · [Русский](docs/start-here.md#ru) · [O‘zbekcha](docs/start-here.md#uz) · [Türkçe](docs/start-here.md#tr) · [Español](docs/start-here.md#es) · [Français](docs/start-here.md#fr) · [Deutsch](docs/start-here.md#de) · [Português](docs/start-here.md#pt) · [Italiano](docs/start-here.md#it) · [Bahasa Indonesia](docs/start-here.md#id) · [Azərbaycanca](docs/start-here.md#az)
 
 ## What it does
 
@@ -121,7 +121,7 @@ The public health score is normalized to 0–100 across nine checks worth 105 po
 ## Verification, comparisons and maintenance
 
 - [Review workflow and limitations](docs/review.md)
-- [Choose the right review artifact](docs/report-selection.md) (aggregate vs detailed, coverage and nine-language decision guidance)
+- [Choose the right review artifact](docs/report-selection.md) (aggregate vs detailed, coverage and 12-language decision guidance)
 - [CLI and configuration reference](docs/cli-reference.md)
 - [Security model](docs/security-model.md), [privacy](docs/privacy.md), [architecture](docs/architecture.md)
 - [Peer comparison](docs/comparison.md) and [reproducible benchmark](docs/benchmark.md)

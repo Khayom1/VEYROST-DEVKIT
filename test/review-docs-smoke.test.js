@@ -9,7 +9,10 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const cli = path.join(root, "src", "review-cli.js");
 const fixtures = path.join(root, "test", "fixtures", "review-docs");
-const locales = ["en","tg","ru","uz","tr","es","fr","de","pt"];
+const locales = ["en","tg","ru","uz","tr","es","fr","de","pt","it","id","az"];
+const additions = locales.slice(9);
+const htmlBaseline = locale => additions.includes(locale) ? "en" : locale;
+const baselineName = locale => additions.includes(locale) ? `review-${locale}-en.html` : `review-${locale}.html`;
 const read = file => fs.readFileSync(path.join(root,file),"utf8");
 const quick = read("docs/review-languages.md");
 const selection = read("docs/report-selection.md");
@@ -17,8 +20,14 @@ const selection = read("docs/report-selection.md");
 const quickCommands = locale => [
   ["inspect","before.json"],
   ["inspect","after.json"],
-  ["compare","before.json","after.json","--fail-on","high","--format","html","--locale",locale,"--output",`review-${locale}.html`],
+  ["compare","before.json","after.json","--fail-on","high","--format","html","--locale",htmlBaseline(locale),"--output",baselineName(locale)],
   ["compare","before.json","after.json","--fail-on","high","--format","summary-json","--output",`summary-${locale}.json`]
+];
+const newHtml = locale => ["compare","before.json","after.json","--fail-on","high","--format","html","--locale",locale,"--output",`review-${locale}.html`];
+const newText = locale => [
+  ["inspect","before.json","--locale",locale],
+  ["compare","before.json","after.json","--fail-on","high","--format","summary","--locale",locale],
+  ["compare","before.json","after.json","--fail-on","high","--format","summary-md","--locale",locale]
 ];
 const selectionCommands = [
   ["inspect","before.json","--json"],
@@ -29,14 +38,21 @@ const selectionCommands = [
 const commandText = commands => commands.map(args=>"veyrost-review "+args.join(" ")).join("\n");
 const fences = (document,language) => [...document.matchAll(new RegExp("```"+language+"\\n([\\s\\S]*?)\\n```","g"))].map(match=>match[1]);
 
-test("nine-language documentation anchors and copyable saved-artifact commands stay aligned", () => {
+test("12-language documentation anchors and copyable saved-artifact commands stay aligned", () => {
   assert.ok(!quick.includes("\ufffd") && !selection.includes("\ufffd"));
   const [header,...sections] = quick.split(/^## ([a-z]{2})$/m);
   assert.deepEqual(sections.filter((_,i)=>i%2===0),locales);
   for(const [i,locale] of locales.entries()) {
     assert.ok(header.includes("](#"+locale+")"));
     const body = sections[2*i+1];
-    assert.deepEqual(fences(body,"sh"),[commandText(quickCommands(locale))]);
+    const expected = [commandText(quickCommands(locale))];
+    if (additions.includes(locale)) {
+      expected.push(commandText([newHtml(locale)]),commandText(newText(locale)));
+      assert.ok(body.includes("veyrost-review compare --help"));
+      assert.ok(body.includes("veyrost-review inspect --help"));
+      assert.ok(body.includes(baselineName(locale)));
+    }
+    assert.deepEqual(fences(body,"sh"),expected);
     assert.ok(body.includes("review-"+locale+".html"));
     assert.ok(body.includes("summary-"+locale+".json"));
     assert.ok(body.includes("review.md#capture-change-compare"));
@@ -121,7 +137,7 @@ function assertAggregate(document,incomplete,threshold) {
 }
 
 for(const incomplete of [false,true]) {
-  test(`actual nine-language quick-start commands preserve ${incomplete?"incomplete exit 4":"complete exit 0"} and canonical output`, t=>{
+  test(`actual 12-guide quick-start commands preserve ${incomplete?"incomplete exit 4":"complete exit 0"} and canonical output`, t=>{
     const {folder,run,unchanged}=setup(t,incomplete?"incomplete.json":"after.json");
     const status=incomplete?4:0;
     let canonical;
@@ -134,14 +150,44 @@ for(const incomplete of [false,true]) {
       assert.doesNotMatch(inspected,/README\.md|\.gitignore|fingerprint|digest/);
       run(html,status);
       run(aggregate,status);
-      const report=fs.readFileSync(path.join(folder,`review-${locale}.html`),"utf8");
-      assert.ok(report.includes('<html lang="'+(locale==="uz"?"uz-Latn":locale)+'"'));
+      const report=fs.readFileSync(path.join(folder,baselineName(locale)),"utf8");
+      assert.ok(report.includes('<html lang="'+(locale==="uz"?"uz-Latn":htmlBaseline(locale))+'"'));
       assert.ok(report.includes(incomplete?"INCOMPLETE":"PASS"));
       if(incomplete) assert.ok(report.includes("AFTER_INCOMPLETE"));
       const machine=fs.readFileSync(path.join(folder,`summary-${locale}.json`),"utf8");
       assertAggregate(JSON.parse(machine),incomplete,"high");
       if(canonical===undefined) canonical=machine;
       else assert.equal(machine,canonical);
+    }
+    // Conditional examples are valid only when that installed command's
+    // actual help lists the corresponding format and locale.
+    const compareHelp=run(["compare","--help"]).stdout;
+    const inspectHelp=run(["inspect","--help"]).stdout;
+    const codes=(help,pattern)=>(help.match(pattern)?.[1]??"").split(",").map(code=>code.trim());
+    const htmlCodes=codes(compareHelp,/HTML(?: interface)?: ([a-z, ]+)/);
+    const textCodes=codes(compareHelp,/summary\/summary-md: ([a-z, ]+)/);
+    const inspectCodes=codes(inspectHelp,/Use --locale CODE for text only: ([a-z, ]+)/);
+    for(const locale of additions) {
+      const supportsHtml=htmlCodes.includes(locale);
+      const htmlArgv=newHtml(locale);
+      const htmlResult=run(htmlArgv,supportsHtml?status:2);
+      const file=path.join(folder,`review-${locale}.html`);
+      if(supportsHtml) {
+        const html=fs.readFileSync(file,"utf8");
+        assert.ok(html.includes('<html lang="'+(locale==="az"?"az-Latn":locale)+'"'));
+        assert.ok(html.includes(incomplete?"INCOMPLETE":"PASS"));
+      } else {
+        assert.equal(htmlResult.stdout,"");
+        assert.ok(!fs.existsSync(file));
+      }
+      for(const [i,args] of newText(locale).entries()) {
+        const supported=(i===0?inspectCodes:textCodes).includes(locale);
+        const result=run(args,supported?(i===0?0:status):2);
+        if(supported) {
+          assert.ok(result.stdout.includes(i===0?"(COMPLETE)":incomplete?"INCOMPLETE":"PASS"));
+          assert.doesNotMatch(result.stdout,/README\.md|\.gitignore|fingerprint|digest/);
+        } else assert.equal(result.stdout,"");
+      }
     }
     assert.equal(run(["compare","before.json","after.json","--fail-on","high","--format","summary-json"],status).stdout,canonical);
     const refused=run(quickCommands("en")[3],2);

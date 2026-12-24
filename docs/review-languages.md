@@ -1,8 +1,14 @@
 # Local review quick-start / Быстрый старт / Роҳнамои кӯтоҳ
 
-[English](#en) · [Тоҷикӣ](#tg) · [Русский](#ru) · [O‘zbekcha](#uz) · [Türkçe](#tr) · [Español](#es) · [Français](#fr) · [Deutsch](#de) · [Português](#pt)
+[English](#en) · [Тоҷикӣ](#tg) · [Русский](#ru) · [O‘zbekcha](#uz) · [Türkçe](#tr) · [Español](#es) · [Français](#fr) · [Deutsch](#de) · [Português](#pt) · [Italiano](#it) · [Bahasa Indonesia](#id) · [Azərbaycanca](#az)
 
-[Choose which artifact to share and read the gate first](report-selection.md#the-decision-in-your-language) — concise guidance in the same nine languages.
+[Choose which artifact to share and read the gate first](report-selection.md#the-decision-in-your-language) — concise guidance in the same 12 documentation languages.
+
+These guides do not add runtime translations. Check the installed
+`veyrost-review compare --help` and `veyrost-review inspect --help` for
+format-specific locale choices; older versions may list fewer languages.
+The three added guides include working English HTML fallback commands and
+separate localized examples to use only when the installed help lists them.
 
 ## en
 
@@ -156,3 +162,105 @@ veyrost-review compare before.json after.json --fail-on high --format summary-js
 Abra `review-pt.html` num navegador local. A escolha determina o idioma da interface HTML; os títulos, explicações e recomendações de cada constatação permanecem em inglês. Os nomes e valores dos campos legíveis por máquina em `summary-pt.json` não dependem do idioma HTML; o resumo omite as constatações individuais e os caminhos dos ficheiros.
 
 Execute os comandos separadamente para verificar os códigos de saída. `inspect` valida as evidências guardadas; o código 0 não significa que a comparação tenha sido aprovada. Em `compare`, 0 significa que a alteração passou a verificação de regressões escolhida; 1, que as regressões atingiram o limiar; 4, que as evidências estão incompletas ou são incompatíveis; 2, que a entrada ou os argumentos são inválidos. Também é possível guardar um relatório com 1 ou 4. O idioma HTML não altera a decisão. Use novos nomes de ficheiros: os existentes não são substituídos. Reveja cada ficheiro antes de o partilhar; até as pontuações e contagens agregadas podem ser confidenciais.
+
+
+## it
+
+**Italiano**
+
+Dopo aver installato VEYROST-DEVKIT, apri un terminale nella cartella locale con due istantanee salvate, `before.json` (base attendibile) e `after.json` (versione candidata). Consulta [come acquisire le istantanee](review.md#capture-change-compare). Per ispezionarle o confrontarle non serve il progetto originale.
+
+Verifica le lingue disponibili in `veyrost-review compare --help` e `veyrost-review inspect --help`. I comandi seguenti usano l'interfaccia HTML inglese compatibile con le versioni precedenti e un riepilogo JSON canonico.
+
+```sh
+veyrost-review inspect before.json
+veyrost-review inspect after.json
+veyrost-review compare before.json after.json --fail-on high --format html --locale en --output review-it-en.html
+veyrost-review compare before.json after.json --fail-on high --format summary-json --output summary-it.json
+```
+
+Se la guida di compare elenca `it` per HTML, puoi creare invece il rapporto in italiano:
+
+```sh
+veyrost-review compare before.json after.json --fail-on high --format html --locale it --output review-it.html
+```
+
+Se la guida del rispettivo comando elenca `it` per inspect e per i formati summary/summary-md, puoi anche usare questi riepiloghi leggibili:
+
+```sh
+veyrost-review inspect before.json --locale it
+veyrost-review compare before.json after.json --fail-on high --format summary --locale it
+veyrost-review compare before.json after.json --fail-on high --format summary-md --locale it
+```
+
+Apri `review-it-en.html` (o `review-it.html` se creato in italiano) nel browser locale. Solo l'interfaccia HTML è tradotta; i singoli rilievi, le spiegazioni e le raccomandazioni rimangono in inglese. `summary-it.json` conserva nomi e valori canonici, senza rilievi individuali e percorsi. Non aggiungere --locale ai formati JSON.
+
+Esegui ogni comando separatamente per leggere il codice di uscita. Inspect con 0 valida una copertura dichiarata completa, non un esito di confronto; compare 0 significa che non vi sono regressioni che raggiungano la soglia scelta, 1 significa che la soglia è raggiunta, 4 evidenza incompleta o incompatibile, 2 input o argomenti non validi. Un rapporto può essere salvato anche con 1 o 4. La lingua non cambia l'esito. Scegli nomi nuovi: i file esistenti non sono sovrascritti. Verifica ogni file prima di condividerlo: anche conteggi e punteggi aggregati possono essere riservati.
+
+
+## id
+
+**Bahasa Indonesia**
+
+Setelah memasang VEYROST-DEVKIT, buka terminal di folder artefak lokal yang berisi dua snapshot tersimpan, `before.json` (dasar tepercaya) dan `after.json` (versi yang ditinjau). Lihat [cara mengambil snapshot](review.md#capture-change-compare). Proyek asli tidak diperlukan untuk memeriksa atau membandingkan snapshot tersimpan.
+
+Periksa pilihan bahasa pada `veyrost-review compare --help` dan `veyrost-review inspect --help`. Perintah berikut menggunakan antarmuka HTML bahasa Inggris yang kompatibel dengan versi sebelumnya dan ringkasan JSON kanonis.
+
+```sh
+veyrost-review inspect before.json
+veyrost-review inspect after.json
+veyrost-review compare before.json after.json --fail-on high --format html --locale en --output review-id-en.html
+veyrost-review compare before.json after.json --fail-on high --format summary-json --output summary-id.json
+```
+
+Jika bantuan compare mencantumkan `id` untuk HTML, Anda dapat membuat laporan berbahasa Indonesia sebagai gantinya:
+
+```sh
+veyrost-review compare before.json after.json --fail-on high --format html --locale id --output review-id.html
+```
+
+Jika bantuan masing-masing perintah mencantumkan `id` untuk inspect dan format summary/summary-md, Anda juga dapat memakai ringkasan yang mudah dibaca ini:
+
+```sh
+veyrost-review inspect before.json --locale id
+veyrost-review compare before.json after.json --fail-on high --format summary --locale id
+veyrost-review compare before.json after.json --fail-on high --format summary-md --locale id
+```
+
+Buka `review-id-en.html` (atau `review-id.html` jika dibuat) di browser lokal. Hanya antarmuka HTML yang diterjemahkan; temuan individual, penjelasan, dan rekomendasi tetap berbahasa Inggris. `summary-id.json` mempertahankan nama dan nilai bidang kanonis, tanpa temuan individual atau jalur berkas. Jangan tambahkan --locale pada format JSON.
+
+Jalankan perintah secara terpisah untuk membaca kode keluar. Inspect dengan 0 menunjukkan cakupan yang dinyatakan lengkap, bukan keputusan perbandingan. Untuk compare, 0 berarti tidak ada regresi yang mencapai ambang terpilih, 1 berarti ambang tercapai, 4 bukti tidak lengkap atau tidak kompatibel, dan 2 masukan atau argumen tidak valid. Laporan dapat tersimpan pada 1 atau 4. Bahasa tidak mengubah keputusan. Gunakan nama berkas baru: berkas yang ada tidak ditimpa. Tinjau berkas sebelum membagikan; skor dan jumlah agregat pun dapat bersifat pribadi.
+
+
+## az
+
+**Azərbaycanca (latın qrafikası)**
+
+VEYROST-DEVKIT-i quraşdırdıqdan sonra iki saxlanmış vəziyyət qeydi olan yerli qovluqda terminalı açın: `before.json` (etibarlı əsas) və `after.json` (nəzərdən keçirilən versiya). [Vəziyyət qeydlərinin yaradılmasına](review.md#capture-change-compare) baxın. Saxlanmış qeydləri yoxlamaq və müqayisə etmək üçün ilkin layihə tələb olunmur.
+
+`veyrost-review compare --help` və `veyrost-review inspect --help` əmrlərində mövcud dilləri yoxlayın. Aşağıdakı əmrlər əvvəlki versiyalarla uyğun olan ingiliscə HTML interfeysindən və kanonik JSON xülasəsindən istifadə edir.
+
+```sh
+veyrost-review inspect before.json
+veyrost-review inspect after.json
+veyrost-review compare before.json after.json --fail-on high --format html --locale en --output review-az-en.html
+veyrost-review compare before.json after.json --fail-on high --format summary-json --output summary-az.json
+```
+
+Compare köməyi HTML üçün `az` dilini göstərirsə, bunun əvəzinə azərbaycanca hesabat yarada bilərsiniz:
+
+```sh
+veyrost-review compare before.json after.json --fail-on high --format html --locale az --output review-az.html
+```
+
+Müvafiq əmrlərin köməyi inspect və summary/summary-md formatları üçün `az` dilini göstərirsə, bu oxuna bilən xülasələrdən də istifadə edə bilərsiniz:
+
+```sh
+veyrost-review inspect before.json --locale az
+veyrost-review compare before.json after.json --fail-on high --format summary --locale az
+veyrost-review compare before.json after.json --fail-on high --format summary-md --locale az
+```
+
+`review-az-en.html` faylını (və ya yaradılıbsa `review-az.html` faylını) yerli brauzerdə açın. Yalnız HTML interfeysi tərcümə olunur; ayrı-ayrı tapıntılar, izahlar və tövsiyələr ingiliscə qalır. `summary-az.json` sahələrin kanonik ad və dəyərlərini saxlayır; ayrı-ayrı tapıntılar və fayl yolları daxil edilmir. JSON formatlarına --locale əlavə etməyin.
+
+Çıxış kodunu oxumaq üçün əmrləri ayrıca icra edin. Inspect üçün 0 elan edilmiş əhatənin tam olduğunu göstərir, müqayisə qərarı deyil. Compare üçün 0 seçilmiş həddə çatan pisləşmənin olmadığını, 1 həddə çatıldığını, 4 sübutların natamam və ya uyğunsuz olduğunu, 2 giriş və ya arqumentin etibarsız olduğunu bildirir. 1 və ya 4 olduqda da hesabat saxlanıla bilər. Dil qərarı dəyişdirmir. Yeni fayl adlarından istifadə edin: mövcud fayllar əvəzlənmir. Paylaşmazdan əvvəl hər faylı nəzərdən keçirin; ümumi ballar və saylar da məxfi ola bilər.

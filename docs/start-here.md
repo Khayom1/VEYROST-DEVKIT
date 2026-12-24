@@ -1,10 +1,13 @@
 # Start here — VEYROST-DEVKIT
 
-[English](#en) · [Тоҷикӣ](#tg) · [Русский](#ru) · [O‘zbekcha](#uz) · [Türkçe](#tr) · [Español](#es) · [Français](#fr) · [Deutsch](#de) · [Português](#pt)
+[English](#en) · [Тоҷикӣ](#tg) · [Русский](#ru) · [O‘zbekcha](#uz) · [Türkçe](#tr) · [Español](#es) · [Français](#fr) · [Deutsch](#de) · [Português](#pt) · [Italiano](#it) · [Bahasa Indonesia](#id) · [Azərbaycanca](#az)
 
 This is an orientation for readers and new contributors, before installing
 the tool or making any report. You can read it without running a command.
 The linked quick starts are for people with existing saved snapshots.
+Documentation covers 12 languages; available HTML and human CLI display
+locales may differ by installed revision. Check command help before using
+localized report options. The new guides include an English fallback.
 
 ## en
 
@@ -101,6 +104,34 @@ The linked quick starts are for people with existing saved snapshots.
 - O processamento é local, sem conta, chave de API ou pacotes adicionais obrigatórios de execução. Os instantâneos portáteis omitem texto-fonte e valores de credenciais, mas caminhos, pontuações e outras informações podem ser privados; o relatório local completo pode conter caminho absoluto. A ferramenta não envia dados. [Privacidade](privacy.md).
 - Para experimentar, use Node.js 18 ou mais recente e [instalação a partir do código-fonte](../README.md#install-from-source). Obter o código pode exigir internet; depois, a execução ou a instalação do pacote local pode ser offline. Não se afirma que haja publicação no npm. Confira [a ajuda](#local-help-checks), depois [o início rápido em português](review-languages.md#pt) e [a escolha de relatório](report-selection.md#the-decision-in-your-language).
 - Para contribuir, leia [as instruções de contribuição](../CONTRIBUTING.md), escolha uma tarefa pequena de documentação ou teste e use [o teste de documentação sintética](report-selection.md#repeat-the-documentation-check-offline). Não anexe relatórios privados reais ou credenciais a uma questão pública.
+
+
+## it
+
+**Italiano — che cos'è questo progetto?**
+
+- VEYROST-DEVKIT è uno strumento locale open source per la manutenzione dei repository e la revisione delle modifiche. Esegue controlli limitati di manutenzione e del testo selezionato, distingue i problemi esistenti dalle nuove regressioni e indica la copertura. Non esegue il codice del progetto, non sostituisce i test reali e non certifica sicurezza o qualità.
+- L'elaborazione avviene in locale, senza account, chiave API o pacchetti di esecuzione aggiuntivi obbligatori. Le istantanee portatili omettono il codice sorgente e i valori delle credenziali, ma percorsi, punteggi e altre informazioni possono essere riservati; il rapporto locale completo può contenere un percorso assoluto. Lo strumento non carica dati. Leggi [privacy](privacy.md).
+- Per provarlo, usa Node.js 18 o successivo e [l'installazione dal sorgente](../README.md#install-from-source). Ottenere il sorgente può richiedere Internet; dopo, l'esecuzione o l'installazione del pacchetto locale può avvenire offline. Non si dichiara una pubblicazione pubblica su npm. Inizia dalle [verifiche della guida](#local-help-checks), poi dalla [guida rapida in italiano](review-languages.md#it) e dalla [scelta del rapporto](report-selection.md#the-decision-in-your-language). La traduzione della documentazione non garantisce la disponibilità della stessa lingua nella versione installata.
+- Per contribuire, leggi [le istruzioni](../CONTRIBUTING.md), scegli una modifica mirata di documentazione o test e usa [il test di documentazione con dati sintetici](report-selection.md#repeat-the-documentation-check-offline). Non allegare rapporti privati reali o credenziali a una segnalazione pubblica.
+
+## id
+
+**Bahasa Indonesia — apa proyek ini?**
+
+- VEYROST-DEVKIT adalah alat lokal sumber terbuka untuk pemeliharaan repositori dan peninjauan perubahan. Alat ini menjalankan pemeriksaan terbatas terhadap kerapian proyek dan teks terpilih, membedakan masalah yang sudah ada dari regresi baru, dan melaporkan cakupan. Alat ini tidak menjalankan kode proyek, menggantikan pengujian nyata, atau memberikan sertifikasi keamanan dan kualitas.
+- Pemrosesan berlangsung secara lokal tanpa akun, kunci API, atau paket runtime tambahan yang wajib. Snapshot portabel tidak memuat teks sumber maupun nilai kredensial, tetapi jalur berkas, skor, dan bukti lainnya dapat bersifat pribadi; laporan lokal lengkap dapat memuat jalur absolut. Alat ini tidak mengunggah data. Baca [privasi](privacy.md).
+- Untuk mencoba, gunakan Node.js 18 atau lebih baru dan [pemasangan dari sumber](../README.md#install-from-source). Mendapatkan sumber mungkin memerlukan internet; setelah itu, program dapat dijalankan atau paket lokal dipasang secara offline. Tidak ada klaim rilis npm publik. Mulailah dengan [pemeriksaan bantuan](#local-help-checks), lalu [panduan singkat bahasa Indonesia](review-languages.md#id) dan [pemilihan laporan](report-selection.md#the-decision-in-your-language). Bahasa dokumentasi tidak menjamin bahasa antarmuka yang sama tersedia pada versi terpasang.
+- Untuk berkontribusi, baca [panduan kontribusi](../CONTRIBUTING.md), pilih tugas kecil dokumentasi atau pengujian, dan gunakan [pengujian dokumentasi dengan data sintetis](report-selection.md#repeat-the-documentation-check-offline). Jangan lampirkan laporan pribadi nyata atau kredensial pada isu publik.
+
+## az
+
+**Azərbaycanca — bu layihə nədir?**
+
+- VEYROST-DEVKIT repozitorilərin saxlanması və dəyişikliklərin nəzərdən keçirilməsi üçün açıq mənbəli yerli alətdir. Layihənin nizamı və seçilmiş mətn üzrə məhdud yoxlamalar aparır, mövcud problemləri yeni pisləşmələrdən ayırır və əhatəni göstərir. Layihə kodunu icra etmir, real testləri əvəzləmir, təhlükəsizlik və keyfiyyəti sertifikatlaşdırmır.
+- Emal yerli aparılır; hesab, API açarı və əlavə məcburi icra paketləri tələb olunmur. Daşına bilən vəziyyət qeydlərində mənbə mətni və məxfi giriş məlumatlarının dəyərləri saxlanmır, lakin fayl yolları, ballar və digər məlumatlar məxfi ola bilər. Tam yerli hesabatda mütləq yol ola bilər. Alət məlumatı yükləmir. [Məxfilik](privacy.md) bölməsini oxuyun.
+- Sınamaq üçün Node.js 18 və ya daha yeni versiya ilə [mənbə kodundan quraşdırmanı](../README.md#install-from-source) seçin. Mənbə kodunu əldə etmək internet tələb edə bilər; sonra yerli işlətmək və ya paketi oflayn quraşdırmaq mümkündür. Açıq npm buraxılışı iddia edilmir. Əvvəl [kömək əmrlərini](#local-help-checks), sonra [azərbaycanca qısa bələdçini](review-languages.md#az) və [hesabat seçimini](report-selection.md#the-decision-in-your-language) oxuyun. Sənədlərin dili quraşdırılmış versiyada həmin interfeys dilinin mövcudluğuna zəmanət vermir.
+- Töhfə vermək üçün [töhfə qaydalarını](../CONTRIBUTING.md) oxuyun, kiçik sənəd və ya test tapşırığı seçin və [sintetik sənəd testindən](report-selection.md#repeat-the-documentation-check-offline) istifadə edin. İctimai məsələyə real məxfi hesabat və ya giriş məlumatları əlavə etməyin.
 
 ## Local help checks
 

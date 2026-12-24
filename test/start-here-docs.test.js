@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const root=fileURLToPath(new URL("../",import.meta.url));
 const read=name=>fs.readFileSync(path.join(root,name),"utf8");
-const locales=["en","tg","ru","uz","tr","es","fr","de","pt"];
+const locales=["en","tg","ru","uz","tr","es","fr","de","pt","it","id","az"];
 const onboarding=read("docs/start-here.md");
 
 test("multilingual start-here navigation reaches existing local setup, review and contributor guides",()=>{
