@@ -186,7 +186,15 @@ function renderMarkdown(result) {
   for (const [key,title] of GROUPS) lines.push("| " + safeMarkdown(title) + " | " + result[key].length + " |");
   if (result.reasons.length) lines.push("","**Reasons:** " + result.reasons.map(safeMarkdown).join(", "));
   lines.push("","## Coverage","");
-  for (const line of coverageLines(result)) lines.push("- " + safeMarkdown(line));
+  // Keep existing coverage details under their corresponding snapshot heading.
+  for (const [name, title] of [["before", "Before snapshot"], ["after", "After snapshot"]]) {
+    const coverage = result[name].coverage;
+    lines.push("### " + title, "", safeMarkdown(coverageSummary(coverage)), "");
+    if (coverage.issues.length) {
+      for (const issue of coverage.issues) lines.push("- " + safeMarkdown(issue.code + " " + issue.path));
+    } else lines.push("No coverage issues were recorded.");
+    lines.push("");
+  }
   for (const [key,title] of GROUPS) {
     lines.push("","## " + safeMarkdown(title) + (!result.comparable && ["introduced","worsened"].includes(key) ? " (provisional)" : ""),"");
     if (!result[key].length) lines.push("None observed.");
