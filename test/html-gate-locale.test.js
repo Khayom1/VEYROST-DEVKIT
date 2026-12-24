@@ -18,9 +18,12 @@ const labels={
  es:["crítico","alto","medio","bajo","informativo","desactivado"],
  fr:["critique","élevé","moyen","faible","informatif","désactivé"],
  de:["kritisch","hoch","mittel","niedrig","informativ","deaktiviert"],
- pt:["crítico","alto","médio","baixo","informativo","desativado"]
+ pt:["crítico","alto","médio","baixo","informativo","desativado"],
+ it:["critica","alta","media","bassa","informativa","disattivata"],
+ id:["kritis","tinggi","sedang","rendah","informasi","nonaktif"],
+ az:["kritik","yüksək","orta","aşağı","məlumat","söndürülüb"]
 };
-const disabled={tg:"Ҳадди натиҷаҳо ғайрифаъол",ru:"Порог замечаний отключён",uz:"Holatlar chegarasi o‘chirilgan",tr:"Bulgu eşiği devre dışı",es:"El umbral de hallazgos está desactivado",fr:"Le seuil des constats est désactivé",de:"Der Schwellenwert für Feststellungen ist deaktiviert",pt:"O limiar de constatações está desativado"};
+const disabled={tg:"Ҳадди натиҷаҳо ғайрифаъол",ru:"Порог замечаний отключён",uz:"Holatlar chegarasi o‘chirilgan",tr:"Bulgu eşiği devre dışı",es:"El umbral de hallazgos está desactivado",fr:"Le seuil des constats est désactivé",de:"Der Schwellenwert für Feststellungen ist deaktiviert",pt:"O limiar de constatações está desativado",it:"La soglia dei rilievi è disattivata",id:"Ambang temuan dinonaktifkan",az:"Aşkarlanan hallar üçün hədd söndürülüb"};
 
 test("localized comparison HTML explains the unchanged finding threshold and preserves canonical codes", (t)=>{
  const root=fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()),"devkit-gate-locale-"));

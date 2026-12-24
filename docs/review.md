@@ -201,7 +201,7 @@ The format does not change the decision. If a comparison fails its threshold or 
 
 ### HTML report languages
 
-Use `--format html --locale CODE` when generating a scanner or comparison report. Supported codes are `en` (English, default), `tg` (Tajik), `ru` (Russian), `uz` (Uzbek in Latin script), `tr` (Turkish), `es` (Spanish), `fr` (French), `de` (German) and `pt` (Portuguese).
+Use `--format html --locale CODE` when generating a scanner or comparison report. Supported codes are `en` (English, default), `tg` (Tajik), `ru` (Russian), `uz` (Uzbek in Latin script), `tr` (Turkish), `es` (Spanish), `fr` (French), `de` (German), `pt` (Portuguese), `it` (Italian), `id` (Indonesian) and `az` (Azerbaijani in Latin script).
 
     veyrost-review compare before.json after.json --format html --locale uz --output review-uz.html
 

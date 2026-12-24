@@ -552,6 +552,47 @@ try {
     } finally { fs.closeSync(descriptor); }
     run(reviewBin, ["compare", before.file, file], 2);
   });
+  check("both installed HTML entrypoints localize twelve interfaces without changing saved evidence", () => {
+    const project = path.join(temporary, "localized-workshop");
+    fs.mkdirSync(project);
+    fs.writeFileSync(path.join(project, "README.md"), "# Ordinary workshop notes\n");
+    fs.writeFileSync(path.join(project, "veyrost.config.json"), JSON.stringify({ maxFileBytes: 128 }));
+    const original = snapshot(project, "localized-complete");
+    const locales = {
+      en: ["en", "In this report"], tg: ["tg", "Дар ин гузориш"], ru: ["ru", "В этом отчёте"],
+      uz: ["uz-Latn", "Ushbu hisobotda"], tr: ["tr", "Bu raporda"], es: ["es", "En este informe"],
+      fr: ["fr", "Dans ce rapport"], de: ["de", "In diesem Bericht"], pt: ["pt", "Neste relatório"],
+      it: ["it", "In questo rapporto"], id: ["id", "Dalam laporan ini"], az: ["az-Latn", "Bu hesabatda"]
+    };
+    const oldEvidence = fs.readFileSync(original.file);
+    for (const [locale, [lang, contents]] of Object.entries(locales)) {
+      for (const report of [
+        run(legacyBin, [project, "--format", "html", "--locale", locale]).stdout,
+        run(reviewBin, ["compare", original.file, original.file, "--format", "html", "--locale", locale]).stdout
+      ]) {
+        assert.ok(report.includes('<html lang="' + lang + '">'));
+        assert.ok(report.includes('id="report-contents" tabindex="-1">' + contents + '</h2>'));
+      }
+    }
+    fs.writeFileSync(path.join(project, "notes.md"), "Ordinary workshop notes.\n".repeat(40));
+    const partial = snapshot(project, "localized-partial", 4);
+    const newEvidence = fs.readFileSync(partial.file);
+    const expected = run(reviewBin, ["compare", original.file, partial.file, "--format", "json"], 4).stdout;
+    for (const [locale, [lang, contents]] of Object.entries(locales)) {
+      for (const report of [
+        run(legacyBin, [project, "--format", "html", "--locale", locale], 4).stdout,
+        run(reviewBin, ["compare", original.file, partial.file, "--format", "html", "--locale", locale], 4).stdout
+      ]) {
+        assert.ok(report.includes('<html lang="' + lang + '">'));
+        assert.ok(report.includes('id="report-contents" tabindex="-1">' + contents + '</h2>'));
+        assert.ok(report.includes("notes.md"), "original evidence path remains visible");
+        assert.ok(report.includes("INCOMPLETE"), "canonical status remains present");
+      }
+    }
+    assert.deepEqual(fs.readFileSync(original.file), oldEvidence);
+    assert.deepEqual(fs.readFileSync(partial.file), newEvidence);
+    assert.equal(run(reviewBin, ["compare", original.file, partial.file, "--format", "json"], 4).stdout, expected);
+  });
   check("missing CLI values are usage errors in both installed binaries", () => {
     run(legacyBin, [clean, "--output"], 2);
     run(legacyBin, [clean, "--config", "--format", "json"], 2);

@@ -101,7 +101,7 @@ In these examples the output is beside, not inside, the scanned project director
 
 ## Choose the HTML report language
 
-Both the scanner and saved-snapshot comparison can generate an offline HTML interface in English (`en`, default), Tajik (`tg`), Russian (`ru`), Uzbek Latin (`uz`), Turkish (`tr`), Spanish (`es`), French (`fr`), German (`de`) and Portuguese (`pt`). Select a language explicitly when generating the report:
+Both the scanner and saved-snapshot comparison can generate an offline HTML interface in English (`en`, default), Tajik (`tg`), Russian (`ru`), Uzbek Latin (`uz`), Turkish (`tr`), Spanish (`es`), French (`fr`), German (`de`), Portuguese (`pt`), Italian (`it`), Indonesian (`id`) and Azerbaijani Latin (`az`). Select a language explicitly when generating the report:
 
     veyrost-devkit ./project --format html --locale tg --output ./project-report-tg.html
     veyrost-review compare ./before.json ./after.json --format html --locale ru --output ./review-ru.html
