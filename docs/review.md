@@ -38,6 +38,14 @@ The guide itself reads no snapshot, executes no examples and writes nothing;
 its exit 0 is not a comparison result. Use `guide --help` for its options, or
 the [CLI reference](cli-reference.md#review) if your version predates the guide.
 
+If the installed guide help lists `--locales`, use
+`veyrost-review guide --locales` to see language names, codes and separate
+availability for compact human review and HTML. This chooser lists the
+actual installed registries, not a scan or comparison result. The HTML
+interface and compact summaries may have different locale support;
+choose a supported code explicitly. The output and help remain local,
+with no project or snapshot access.
+
 If a teammate hands you two saved snapshots, check each file from the artifact directory, then compare them. You do not need the original checkout to do this:
 
     veyrost-review inspect before.json

@@ -99,25 +99,29 @@ The original scanner and formats remain available:
 
 In these examples the output is beside, not inside, the scanned project directory. The scanner gates all observed findings at the configured threshold; the review command gates changes between complete compatible snapshots.
 
-## Read a local command guide in your language
+## Discover supported languages and local review formats
 
-    veyrost-review guide --locale tg
+    veyrost-review guide --locales
+    veyrost-review guide --locale en
 
-The static guide supports the 15 local review text languages listed below. It explains
+The locale chooser lists installed compact review and HTML support separately.
+The static guide supports the 15 local review languages listed below. It explains
 which saved-snapshot inspection or comparison format to select, how to
 read actual exit codes and coverage, and which details to keep private.
 It prints only instructions to stdout: no project or snapshot is read,
 no example runs and no output file is written. English is the default;
 `guide --help` and CLI errors remain English. A guide exit of 0 is not a
-review result. On older installations without `guide`, use the
-[CLI reference](docs/cli-reference.md) and installed command help.
+review result. If installed help does not list `--locales`, check each format's
+help instead. On older installations without `guide`, use the
+[CLI reference](docs/cli-reference.md). See the [review guide](docs/review.md)
+for localized examples.
 
 ## Choose the HTML report language
 
 Both the scanner and saved-snapshot comparison can generate an offline HTML interface in English (`en`, default), Tajik (`tg`), Russian (`ru`), Uzbek Latin (`uz`), Turkish (`tr`), Spanish (`es`), French (`fr`), German (`de`) and Portuguese (`pt`). Select a language explicitly when generating the report:
 
-    veyrost-devkit ./project --format html --locale tg --output ./project-report-tg.html
-    veyrost-review compare ./before.json ./after.json --format html --locale ru --output ./review-ru.html
+    veyrost-devkit ./project --format html --locale en --output ./project-report-en.html
+    veyrost-review compare ./before.json ./after.json --format html --locale en --output ./review-en.html
 
 The language choice translates interface headings, labels, navigation, status explanations and accessible controls. Finding titles, descriptions, recommendations, filenames and identifiers remain in their original language; generated English evidence is marked as English for assistive technologies. Scores, checks, coverage, thresholds and exit codes do not change. Reports work without a translation service or an internet connection.
 
@@ -128,18 +132,18 @@ and `compare --format summary-md` support the original nine locales plus
 Italian (`it`), Indonesian (`id`), Azerbaijani Latin (`az`), Simplified Chinese (`zh`), Hindi (`hi`) and Japanese (`ja`).
 The HTML interface's locale list is separate; check `compare --help` or
 the scanner's help for the HTML codes supported by your installed revision.
-To read a compact comparison in Italian:
+To read an English compact comparison (select the supported locale that you need):
 
-    veyrost-review compare ./before.json ./after.json --format summary --locale it
+    veyrost-review compare ./before.json ./after.json --format summary --locale en
 
-Its labels and gate explanation are localized while scores, counts, exit status and canonical gate/reason codes remain unchanged. It omits individual evidence just like the English summary. English is still the default, and full terminal reports, JSON (including `summary-json`), full Markdown, SVG, badges and command help are not localized.
+Selecting a supported non-English locale translates the compact labels and gate explanation while scores, counts, exit status and canonical gate/reason codes remain unchanged. The compact summary omits individual evidence in every locale. English is still the default, and full terminal reports, JSON (including `summary-json`), full Markdown, SVG, badges and command help are not localized.
 
 ### Compact Markdown review
 
 For a human-readable aggregate handoff as Markdown rather than raw
 terminal text, choose the explicit compact format:
 
-    veyrost-review compare ./before.json ./after.json --format summary-md --locale tg --output ./review-tg.md
+    veyrost-review compare ./before.json ./after.json --format summary-md --locale en --output ./review-en.md
 
 It presents the existing short summary as a heading, list and before/after
 coverage section in any of the 15 local review text languages. Individual findings,
@@ -156,7 +160,7 @@ can contain individual evidence. Use a new output filename.
 Use the same 15 review text locales for the compact text inspection of one existing
 snapshot, without accessing the original project:
 
-    veyrost-review inspect ./before.json --locale tg
+    veyrost-review inspect ./before.json --locale en
 
 It translates the labels and integrity caveat, not the capture values,
 score, grade, counts or canonical coverage status. An incomplete snapshot
@@ -168,7 +172,7 @@ inspection summary; locale and JSON cannot be combined.
 For a Markdown handoff about one saved snapshot, choose the explicit
 compact inspection format:
 
-    veyrost-review inspect ./before.json --format markdown --locale tg --output ./inspection-tg.md
+    veyrost-review inspect ./before.json --format markdown --locale en --output ./inspection-en.md
 
 This is the same seven aggregate information lines, localized heading and
 integrity caveat in literal Markdown. It does not include paths, raw
@@ -187,7 +191,7 @@ existing confirmations. For a saved compact human report in any locale,
 add the explicit `--quiet-save` option to suppress only the acknowledgment:
 
     veyrost-review inspect ./before.json --output ./review.txt --quiet-save
-    veyrost-review compare ./before.json ./after.json --format summary-md --locale tg --output ./review-tg.md --quiet-save
+    veyrost-review compare ./before.json ./after.json --format summary-md --locale en --output ./quiet-review-en.md --quiet-save
 
 The output file and exit code are unchanged; stdout stays empty following a
 completed save, including comparison exits 1 and 4. Errors still appear on

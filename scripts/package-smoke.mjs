@@ -148,6 +148,33 @@ try {
     assert.doesNotMatch(invalid.stderr, /private-unused/);
     assert.deepEqual(fs.readdirSync(consumer).sort(), before);
   });
+  check("installed locale chooser matches the actual compact and HTML locale lists", () => {
+    const before=fs.readdirSync(consumer).sort();
+    const guide=run(reviewBin, ["guide","--help"],0,consumer).stdout;
+    const compare=run(reviewBin, ["compare","--help"],0,consumer).stdout;
+    const human=guide.match(/--locale CODE\s+([a-z, ]+) \(default en\)/)[1].split(", ");
+    const html=compare.match(/HTML: ([a-z, ]+)\n/)[1].split(", ");
+    const result=run(reviewBin, ["guide","--locales"],0,consumer);
+    assert.equal(result.stderr,"");
+    const rows=result.stdout.split("\n").filter(line=>/^[a-z]{2} \| /.test(line))
+      .map(line=>line.split(" | "));
+    assert.deepEqual(rows.map(row=>row[0]),[...new Set([...human,...html])]);
+    for(const [code,name,compact,web] of rows){
+      assert.ok(name);
+      assert.equal(compact,human.includes(code)?"yes":"no");
+      assert.equal(web,html.includes(code)?"yes":"no");
+    }
+    assert.ok(result.stdout.includes("zh | Simplified Chinese (简体中文)"));
+    assert.ok(result.stdout.includes("hi | Hindi (हिन्दी)"));
+    assert.ok(result.stdout.includes("ja | Japanese (日本語)"));
+    const conflict=run(reviewBin,["guide","--locales","--locale","tg"],2,consumer);
+    assert.equal(conflict.stdout,"");
+    assert.match(conflict.stderr,/cannot be combined/);
+    const invalid=run(reviewBin,["guide","--locales","--output","private-not-written"],2,consumer);
+    assert.equal(invalid.stdout,"");
+    assert.doesNotMatch(invalid.stderr,/private-not-written/);
+    assert.deepEqual(fs.readdirSync(consumer).sort(),before);
+  });
   check("installed snapshot and compare help list only their own options", () => {
     const snapshotHelp = run(reviewBin, ["snapshot", "--help"]);
     const compareHelp = run(reviewBin, ["compare", "-h"]);

@@ -52,7 +52,7 @@ checkout itself. Use `--silent` for JSON or SVG on stdout without the npm banner
     veyrost-review snapshot [DIRECTORY] --output FILE [--config FILE]
     veyrost-review compare BEFORE.json AFTER.json [options]
     veyrost-review inspect SNAPSHOT.json [--json | --format markdown] [--locale CODE] [--output FILE] [--quiet-save]
-    veyrost-review guide [--locale CODE]
+    veyrost-review guide [--locale CODE | --locales]
     veyrost-review guide --help
     veyrost-review snapshot --help
     veyrost-review inspect --help
@@ -61,7 +61,7 @@ checkout itself. Use `--silent` for JSON or SVG on stdout without the npm banner
 
 The explicit `guide` command prints a deterministic local command guide, with
 examples of **existing saved-artifact** inspect and compare commands. It accepts
-only `--locale CODE` (or `--locale=CODE`) and help. The 15 local review text codes are
+`--locale CODE` (or `--locale=CODE`), the standalone `--locales` option, and help. The 15 local review text codes are
 `en` (default), `tg`, `ru`, `uz`, `tr`, `es`, `fr`, `de`, `pt`, `it`, `id`,
 `az`, `zh`, `hi`, `ja` (the latest additions are Simplified Chinese, Hindi and Japanese).
 No path or output option is accepted and no examples, scans or comparisons
@@ -69,6 +69,22 @@ are executed. Output is text on stdout; invalid/repeated locale or unexpected
 arguments return exit 2. `guide --help` and `help guide` show the same English
 command-specific help. A guide exit of 0 only means the text printed. The
 selected guide locale does not change any later command or JSON format.
+
+For a format-specific language chooser, run:
+
+    veyrost-review guide --locales
+
+This fixed text lists language names and codes from the installed compact
+human review and HTML registries. The compact column applies to `guide`,
+`inspect` text/Markdown, and `compare --format summary` or `summary-md`;
+HTML is reported separately. A missing HTML locale must be replaced with
+an explicitly supported code such as `en`; the report command does not
+silently change its language. Individual evidence is not translated.
+`--locales` cannot be combined with `--locale`, a value, a path, an
+output option or another report command. It reads nothing, writes no
+report and has no gate result. Check installed `guide --help` before using
+this option on an older revision; the individual command help lists the
+supported locales there.
 
 Snapshot requires a new explicit output file outside the target directory. A complete capture succeeds even with debt. It saves incomplete evidence but exits 4. Snapshot accepts output/config/help options only; it does not suppress findings with a threshold.
 

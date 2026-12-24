@@ -10,6 +10,7 @@ import { createSnapshot, readSnapshot, serializeSnapshot, SnapshotError } from "
 import { compareSnapshots } from "./review-compare.js";
 import { renderSnapshotInspection, renderSnapshotInspectionMarkdown } from "./review-inspect.js";
 import { renderReviewGuide } from "./review-guide.js";
+import { renderReviewLocales } from "./review-languages.js";
 import { localizedReviewSaveNotice } from "./review-save-notice.js";
 import { renderComparison, safeTerminal } from "./review-render.js";
 import { isHtmlLocale, HTML_LOCALES, HTML_LOCALE_LIST } from "./html-locale.js";
@@ -53,8 +54,14 @@ export function parseReviewArgs(argv) {
     for (let index = 1; index < argv.length; index += 1) {
       const arg = argv[index];
       if (["--help","-h"].includes(arg)) { result.help = true; continue; }
+      if (arg === "--locales") {
+        if (result.listLocales) throw new UsageError("An option was supplied more than once.");
+        result.listLocales = true;
+        continue;
+      }
+      if (arg.startsWith("--locales=")) throw new UsageError("--locales does not take a value.");
       if (arg !== "--locale" && !arg.startsWith("--locale=")) {
-        throw new UsageError("Guide accepts only --locale CODE or --help.");
+        throw new UsageError("Guide accepts --locale CODE, --locales or --help.");
       }
       if (result.locale !== undefined) throw new UsageError("An option was supplied more than once.");
       const value = arg === "--locale" ? argv[++index] : arg.slice(9);
@@ -63,6 +70,9 @@ export function parseReviewArgs(argv) {
       }
       result.locale = value;
       if (!isReviewLocale(result.locale)) throw new UsageError("Guide locale must be one of: " + REVIEW_LOCALE_LIST + ".");
+    }
+    if (result.listLocales && result.locale !== undefined) {
+      throw new UsageError("--locales cannot be combined with --locale CODE.");
     }
     return result;
   }
@@ -153,8 +163,9 @@ export function reviewHelp(command) {
     return [
       "VEYROST REVIEW GUIDE — print a localized, static overview of saved-snapshot commands",
       "",
-      "Usage: veyrost-review guide [--locale CODE]",
+      "Usage: veyrost-review guide [--locale CODE | --locales]",
       "  --locale CODE    " + REVIEW_LOCALE_LIST + " (default en)",
+      "  --locales        Show language names and actual compact review / HTML availability",
       "  --help, -h       Show guide help",
       "",
       "Prints instructions only; does not execute examples, read projects or snapshots, or write files.",
@@ -259,7 +270,7 @@ export function reviewHelp(command) {
     "  veyrost-review snapshot [DIRECTORY] --output FILE [--config FILE]",
     "  veyrost-review compare BEFORE.json AFTER.json [options]",
     "  veyrost-review inspect SNAPSHOT.json [--json | --format markdown] [--locale CODE] [--output FILE] [--quiet-save]",
-    "  veyrost-review guide [--locale CODE]",
+    "  veyrost-review guide [--locale CODE | --locales]",
     "  veyrost-review help [snapshot|inspect|compare|guide]",
     "  Use help COMMAND for command-specific examples.",
     "",
@@ -325,7 +336,10 @@ export function runReview(argv = process.argv.slice(2), io = process) {
     const options = parseReviewArgs(argv);
     if (options.help) { io.stdout.write(reviewHelp(options.command)); return 0; }
     if (options.version) { io.stdout.write(TOOL_VERSION + "\n"); return 0; }
-    if (options.command === "guide") { io.stdout.write(renderReviewGuide(options.locale)); return 0; }
+    if (options.command === "guide") {
+      io.stdout.write(options.listLocales ? renderReviewLocales() : renderReviewGuide(options.locale));
+      return 0;
+    }
     if (options.command === "snapshot") {
       const root = path.resolve(options.target);
       let stat;
