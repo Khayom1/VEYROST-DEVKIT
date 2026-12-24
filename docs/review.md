@@ -32,6 +32,12 @@ Swapping the files reverses the question. For example, if the candidate introduc
 
 ### Receiving saved snapshots
 
+For a short local guide to choosing an aggregate or detailed saved-snapshot
+view, run `veyrost-review guide --locale tg` (or another supported locale).
+The guide itself reads no snapshot, executes no examples and writes nothing;
+its exit 0 is not a comparison result. Use `guide --help` for its options, or
+the [CLI reference](cli-reference.md#review) if your version predates the guide.
+
 If a teammate hands you two saved snapshots, check each file from the artifact directory, then compare them. You do not need the original checkout to do this:
 
     veyrost-review inspect before.json

@@ -118,6 +118,33 @@ try {
     assert.match(help, /compare/);
   });
 
+  check("installed static guide prints all nine localized saved-artifact instructions without project access", () => {
+    const headings = {
+      en:"VEYROST REVIEW — local command guide", tg:"VEYROST REVIEW — роҳнамои фармонҳои маҳаллӣ",
+      ru:"VEYROST REVIEW — справочник локальных команд", uz:"VEYROST REVIEW — mahalliy buyruqlar qo‘llanmasi",
+      tr:"VEYROST REVIEW — yerel komut kılavuzu", es:"VEYROST REVIEW — guía de comandos locales",
+      fr:"VEYROST REVIEW — guide des commandes locales", de:"VEYROST REVIEW — Anleitung für lokale Befehle",
+      pt:"VEYROST REVIEW — guia de comandos locais"
+    };
+    const before = fs.readdirSync(consumer).sort();
+    const ordinary = run(reviewBin, ["guide"], 0, consumer);
+    assert.equal(ordinary.stdout, run(reviewBin, ["guide", "--locale=en"], 0, consumer).stdout);
+    for (const [locale, heading] of Object.entries(headings)) {
+      const result = run(reviewBin, ["guide", "--locale", locale], 0, consumer);
+      assert.equal(result.stderr, "");
+      assert.ok(result.stdout.startsWith(heading + "\n"));
+      assert.ok(result.stdout.includes(`veyrost-review inspect SNAPSHOT.json --locale ${locale}`));
+      assert.ok(result.stdout.includes(`veyrost-review compare BEFORE.json AFTER.json --format summary --locale ${locale}`));
+      assert.ok(result.stdout.includes("veyrost-review compare BEFORE.json AFTER.json --format summary-json"));
+      assert.ok(result.stdout.includes("--fail-on none"));
+    }
+    const help = run(reviewBin, ["guide", "--help"], 0, consumer);
+    assert.equal(help.stdout, run(reviewBin, ["help", "guide"], 0, consumer).stdout);
+    const invalid = run(reviewBin, ["guide", "--output", "private-unused.json"], 2, consumer);
+    assert.equal(invalid.stdout, "");
+    assert.doesNotMatch(invalid.stderr, /private-unused/);
+    assert.deepEqual(fs.readdirSync(consumer).sort(), before);
+  });
   check("installed snapshot and compare help list only their own options", () => {
     const snapshotHelp = run(reviewBin, ["snapshot", "--help"]);
     const compareHelp = run(reviewBin, ["compare", "-h"]);

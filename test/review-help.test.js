@@ -35,7 +35,7 @@ test("top-level review help without arguments or with a help option lists all re
 test("review help can be requested as a command without snapshot inputs", () => {
   const index = help([]);
   assert.equal(help(["help"]), index);
-  assert.match(index, /veyrost-review help \[snapshot\|inspect\|compare\]/);
+  assert.match(index, /veyrost-review help \[snapshot\|inspect\|compare\|guide\]/);
   for (const command of ["snapshot", "inspect", "compare"]) {
     assert.equal(help(["help", command]), help([command, "--help"]));
   }
@@ -43,7 +43,7 @@ test("review help can be requested as a command without snapshot inputs", () => 
     const result = run(["help", ...topic]);
     assert.equal(result.status, 2);
     assert.equal(result.stdout, "");
-    assert.equal(result.stderr, "VEYROST REVIEW: Use veyrost-review help [snapshot|inspect|compare].\n");
+    assert.equal(result.stderr, "VEYROST REVIEW: Use veyrost-review help [snapshot|inspect|compare|guide].\n");
   }
 });
 

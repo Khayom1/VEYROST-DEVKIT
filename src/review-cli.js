@@ -9,13 +9,14 @@ import { describeTargetStatError } from "./target-diagnostic.js";
 import { createSnapshot, readSnapshot, serializeSnapshot, SnapshotError } from "./review-snapshot.js";
 import { compareSnapshots } from "./review-compare.js";
 import { renderSnapshotInspection } from "./review-inspect.js";
+import { renderReviewGuide } from "./review-guide.js";
 import { renderComparison, safeTerminal } from "./review-render.js";
 import { isHtmlLocale, HTML_LOCALE_LIST } from "./html-locale.js";
 import { writeOutput, validateOutputPath, validateOutputSize, OutputError } from "./output.js";
 
 class UsageError extends Error {}
 const standaloneVersion = "Use --version by itself.";
-const reviewCommands = new Set(["snapshot", "inspect", "compare"]);
+const reviewCommands = new Set(["snapshot", "inspect", "compare", "guide"]);
 function requireValue(option, value, separated) {
   if (!value || (separated && value.startsWith("-"))) throw new UsageError(option + " requires a value (use = or ./ for dash-prefixed paths).");
   return value;
@@ -31,14 +32,33 @@ export function parseReviewArgs(argv) {
   }
   if (argv[0] === "help") {
     if (argv.length > 2 || (argv.length === 2 && !reviewCommands.has(argv[1]))) {
-      throw new UsageError("Use veyrost-review help [snapshot|inspect|compare].");
+      throw new UsageError("Use veyrost-review help [snapshot|inspect|compare|guide].");
     }
     result.command = argv[1] ?? null;
     result.help = true;
     return result;
   }
   result.command = argv[0];
-  if (!reviewCommands.has(result.command)) throw new UsageError("Expected snapshot, inspect or compare; use --help for examples.");
+  if (!reviewCommands.has(result.command)) throw new UsageError("Expected snapshot, inspect, compare or guide; use --help for examples.");
+  // The guide accepts no local paths or output options, and never falls
+  // through to the saved-artifact or scanner command parser.
+  if (result.command === "guide") {
+    for (let index = 1; index < argv.length; index += 1) {
+      const arg = argv[index];
+      if (["--help","-h"].includes(arg)) { result.help = true; continue; }
+      if (arg !== "--locale" && !arg.startsWith("--locale=")) {
+        throw new UsageError("Guide accepts only --locale CODE or --help.");
+      }
+      if (result.locale !== undefined) throw new UsageError("An option was supplied more than once.");
+      const value = arg === "--locale" ? argv[++index] : arg.slice(9);
+      if (!value || (arg === "--locale" && value.startsWith("-"))) {
+        throw new UsageError("Guide --locale requires one language code.");
+      }
+      result.locale = value;
+      if (!isHtmlLocale(result.locale)) throw new UsageError("Guide locale must be one of: " + HTML_LOCALE_LIST + ".");
+    }
+    return result;
+  }
   const positional = [], seen = new Set();
   let afterSeparator = false;
   for (let index = 1; index < argv.length; index += 1) {
@@ -101,6 +121,19 @@ export function parseReviewArgs(argv) {
   return result;
 }
 export function reviewHelp(command) {
+  if (command === "guide") {
+    return [
+      "VEYROST REVIEW GUIDE — print a localized, static overview of saved-snapshot commands",
+      "",
+      "Usage: veyrost-review guide [--locale CODE]",
+      "  --locale CODE    " + HTML_LOCALE_LIST + " (default en)",
+      "  --help, -h       Show guide help",
+      "",
+      "Prints instructions only; does not execute examples, read projects or snapshots, or write files.",
+      "The selected language applies only to the guide. CLI help and errors remain English.",
+      ""
+    ].join("\n");
+  }
   if (command === "snapshot") {
     return [
       "VEYROST REVIEW SNAPSHOT — capture portable repository evidence",
@@ -190,7 +223,8 @@ export function reviewHelp(command) {
     "  veyrost-review snapshot [DIRECTORY] --output FILE [--config FILE]",
     "  veyrost-review compare BEFORE.json AFTER.json [options]",
     "  veyrost-review inspect SNAPSHOT.json [--json | --locale CODE] [--output FILE]",
-    "  veyrost-review help [snapshot|inspect|compare]",
+    "  veyrost-review guide [--locale CODE]",
+    "  veyrost-review help [snapshot|inspect|compare|guide]",
     "  Use help COMMAND for command-specific examples.",
     "",
     "Snapshot captures existing debt; a complete capture exits 0 even with findings.",
@@ -241,6 +275,7 @@ export function runReview(argv = process.argv.slice(2), io = process) {
     const options = parseReviewArgs(argv);
     if (options.help) { io.stdout.write(reviewHelp(options.command)); return 0; }
     if (options.version) { io.stdout.write(TOOL_VERSION + "\n"); return 0; }
+    if (options.command === "guide") { io.stdout.write(renderReviewGuide(options.locale)); return 0; }
     if (options.command === "snapshot") {
       const root = path.resolve(options.target);
       let stat;

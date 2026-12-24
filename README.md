@@ -99,6 +99,19 @@ The original scanner and formats remain available:
 
 In these examples the output is beside, not inside, the scanned project directory. The scanner gates all observed findings at the configured threshold; the review command gates changes between complete compatible snapshots.
 
+## Read a local command guide in your language
+
+    veyrost-review guide --locale tg
+
+The static guide supports the nine report languages below. It explains
+which saved-snapshot inspection or comparison format to select, how to
+read actual exit codes and coverage, and which details to keep private.
+It prints only instructions to stdout: no project or snapshot is read,
+no example runs and no output file is written. English is the default;
+`guide --help` and CLI errors remain English. A guide exit of 0 is not a
+review result. On older installations without `guide`, use the
+[CLI reference](docs/cli-reference.md) and installed command help.
+
 ## Choose the HTML report language
 
 Both the scanner and saved-snapshot comparison can generate an offline HTML interface in English (`en`, default), Tajik (`tg`), Russian (`ru`), Uzbek Latin (`uz`), Turkish (`tr`), Spanish (`es`), French (`fr`), German (`de`) and Portuguese (`pt`). Select a language explicitly when generating the report:

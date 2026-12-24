@@ -52,10 +52,22 @@ checkout itself. Use `--silent` for JSON or SVG on stdout without the npm banner
     veyrost-review snapshot [DIRECTORY] --output FILE [--config FILE]
     veyrost-review compare BEFORE.json AFTER.json [options]
     veyrost-review inspect SNAPSHOT.json [--json | --locale CODE] [--output FILE]
+    veyrost-review guide [--locale CODE]
+    veyrost-review guide --help
     veyrost-review snapshot --help
     veyrost-review inspect --help
     veyrost-review compare --help
     node src/review-cli.js --help
+
+The explicit `guide` command prints a deterministic local command guide, with
+examples of **existing saved-artifact** inspect and compare commands. It accepts
+only `--locale CODE` (or `--locale=CODE`) and help. The nine codes are
+`en` (default), `tg`, `ru`, `uz`, `tr`, `es`, `fr`, `de`, `pt`.
+No path or output option is accepted and no examples, scans or comparisons
+are executed. Output is text on stdout; invalid/repeated locale or unexpected
+arguments return exit 2. `guide --help` and `help guide` show the same English
+command-specific help. A guide exit of 0 only means the text printed. The
+selected guide locale does not change any later command or JSON format.
 
 Snapshot requires a new explicit output file outside the target directory. A complete capture succeeds even with debt. It saves incomplete evidence but exits 4. Snapshot accepts output/config/help options only; it does not suppress findings with a threshold.
 
