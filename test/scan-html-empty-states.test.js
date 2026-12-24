@@ -20,7 +20,7 @@ const ordinaryProject = {
 };
 
 function reportSection(html, name) {
-  const contents = html.match(new RegExp('<h2 id="report-' + name + '" tabindex="-1">[^<]+</h2>([\\s\\S]*?)<a class="report-return"'));
+  const contents = html.match(new RegExp('<h2 id="report-' + name + '" tabindex="-1">[^<]+(?:<small class="report-section-coverage" id="report-[a-z]+-coverage">[^<]+</small>)?</h2>([\\s\\S]*?)<a class="report-return"'));
   assert.ok(contents, "expected scan section: " + name);
   return contents[1];
 }

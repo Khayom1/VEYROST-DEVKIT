@@ -9,16 +9,17 @@ import { renderHtml } from "../src/html-report.js";
 
 const cli = fileURLToPath(new URL("../src/cli.js", import.meta.url));
 
-function assertNavigation(html, sections) {
+function assertNavigation(html, sections, state = "") {
   const nav = html.match(/<nav aria-label="Report contents">([\s\S]*?)<\/nav>/)?.[1];
   assert.ok(nav, "scan report has a named navigation landmark");
   assert.ok(nav.includes('<h2 id="report-contents" tabindex="-1">In this report</h2>'));
   const targets = [...nav.matchAll(/<a href="#([^"]+)">([^<]+)<\/a>/g)].map(([, id, title]) => [id, title]);
-  assert.deepEqual(targets, sections);
+  assert.deepEqual(targets, sections.map(([id,title])=>[id,title+(state&&id!=="report-coverage"?" ("+state+")":"")]));
   const back = '<a class="report-return" href="#report-contents">Back to contents</a>';
   for (const [i, [id, title]] of sections.entries()) {
     assert.equal(html.split('id="' + id + '"').length - 1, 1);
-    const heading = '<h2 id="' + id + '" tabindex="-1">' + title + '</h2>';
+    const qualifier = state && id !== "report-coverage" ? ' <small class="report-section-coverage" id="' + id + '-coverage">(' + state + ')</small>' : "";
+    const heading = '<h2 id="' + id + '" tabindex="-1">' + title + qualifier + '</h2>';
     assert.ok(html.includes(heading), id + " targets a focusable heading");
     const next = sections[i + 1]?.[0];
     const end = next ? html.indexOf('<h2 id="' + next + '"') : html.length;
@@ -47,7 +48,7 @@ test("actual scan HTML links to coverage, checks and findings even when scan is 
     const title = expected === 0 ? "Coverage complete" : "Coverage incomplete";
     assert.ok(run.stdout.includes("<title>" + title + " — VEYROST-DEVKIT report</title>"),
       "browser tabs identify the scan's coverage state");
-    assertNavigation(run.stdout, [["report-coverage", "Coverage"], ["report-checks", "Checks"], ["report-findings", "Findings"]]);
+    assertNavigation(run.stdout, [["report-coverage", "Coverage"], ["report-checks", "Checks"], ["report-findings", "Findings"]], expected === 4 ? "incomplete coverage" : "");
   }
 });
 
@@ -56,5 +57,5 @@ test("a scan without coverage metadata has no dead coverage link", () => {
   assert.ok(html.includes("INCOMPLETE / UNKNOWN coverage"));
   assert.ok(html.includes("<title>Coverage unknown — Fixture report</title>"));
   assert.doesNotMatch(html, /report-coverage/);
-  assertNavigation(html, [["report-checks", "Checks"], ["report-findings", "Findings"]]);
+  assertNavigation(html, [["report-checks", "Checks"], ["report-findings", "Findings"]], "unknown coverage");
 });

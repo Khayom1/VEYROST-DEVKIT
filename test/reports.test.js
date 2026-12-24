@@ -27,7 +27,7 @@ test("HTML keeps a readable recommendation with its finding, but no blank label"
   const first = { ...sample.findings[0], recommendation: "Read <draft> & revise the guide." };
   const second = { ...sample.findings[0], title: "Information only", recommendation: null };
   const output = renderHtml({ ...sample, findings: [first, second] });
-  const renderedFindings = output.match(/<ul><li><strong>LOW — Review[^]*?<\/ul>/)[0];
+  const renderedFindings = output.match(/<ul aria-describedby="report-findings-coverage"><li><strong>LOW — Review[^]*?<\/ul>/)[0];
   assert.match(renderedFindings, /<p><strong>Recommendation:<\/strong> Read &lt;draft&gt; &amp; revise the guide\.<\/p><\/li>/);
   assert.equal((renderedFindings.match(/Recommendation:/g) ?? []).length, 1);
 });

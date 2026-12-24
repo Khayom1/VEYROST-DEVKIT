@@ -12,15 +12,22 @@ export function renderHtml(report, locale = "en") {
     : "";
   const status = coverageStatus(report);
   const provisional = status !== "COMPLETE";
+  // A direct contents/fragment jump can put the top coverage warning far off-screen.
+  // Qualify the detailed section's heading and accessible description without
+  // calling individual observed findings inaccurate or changing their data.
+  const sectionCoverage = provisional ? t(status === "UNKNOWN" ? "unknown coverage" : "incomplete coverage") : "";
+  const sectionTitle = (id, title) => t(title) + (id !== "coverage" && sectionCoverage ? " (" + sectionCoverage + ")" : "");
+  const sectionHeading = (id, title) => t(title) + (sectionCoverage ? ' <small class="report-section-coverage" id="report-' + id + '-coverage">(' + sectionCoverage + ')</small>' : "");
+  const sectionDescription = id => sectionCoverage ? ' aria-describedby="report-' + id + '-coverage"' : "";
   const rows = report.checks.map((c) => "<tr><th scope=\"row\">" + htmlCheckLabel(c.id, locale) + "</th><td>" + t(c.passed ? "Passed" : "Review") + "</td><td>" + e(c.points) + "/" + e(c.possible) + "</td></tr>").join("");
-  const findings = report.findings.length ? "<ul>" + report.findings.map((f) =>
+  const findings = report.findings.length ? "<ul" + sectionDescription("findings") + ">" + report.findings.map((f) =>
     "<li><strong>" + htmlRaw(locale, f.severity.toUpperCase() + " — " + f.title) + "</strong><p>" + htmlRaw(locale, f.message) + "</p><small>" +
     htmlRaw(locale, (f.location?.file || "repository") + (f.location?.line ? ":" + f.location.line : ""), "") + "</small>" +
     (f.recommendation ? "<p><strong>" + t("Recommendation:") + "</strong> " + htmlRaw(locale, f.recommendation) + "</p>" : "") + "</li>"
   ).join("") + "</ul>" : "<p>" + t("No findings were observed within the inspected scope.") + "</p>";
   const sections = [...(report.coverage ? [["coverage", "Coverage"]] : []), ["checks", "Checks"], ["findings", "Findings"]];
   const contents = '<nav aria-label="' + t("Report contents") + '"><h2 id="report-contents" tabindex="-1">' + t("In this report") + '</h2><ul>' +
-    sections.map(([id, title]) => '<li><a href="#report-' + id + '">' + t(title) + "</a></li>").join("") + "</ul></nav>";
+    sections.map(([id, title]) => '<li><a href="#report-' + id + '">' + sectionTitle(id, title) + "</a></li>").join("") + "</ul></nav>";
   const back = reportReturnLink(locale);
   const counts = report.coverage?.counts;
   const coverage = report.coverage ? '<h2 id="report-coverage" tabindex="-1">' + t("Coverage") + '</h2>' +
@@ -31,14 +38,14 @@ export function renderHtml(report, locale = "en") {
       : "<p>" + t("No coverage issues were recorded.") + "</p>") + back : "";
   return "<!doctype html><html lang=\"" + e(htmlDocumentLanguage(locale)) + "\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
     "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">" +
-    "<title>" + t("Coverage {status} — {tool} report", { status: locale === "en" ? status.toLowerCase() : htmlText(locale, status), tool: report.tool }) + "</title><style>body{font:1rem/1.55 system-ui,sans-serif;max-width:900px;margin:40px auto;padding:0 20px;background:#0b1020;color:#e8edf7}main{background:#141c30;border:1px solid #536680;border-radius:18px;padding:28px}h1,h2{color:#9de6ff}strong{color:#fff}.score{margin-block:1.25em;font-weight:800}.score-value{display:block;font-size:3rem;line-height:1.2;font-variant-numeric:tabular-nums}.score-grade{display:block;font-size:1rem;font-weight:400;margin-block-start:.25em}@media screen and (max-width:480px){.score-value{font-size:clamp(1.5rem,12vw,3rem)}}.coverage{border-left:5px solid #ffcb76;padding:12px;background:#1d2a42}table{width:100%;border-collapse:collapse}caption{text-align:left;font-weight:600;padding:8px}td,th{text-align:left;padding:10px;border-bottom:1px solid #536680}li{margin:16px 0}small{color:#c1cde0}li,p,td,th{overflow-wrap:anywhere}" +
+    "<title>" + t("Coverage {status} — {tool} report", { status: locale === "en" ? status.toLowerCase() : htmlText(locale, status), tool: report.tool }) + "</title><style>body{font:1rem/1.55 system-ui,sans-serif;max-width:900px;margin:40px auto;padding:0 20px;background:#0b1020;color:#e8edf7}main{background:#141c30;border:1px solid #536680;border-radius:18px;padding:28px}h1,h2{color:#9de6ff}strong{color:#fff}.score{margin-block:1.25em;font-weight:800}.score-value{display:block;font-size:3rem;line-height:1.2;font-variant-numeric:tabular-nums}.score-grade{display:block;font-size:1rem;font-weight:400;margin-block-start:.25em}.report-section-coverage{font-size:1rem;font-weight:400}@media screen and (max-width:480px){.score-value{font-size:clamp(1.5rem,12vw,3rem)}}.coverage{border-left:5px solid #ffcb76;padding:12px;background:#1d2a42}table{width:100%;border-collapse:collapse}caption{text-align:left;font-weight:600;padding:8px}td,th{text-align:left;padding:10px;border-bottom:1px solid #536680}li{margin:16px 0}small{color:#c1cde0}li,p,td,th{overflow-wrap:anywhere}" +
     "nav ul{display:flex;flex-wrap:wrap;gap:8px 20px;padding:0;list-style:none}nav li{margin:0}nav a,.report-return{color:#9de6ff;text-underline-offset:.18em}" +
-    "nav a:focus-visible,.report-return:focus-visible,h2:focus-visible{outline:2px solid #ffcb76;outline-offset:3px}" + REPORT_NARROW_CSS + REPORT_LIGHT_CSS + REPORT_PRINT_CSS + "@media print{.score{font-size:11pt;break-inside:avoid}.score-value{font-size:24pt}.score-grade{font-size:11pt}}</style></head><body><main><h1>" + e(report.tool) + "</h1><p>" + t("Repository health report") + " · " + t("Captured:") + " " + htmlCaptureTime(report.generatedAt, locale) +
+    "nav a:focus-visible,.report-return:focus-visible,h2:focus-visible{outline:2px solid #ffcb76;outline-offset:3px}" + REPORT_NARROW_CSS + REPORT_LIGHT_CSS + REPORT_PRINT_CSS + "@media print{.score{font-size:11pt;break-inside:avoid}.score-value{font-size:24pt}.score-grade,.report-section-coverage{font-size:11pt}}</style></head><body><main><h1>" + e(report.tool) + "</h1><p>" + t("Repository health report") + " · " + t("Captured:") + " " + htmlCaptureTime(report.generatedAt, locale) +
     "</p><p class=\"coverage\">" + t(coverageNotice(report)) + "</p><p class=\"score\"><span class=\"score-value\">" + e(s.score) + "/100</span> <small class=\"score-grade\">" + t(provisional ? "Provisional observed grade" : "Grade") + " " + e(s.grade) +
     "</small></p><p>" + t("{files} files enumerated · {passed}/{total} checks passed · {findings} findings", { files: displayReportCount(s.filesScanned), passed: displayReportCount(s.checksPassed), total: displayReportCount(s.checksTotal), findings: displayReportCount(s.findings) }) + "</p>" + severitySummary +
     (locale === "en" ? "" : '<p class="report-source-language">' + t("Raw findings, messages and identifiers remain in their original language.") + "</p>") + contents + reportThemeChoice(locale) + coverage +
-    '<h2 id="report-checks" tabindex="-1">' + t("Checks") + '</h2>' +
-    scrollableReportTable("checks", htmlText(locale, "Repository health checks"), '<table><caption>' + t("Repository health checks") + '</caption><thead><tr><th scope="col">' + t("Rule") + '</th><th scope="col">' + t("Status") + '</th><th scope="col">' + t("Points") + '</th></tr></thead><tbody>' + rows + "</tbody></table>", locale) + back +
-    '<h2 id="report-findings" tabindex="-1">' + t("Findings") + '</h2>' + earlyReportReturnLink(report.findings.length, locale) +
+    '<h2 id="report-checks" tabindex="-1">' + sectionHeading("checks", "Checks") + '</h2>' +
+    scrollableReportTable("checks", htmlText(locale, "Repository health checks"), '<table' + sectionDescription("checks") + '><caption>' + t("Repository health checks") + '</caption><thead><tr><th scope="col">' + t("Rule") + '</th><th scope="col">' + t("Status") + '</th><th scope="col">' + t("Points") + '</th></tr></thead><tbody>' + rows + "</tbody></table>", locale) + back +
+    '<h2 id="report-findings" tabindex="-1">' + sectionHeading("findings", "Findings") + '</h2>' + earlyReportReturnLink(report.findings.length, locale) +
     findings + back + "<p><small>" + t("Advisory results only. Not a security certification.") + "</small></p></main></body></html>";
 }

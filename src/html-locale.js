@@ -9,6 +9,8 @@ export function htmlDocumentLanguage(locale) { return locale === "uz" ? "uz-Latn
 // Each translated sentence uses the same named placeholders as its English key.
 const rows = [
  ["Coverage", "Фарогирӣ", "Охват", "Qamrov", "Kapsam", "Cobertura", "Couverture", "Abdeckung", "Cobertura"],
+ ["incomplete coverage", "фарогирии нопурра", "неполный охват", "qamrov to‘liq emas", "eksik kapsam", "cobertura incompleta", "couverture incomplète", "unvollständige Abdeckung", "cobertura incompleta"],
+ ["unknown coverage", "фарогирии номаълум", "неизвестный охват", "qamrov noma’lum", "bilinmeyen kapsam", "cobertura desconocida", "couverture inconnue", "unbekannte Abdeckung", "cobertura desconhecida"],
  ["Checks", "Санҷишҳо", "Проверки", "Tekshiruvlar", "Kontroller", "Comprobaciones", "Vérifications", "Prüfungen", "Verificações"],
  ["Findings", "Натиҷаҳои ошкоршуда", "Выявленные замечания", "Aniqlangan holatlar", "Bulgular", "Hallazgos", "Constats", "Feststellungen", "Constatações"],
  ["Report contents", "Мундариҷаи гузориш", "Содержание отчёта", "Hisobot mazmuni", "Rapor içeriği", "Contenido del informe", "Sommaire du rapport", "Berichtsinhalt", "Índice do relatório"],
