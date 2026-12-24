@@ -11,12 +11,14 @@ import { compareSnapshots } from "./review-compare.js";
 import { renderSnapshotInspection } from "./review-inspect.js";
 import { renderReviewGuide } from "./review-guide.js";
 import { renderComparison, safeTerminal } from "./review-render.js";
-import { isHtmlLocale, HTML_LOCALE_LIST } from "./html-locale.js";
+import { isHtmlLocale, HTML_LOCALES, HTML_LOCALE_LIST } from "./html-locale.js";
+import { isReviewLocale, REVIEW_LOCALES, REVIEW_LOCALE_LIST } from "./review-locale.js";
 import { writeOutput, validateOutputPath, validateOutputSize, OutputError } from "./output.js";
 
 class UsageError extends Error {}
 const standaloneVersion = "Use --version by itself.";
 const reviewCommands = new Set(["snapshot", "inspect", "compare", "guide"]);
+const reportLocaleList = [...new Set([...REVIEW_LOCALES, ...HTML_LOCALES])].join(", ");
 function requireValue(option, value, separated) {
   if (!value || (separated && value.startsWith("-"))) throw new UsageError(option + " requires a value (use = or ./ for dash-prefixed paths).");
   return value;
@@ -55,7 +57,7 @@ export function parseReviewArgs(argv) {
         throw new UsageError("Guide --locale requires one language code.");
       }
       result.locale = value;
-      if (!isHtmlLocale(result.locale)) throw new UsageError("Guide locale must be one of: " + HTML_LOCALE_LIST + ".");
+      if (!isReviewLocale(result.locale)) throw new UsageError("Guide locale must be one of: " + REVIEW_LOCALE_LIST + ".");
     }
     return result;
   }
@@ -95,7 +97,9 @@ export function parseReviewArgs(argv) {
       seen.add(field);
       result[field] = wantsJson ? "json" :
         requireValue(flag,equal < 0 ? argv[++index] : arg.slice(equal+1),equal < 0);
-      if (field === "locale" && !isHtmlLocale(result.locale)) throw new UsageError("Report locale must be one of: " + HTML_LOCALE_LIST + ".");
+      if (field === "locale" && !isReviewLocale(result.locale) && !isHtmlLocale(result.locale)) {
+        throw new UsageError("Report locale must be one of: " + reportLocaleList + ".");
+      }
     } else positional.push(arg);
   }
   if (result.help) return result;
@@ -109,6 +113,7 @@ export function parseReviewArgs(argv) {
     if (positional[0] === "") throw new UsageError("SNAPSHOT.json path cannot be empty.");
     result.input = positional[0];
     if (result.locale !== undefined && result.format === "json") throw new UsageError("--locale is available for inspect text only; omit it with --json.");
+    if (result.locale !== undefined && !isReviewLocale(result.locale)) throw new UsageError("Inspect locale must be one of: " + REVIEW_LOCALE_LIST + ".");
   } else {
     if (positional.length !== 2) throw new UsageError("compare requires BEFORE.json and AFTER.json.");
     [result.before,result.after] = positional;
@@ -116,6 +121,10 @@ export function parseReviewArgs(argv) {
     if (result.after === "") throw new UsageError("AFTER.json path cannot be empty.");
     if (!["text","terminal","summary","summary-md","summary-json","json","markdown","md","html"].includes(result.format)) throw new UsageError("Comparison format must be text, summary, summary-md, summary-json, json, markdown or html.");
     if (result.locale !== undefined && !["html","summary","summary-md"].includes(result.format)) throw new UsageError("--locale requires --format html or summary (or summary-md).");
+    if (result.locale !== undefined) {
+      if (result.format === "html" && !isHtmlLocale(result.locale)) throw new UsageError("HTML locale must be one of: " + HTML_LOCALE_LIST + ".");
+      if (result.format !== "html" && !isReviewLocale(result.locale)) throw new UsageError("Review locale must be one of: " + REVIEW_LOCALE_LIST + ".");
+    }
     if (!["critical","high","medium","low","info","none"].includes(result.failOn)) throw new UsageError("fail-on must be critical, high, medium, low, info or none.");
   }
   return result;
@@ -126,7 +135,7 @@ export function reviewHelp(command) {
       "VEYROST REVIEW GUIDE — print a localized, static overview of saved-snapshot commands",
       "",
       "Usage: veyrost-review guide [--locale CODE]",
-      "  --locale CODE    " + HTML_LOCALE_LIST + " (default en)",
+      "  --locale CODE    " + REVIEW_LOCALE_LIST + " (default en)",
       "  --help, -h       Show guide help",
       "",
       "Prints instructions only; does not execute examples, read projects or snapshots, or write files.",
@@ -171,7 +180,7 @@ export function reviewHelp(command) {
       "",
       "Validates the file and prints capture time, recorded coverage, score and counts to stdout.",
       "Use --json for one compact JSON summary, not the full snapshot.",
-      "Use --locale CODE for text only: " + HTML_LOCALE_LIST + " (default en; not with --json).",
+      "Use --locale CODE for text only: " + REVIEW_LOCALE_LIST + " (default en; not with --json).",
       "Use --output FILE or -o FILE to save the summary to a new file instead of stdout.",
       "The summary never contains file paths. No project files are read, and no gate is run.",
       "Use -- before a dash-prefixed filename; --help or -h displays this help.",
@@ -196,7 +205,8 @@ export function reviewHelp(command) {
       "                       summary: compact status, counts and coverage",
       "                       summary-md: compact Markdown status, counts and coverage",
       "                       summary-json: machine-readable aggregate outcome; no individual evidence",
-      "  --locale CODE      HTML, summary or summary-md: " + HTML_LOCALE_LIST + " (default en; --format html, summary or summary-md required)",
+      "  --locale CODE      HTML, summary or summary-md (default en); HTML: " + HTML_LOCALE_LIST,
+      "                       summary/summary-md: " + REVIEW_LOCALE_LIST + " (explicit format required)",
       "  --json              Shortcut for --format json; specify the format only once",
       "  --output FILE, -o   Save to a new file instead of stdout; its parent must exist",
       "  --fail-on LEVEL    critical, high (default), medium, low, info, none",
@@ -235,7 +245,8 @@ export function reviewHelp(command) {
     "",
     "Compare options:",
     "  --format TYPE       text (default), summary, summary-md, summary-json, json, markdown, html",
-    "  --locale CODE       HTML, summary or summary-md: " + HTML_LOCALE_LIST + " (default en; --format html, summary or summary-md required)",
+    "  --locale CODE       HTML, summary or summary-md (default en); HTML: " + HTML_LOCALE_LIST,
+    "                       summary/summary-md: " + REVIEW_LOCALE_LIST + " (explicit format required)",
     "  --json              Shortcut for --format json; specify the format only once",
     "  --output FILE, -o   Save a new report file instead of stdout",
     "  --fail-on LEVEL    critical, high (default), medium, low, info, none",

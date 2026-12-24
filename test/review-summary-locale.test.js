@@ -5,13 +5,14 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { HTML_LOCALES, htmlText } from "../src/html-locale.js";
+import { REVIEW_LOCALES, reviewText } from "../src/review-locale.js";
 
 const cli = fileURLToPath(new URL("../src/review-cli.js", import.meta.url));
 const headings = {
   en: "VEYROST REVIEW", tg: "Баррасии VEYROST", ru: "Сравнение VEYROST",
   uz: "VEYROST taqqoslash", tr: "VEYROST inceleme", es: "Revisión VEYROST",
-  fr: "Comparaison VEYROST", de: "VEYROST-Vergleich", pt: "Revisão VEYROST"
+  fr: "Comparaison VEYROST", de: "VEYROST-Vergleich", pt: "Revisão VEYROST",
+  it: "Revisione VEYROST", id: "Tinjauan VEYROST", az: "VEYROST baxışı"
 };
 
 function originalEnglish(result) {
@@ -35,7 +36,7 @@ function originalEnglish(result) {
   ].join("\n");
 }
 
-test("localized compact text is opt-in and retains aggregate outcome across all nine locales", (t) => {
+test("localized compact text is opt-in and retains aggregate outcome across all 12 locales", (t) => {
   const cwd = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "veyrost-summary-locale-"));
   t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
   const project = path.join(cwd, "project");
@@ -60,7 +61,7 @@ test("localized compact text is opt-in and retains aggregate outcome across all 
   run(4, "snapshot", "project", "--config", "../partial-config.json", "-o", "partial.json");
   fs.writeFileSync(path.join(cwd, "different-config.json"), '{"ignorePatterns":["private-fixture-file.txt"]}');
   run(0, "snapshot", "project", "--config", "../different-config.json", "-o", "different.json");
-  assert.deepEqual(HTML_LOCALES, Object.keys(headings));
+  assert.deepEqual(REVIEW_LOCALES, Object.keys(headings));
 
   for (const [status, second, threshold] of [
     [0, "before.json", "medium"], [1, "after.json", "medium"],
@@ -74,7 +75,7 @@ test("localized compact text is opt-in and retains aggregate outcome across all 
     const plain = run(status, ...args, "--format", "summary");
     assert.equal(plain, originalEnglish(full), "default text must remain byte-for-byte unchanged");
     const code = full.status.toUpperCase();
-    for (const locale of HTML_LOCALES) {
+    for (const locale of REVIEW_LOCALES) {
       const text = run(status, ...args, "--format", "summary", "--locale=" + locale);
       assert.ok(text.startsWith(headings[locale] + " — "));
       if (locale === "en") {
@@ -83,15 +84,15 @@ test("localized compact text is opt-in and retains aggregate outcome across all 
         assert.notEqual(text, plain);
         assert.ok(text.split("\n")[0].includes("(" + code + ")"));
         assert.ok(text.includes("(" + threshold + ")"));
-        assert.ok(text.includes(htmlText(locale, "Exit {exit} · threshold {threshold}", {
-          exit: status, threshold: htmlText(locale, threshold) + " (" + threshold + ")"
+        assert.ok(text.includes(reviewText(locale, "Exit {exit} · threshold {threshold}", {
+          exit: status, threshold: reviewText(locale, threshold) + " (" + threshold + ")"
         })));
         for (const [key, label] of [
           ["introduced", "Introduced"], ["worsened", "Worsened"], ["persisting", "Persisting debt"],
           ["resolved", "Resolved"], ["unobserved", "Unobserved — resolution unconfirmed"]
-        ]) assert.ok(text.includes(htmlText(locale, label) + ": " + full.counts[key]));
+        ]) assert.ok(text.includes(reviewText(locale, label) + ": " + full.counts[key]));
         if (full.comparable && threshold === "none") {
-          assert.ok(text.includes(htmlText(locale,
+          assert.ok(text.includes(reviewText(locale,
             "Finding threshold is disabled ({threshold}). Existing debt remains visible. Completeness and compatibility still apply.",
             { threshold: "none" })));
         }

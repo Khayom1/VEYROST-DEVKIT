@@ -118,13 +118,15 @@ try {
     assert.match(help, /compare/);
   });
 
-  check("installed static guide prints all nine localized saved-artifact instructions without project access", () => {
+  check("installed static guide prints all 12 localized saved-artifact instructions without project access", () => {
     const headings = {
       en:"VEYROST REVIEW — local command guide", tg:"VEYROST REVIEW — роҳнамои фармонҳои маҳаллӣ",
       ru:"VEYROST REVIEW — справочник локальных команд", uz:"VEYROST REVIEW — mahalliy buyruqlar qo‘llanmasi",
       tr:"VEYROST REVIEW — yerel komut kılavuzu", es:"VEYROST REVIEW — guía de comandos locales",
       fr:"VEYROST REVIEW — guide des commandes locales", de:"VEYROST REVIEW — Anleitung für lokale Befehle",
-      pt:"VEYROST REVIEW — guia de comandos locais"
+      pt:"VEYROST REVIEW — guia de comandos locais",
+      it:"VEYROST REVIEW — guida ai comandi locali", id:"VEYROST REVIEW — panduan perintah lokal",
+      az:"VEYROST REVIEW — yerli əmrlər bələdçisi"
     };
     const before = fs.readdirSync(consumer).sort();
     const ordinary = run(reviewBin, ["guide"], 0, consumer);
@@ -292,13 +294,14 @@ try {
     assert.match(result.stdout, /After coverage: COMPLETE/);
     assert.doesNotMatch(result.stdout, /^Checks:\s*$/m);
   });
-  check("installed compact comparison summaries localize all nine locales without changing the gate", () => {
+  check("installed compact comparison summaries localize all 12 locales without changing the gate", () => {
     const args = ["compare", cleanEvidence.file, cleanEvidence.file, "--format", "summary"];
     const plain = run(reviewBin, args).stdout;
     const headings = {
       en: "VEYROST REVIEW", tg: "Баррасии VEYROST", ru: "Сравнение VEYROST",
       uz: "VEYROST taqqoslash", tr: "VEYROST inceleme", es: "Revisión VEYROST",
-      fr: "Comparaison VEYROST", de: "VEYROST-Vergleich", pt: "Revisão VEYROST"
+      fr: "Comparaison VEYROST", de: "VEYROST-Vergleich", pt: "Revisão VEYROST",
+      it: "Revisione VEYROST", id: "Tinjauan VEYROST", az: "VEYROST baxışı"
     };
     for (const [locale, heading] of Object.entries(headings)) {
       const result = run(reviewBin, [...args, "--locale", locale]);
@@ -493,11 +496,12 @@ try {
       if (limit === "maxFiles") incompleteEvidence = snapshot(limited, "incomplete", 4);
     });
   }
-  check("installed inspect localizes all nine human summaries while retaining complete/incomplete exits", () => {
+  check("installed inspect localizes all 12 human summaries while retaining complete/incomplete exits", () => {
     const headings = {
       en:"VEYROST REVIEW SNAPSHOT", tg:"Сабти ҳолати VEYROST", ru:"Снимок VEYROST",
       uz:"VEYROST holat nusxasi", tr:"VEYROST anlık görüntüsü", es:"Instantánea VEYROST",
-      fr:"Instantané VEYROST", de:"VEYROST-Momentaufnahme", pt:"Instantâneo VEYROST"
+      fr:"Instantané VEYROST", de:"VEYROST-Momentaufnahme", pt:"Instantâneo VEYROST",
+      it:"Istantanea VEYROST", id:"Snapshot VEYROST", az:"VEYROST vəziyyət qeydi"
     };
     for (const [capture, code] of [[cleanEvidence, 0], [incompleteEvidence, 4]]) {
       const before = fs.readFileSync(capture.file);
@@ -529,7 +533,8 @@ try {
     const headings = {
       en:"VEYROST REVIEW", tg:"Баррасии VEYROST", ru:"Сравнение VEYROST",
       uz:"VEYROST taqqoslash", tr:"VEYROST inceleme", es:"Revisión VEYROST",
-      fr:"Comparaison VEYROST", de:"VEYROST-Vergleich", pt:"Revisão VEYROST"
+      fr:"Comparaison VEYROST", de:"VEYROST-Vergleich", pt:"Revisão VEYROST",
+      it:"Revisione VEYROST", id:"Tinjauan VEYROST", az:"VEYROST baxışı"
     };
     for (const [after,code] of [[cleanEvidence,0],[incompleteEvidence,4]]) {
       const args=["compare",cleanEvidence.file,after.file,"--fail-on","none"];

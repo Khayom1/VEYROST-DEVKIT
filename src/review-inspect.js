@@ -1,4 +1,4 @@
-import { htmlText } from "./html-locale.js";
+import { reviewText } from "./review-locale.js";
 
 // Inspect-specific presentation strings. Existing snapshot fields and canonical
 // coverage/grade codes are never translation keys or recomputed.
@@ -10,7 +10,10 @@ const inspectionLabels = {
   es: ["Instantánea VEYROST", "Captura (UTC)", "Herramienta", "según la política declarada", "Archivos leídos", "bytes", "Puntuación", "PROVISIONAL", "Hallazgos registrados", "Problemas de cobertura registrados", "La estructura y la integridad de la instantánea son válidas. Esto no verifica su autenticidad ni ejecuta una comparación."],
   fr: ["Instantané VEYROST", "Capture (UTC)", "Outil", "selon la politique déclarée", "Fichiers lus", "octets", "Score", "PROVISOIRE", "Constats enregistrés", "Problèmes de couverture enregistrés", "La structure et l’intégrité de l’instantané sont valides. Cela ne vérifie pas son authenticité et ne lance aucune comparaison."],
   de: ["VEYROST-Momentaufnahme", "Erfassung (UTC)", "Werkzeug", "gemäß der angegebenen Prüfregelung", "Gelesene Dateien", "Bytes", "Punktzahl", "VORLÄUFIG", "Erfasste Feststellungen", "Erfasste Abdeckungsprobleme", "Struktur und Integrität der Momentaufnahme sind gültig. Dies bestätigt nicht ihre Authentizität und führt keinen Vergleich durch."],
-  pt: ["Instantâneo VEYROST", "Captura (UTC)", "Ferramenta", "segundo a política declarada", "Arquivos lidos", "bytes", "Pontuação", "PROVISÓRIA", "Constatações registradas", "Problemas de cobertura registrados", "A estrutura e a integridade do instantâneo são válidas. Isso não verifica sua autenticidade nem executa uma comparação."]
+  pt: ["Instantâneo VEYROST", "Captura (UTC)", "Ferramenta", "segundo a política declarada", "Arquivos lidos", "bytes", "Pontuação", "PROVISÓRIA", "Constatações registradas", "Problemas de cobertura registrados", "A estrutura e a integridade do instantâneo são válidas. Isso não verifica sua autenticidade nem executa uma comparação."],
+  it: ["Istantanea VEYROST", "Acquisizione (UTC)", "Strumento", "secondo la politica dichiarata", "File letti", "byte", "Punteggio", "PROVVISORIO", "Rilievi registrati", "Problemi di copertura registrati", "La struttura e l’integrità dell’istantanea sono valide. Questo non ne verifica l’autenticità né esegue un confronto."],
+  id: ["Snapshot VEYROST", "Waktu pengambilan (UTC)", "Alat", "sesuai kebijakan yang dinyatakan", "Berkas dibaca", "byte", "Skor", "SEMENTARA", "Temuan tercatat", "Masalah cakupan tercatat", "Struktur dan integritas snapshot valid. Ini tidak membuktikan keasliannya atau menjalankan perbandingan."],
+  az: ["VEYROST vəziyyət qeydi", "Qeyd vaxtı (UTC)", "Alət", "elan edilmiş qaydaya uyğun", "Oxunmuş fayllar", "bayt", "Bal", "İLKİN", "Qeydə alınmış tapıntılar", "Qeydə alınmış əhatə problemləri", "Vəziyyət qeydinin quruluşu və bütövlüyü etibarlıdır. Bu, onun həqiqiliyini təsdiqləmir və müqayisə aparmır."]
 };
 
 function renderLocalizedInspection(report, locale) {
@@ -18,12 +21,12 @@ function renderLocalizedInspection(report, locale) {
     provisional, findingsLabel, issuesLabel, caveat] = inspectionLabels[locale];
   const { generatedAt, tool, version, coverage, summary } = report;
   const { filesRead, filesDiscovered, bytesRead } = coverage.counts;
-  const coverageStatus = htmlText(locale, coverage.complete ? "COMPLETE" : "INCOMPLETE");
+  const coverageStatus = reviewText(locale, coverage.complete ? "COMPLETE" : "INCOMPLETE");
   return [
     heading,
     captured + ": " + generatedAt,
     toolLabel + ": " + tool + " " + version,
-    htmlText(locale, "Coverage") + ": " + coverageStatus + (coverage.complete ? " " + scope : ""),
+    reviewText(locale, "Coverage") + ": " + coverageStatus + (coverage.complete ? " " + scope : ""),
     filesLabel + ": " + filesRead + "/" + filesDiscovered + " · " + bytesRead + " " + byteUnit,
     scoreLabel + ": " + summary.score + "/100 (" + summary.grade + ")" + (coverage.complete ? "" : " " + provisional + " [PROVISIONAL]"),
     findingsLabel + ": " + summary.findings,

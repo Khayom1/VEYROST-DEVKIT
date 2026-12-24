@@ -27,7 +27,7 @@ For both the scanner and snapshot, a missing target returns exit 2. If the files
 
 The terminal report previews at most ten recommended next steps and labels the preview when there are more. This display limit does not change the report result or exit code.
 
-Select one report locale at generation time; `--locale tg` and `--locale=tg` are equivalent. Omit the option for English. For the scanner, `--locale` requires `--format html`; `compare` also accepts it with compact human `--format summary` or `--format summary-md`, and `inspect` accepts it for text output only (not with `--json`). Unsupported or repeated locale values return exit 2 before writing a report. Raw evidence is not translated or changed. See [report languages](review.md#html-report-languages).
+Select one report locale at generation time; `--locale tg` and `--locale=tg` are equivalent. Omit the option for English. For the scanner, `--locale` requires `--format html`; `compare` also accepts it with compact human `--format summary` or `--format summary-md`, and `inspect` accepts it for text output only (not with `--json`). Unsupported or repeated locale values return exit 2 before writing a report. The review text formats have a separate supported-locale list from HTML. Raw evidence is not translated or changed. See [report languages](review.md#html-report-languages).
 
 Choose one report format. Conflicting `--format` and `--json` selections exit 2 without writing a report; equivalent spellings such as `--json --format=json` still work.
 
@@ -61,8 +61,9 @@ checkout itself. Use `--silent` for JSON or SVG on stdout without the npm banner
 
 The explicit `guide` command prints a deterministic local command guide, with
 examples of **existing saved-artifact** inspect and compare commands. It accepts
-only `--locale CODE` (or `--locale=CODE`) and help. The nine codes are
-`en` (default), `tg`, `ru`, `uz`, `tr`, `es`, `fr`, `de`, `pt`.
+only `--locale CODE` (or `--locale=CODE`) and help. The 12 local review text codes are
+`en` (default), `tg`, `ru`, `uz`, `tr`, `es`, `fr`, `de`, `pt`, `it`, `id`,
+`az` (Italian, Indonesian and Azerbaijani Latin are the three additions).
 No path or output option is accepted and no examples, scans or comparisons
 are executed. Output is text on stdout; invalid/repeated locale or unexpected
 arguments return exit 2. `guide --help` and `help guide` show the same English
@@ -78,7 +79,7 @@ It does not rescan the project, change the input or include file paths in the su
 returns 0 even if it contains findings; this is not a comparison decision or a guarantee of authenticity.
 A valid but incomplete snapshot displays a provisional score and returns 4; unreadable or invalid inputs return 2.
 Select `veyrost-review inspect ./before.json --locale tg` for human-readable text in any of the
-nine report languages. UTC capture time, tool version, values, grades, canonical coverage codes
+12 review text languages. UTC capture time, tool version, values, grades, canonical coverage codes
 and exit behavior stay unchanged. Omitted locale and `--locale en` produce identical English text.
 `--locale` is incompatible with `--json`; command help, errors and the terminal save confirmation
 remain English.
@@ -97,7 +98,7 @@ file. It still exits 4 after saving a summary for a valid but incomplete snapsho
 | --format json | Structured comparison with counts, buckets, evidence and gate |
 | --format markdown | Markdown review (md alias supported) |
 | --format html | Standalone offline HTML |
-| --locale CODE | HTML or compact human text/Markdown language (same codes as scanner, requires --format html, summary or summary-md) |
+| --locale CODE | HTML or compact human text/Markdown language (separate locale lists per format, see compare --help) |
 | --output FILE, -o FILE | Write a new report instead of stdout |
 | --fail-on LEVEL | critical, high (default), medium, low, info, none |
 | --help, -h | Usage and examples |
@@ -113,7 +114,7 @@ The standalone --version option prints the package/tool version. The review CLI 
 Use `--config` with `snapshot`; it sets the capture policy. Use `--format` and `--fail-on` with `compare` to select how the saved evidence is reviewed. If an option belongs to the other command, the CLI points to that command’s help without printing the option value.
 
 Use `summary` to skim the outcome without printing every finding. It still shows why an incomplete or incompatible comparison could not pass and preserves the same exit code as the full report. Add `--locale tg` (or another supported code) for translated summary labels, status and gate explanation. Numeric fields and canonical comparison codes remain unchanged; English/default summaries remain identical. `summary-md` presents the same compact human information in Markdown (with
-literal syntax escaped) and also accepts all nine locale codes. Default and
+literal syntax escaped) and also accepts all 12 review text locale codes. Default and
 explicit English Markdown are identical. A disabled threshold is explained
 without changing coverage or compatibility. Full Markdown and JSON remain
 unchanged; `--locale` is not available for full Markdown, `summary-json`

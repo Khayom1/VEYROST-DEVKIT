@@ -1,3 +1,5 @@
+import { isHtmlLocale } from "./html-locale.js";
+
 // Static guidance for existing saved-artifact commands. No data is read,
 // no example is executed, and no scanner or comparison logic is used.
 const guideText = {
@@ -135,20 +137,67 @@ const guideText = {
     "3 — Erro interno inesperado.",
     "4 — Evidência incompleta ou incompatível: a comparação nunca é aprovada, nem com --fail-on none.",
     "A ajuda de comandos e os erros continuam em inglês. Confira o código de saída real; o guia não executa exemplos."
+  ],
+  it: [
+    "VEYROST REVIEW — guida ai comandi locali",
+    "La guida stampa solo istruzioni. Non legge progetti o istantanee, non esegue esempi e non scrive rapporti. Il codice 0 indica soltanto che il testo è stato stampato.",
+    "Scegli istantanee locali esistenti che sei autorizzato a esaminare. BEFORE è la base attendibile, AFTER la versione candidata; la compatibilità delle politiche non dimostra che appartengano allo stesso progetto.",
+    "Ispeziona un’istantanea: riepilogo leggibile o JSON canonico per uno script. Struttura e integrità valide non dimostrano l’autenticità né l’esito del confronto.",
+    "Confronta due istantanee: riepilogo compatto in testo o Markdown, oppure JSON aggregato. Nomi e valori dei campi JSON restano canonici; ometti --locale per il JSON.",
+    "Per un esame locale dettagliato scegli HTML. Consulta compare --help per le lingue HTML disponibili: l’esempio usa una lingua supportata. La traduzione dell’interfaccia non traduce i singoli rilievi; i percorsi possono restare visibili.",
+    "Condividi solo il necessario. Anche conteggi, punteggi e metadati di acquisizione possono essere privati; conserva le istantanee originali per nuovi confronti. Un punteggio non certifica la qualità generale o la sicurezza.",
+    "0 — inspect: copertura dichiarata completa, non un esito di confronto; compare: evidenze complete e compatibili senza regressioni che raggiungano la soglia scelta.",
+    "1 — compare: i rilievi nuovi o peggiorati hanno raggiunto la soglia.",
+    "2 — Argomenti, input o output non validi.",
+    "3 — Errore interno imprevisto.",
+    "4 — Evidenze incomplete o incompatibili: il confronto non è superato, nemmeno con --fail-on none.",
+    "La guida ai comandi e gli errori restano in inglese. Controlla il codice di uscita effettivo; la guida non esegue esempi."
+  ],
+  id: [
+    "VEYROST REVIEW — panduan perintah lokal",
+    "Panduan hanya mencetak petunjuk. Tidak membaca proyek atau snapshot, tidak menjalankan contoh, dan tidak menulis laporan. Kode 0 hanya berarti teks dicetak.",
+    "Pilih snapshot lokal yang sudah ada dan boleh Anda tinjau. BEFORE adalah dasar tepercaya, AFTER kandidat; kebijakan yang kompatibel tidak membuktikan keduanya berasal dari proyek yang sama.",
+    "Periksa satu snapshot: ringkasan yang mudah dibaca atau JSON kanonis untuk skrip. Struktur dan integritas yang valid tidak membuktikan keaslian atau hasil perbandingan.",
+    "Bandingkan dua snapshot: ringkasan teks atau Markdown yang ringkas, atau JSON agregat. Nama dan nilai bidang JSON tetap kanonis; jangan gunakan --locale untuk JSON.",
+    "Untuk tinjauan lokal terperinci, pilih HTML. Periksa compare --help untuk bahasa HTML yang tersedia; contoh menggunakan bahasa yang didukung. Terjemahan antarmuka tidak menerjemahkan temuan individual; jalur berkas mungkin tetap terlihat.",
+    "Bagikan hanya yang diperlukan. Jumlah agregat, skor, dan metadata pengambilan tetap dapat bersifat pribadi; simpan snapshot asli untuk mengulang perbandingan. Skor bukan sertifikasi kualitas umum atau keamanan.",
+    "0 — inspect: cakupan yang dinyatakan lengkap, bukan keputusan perbandingan; compare: bukti lengkap dan kompatibel tanpa regresi yang mencapai ambang pilihan.",
+    "1 — compare: temuan baru atau yang memburuk telah mencapai ambang.",
+    "2 — Argumen, masukan, atau keluaran tidak valid.",
+    "3 — Kesalahan internal yang tidak terduga.",
+    "4 — Bukti tidak lengkap atau tidak kompatibel: perbandingan tidak lulus, bahkan dengan --fail-on none.",
+    "Bantuan perintah dan pesan kesalahan tetap berbahasa Inggris. Periksa kode keluar perintah yang sebenarnya; panduan tidak menjalankan contoh."
+  ],
+  az: [
+    "VEYROST REVIEW — yerli əmrlər bələdçisi",
+    "Bələdçi yalnız təlimatları çap edir. Layihə və ya vəziyyət qeydi oxumur, nümunələri icra etmir və hesabat yazmır. Bələdçinin 0 kodu yalnız mətnin göstərildiyini bildirir.",
+    "Baxmağa icazəniz olan mövcud yerli vəziyyət qeydlərini seçin. BEFORE etibarlı əsas, AFTER namizəd versiyadır; qaydaların uyğunluğu onların eyni layihəyə aid olduğunu sübut etmir.",
+    "Bir vəziyyət qeydini yoxlayın: oxuna bilən xülasə və ya skript üçün kanonik JSON. Quruluş və bütövlüyün etibarlı olması həqiqiliyi və ya müqayisənin nəticəsini sübut etmir.",
+    "İki vəziyyət qeydini müqayisə edin: yığcam mətn və ya Markdown xülasəsi, yaxud ümumiləşdirilmiş JSON. JSON sahələrinin adları və dəyərləri kanonik qalır; JSON üçün --locale seçimini göstərməyin.",
+    "Ətraflı yerli baxış üçün HTML seçin. Mövcud HTML dilləri üçün compare --help əmrinə baxın; nümunə dəstəklənən dildən istifadə edir. İnterfeysin tərcüməsi ayrı-ayrı tapıntıları tərcümə etmir; fayl yolları görünə bilər.",
+    "Yalnız lazım olan məlumatı paylaşın. Ümumi saylar, ballar və qeyd metadatası da məxfi ola bilər; yenidən müqayisə üçün ilkin qeydləri saxlayın. Bal ümumi keyfiyyət və ya təhlükəsizlik sertifikatı deyil.",
+    "0 — inspect: elan edilmiş əhatə tamdır, müqayisə qərarı deyil; compare: seçilmiş həddə çatan pisləşmələr olmadan tam və uyğun sübutlar.",
+    "1 — compare: yeni və ya pisləşmiş tapıntılar həddə çatıb.",
+    "2 — Etibarsız arqumentlər, giriş və ya çıxış.",
+    "3 — Gözlənilməz daxili xəta.",
+    "4 — Natamam və ya uyğunsuz sübutlar: --fail-on none seçilsə belə müqayisə keçmir.",
+    "Əmr köməyi və xətalar ingilis dilində qalır. Həqiqi əmrin çıxış kodunu yoxlayın; bələdçi nümunələri icra etmir."
   ]
 };
 
 export function renderReviewGuide(locale = "en") {
   const [title, intro, inputs, inspect, compare, details, privacy, ...exitsAndHelp] = guideText[locale];
+  const htmlLocale = isHtmlLocale(locale) ? locale : "en";
   return [
     title, "", intro, "", inputs, "", inspect,
     `  veyrost-review inspect SNAPSHOT.json --locale ${locale}`,
     "  veyrost-review inspect SNAPSHOT.json --json",
     "", compare,
     `  veyrost-review compare BEFORE.json AFTER.json --format summary --locale ${locale}`,
+    ...(["it","id","az"].includes(locale) ? [`  veyrost-review compare BEFORE.json AFTER.json --format summary-md --locale ${locale}`] : []),
     "  veyrost-review compare BEFORE.json AFTER.json --format summary-json",
     "", details,
-    `  veyrost-review compare BEFORE.json AFTER.json --format html --locale ${locale}`,
+    `  veyrost-review compare BEFORE.json AFTER.json --format html --locale ${htmlLocale}`,
     "", privacy, "", ...exitsAndHelp.slice(0,5), "", exitsAndHelp[5],
     "  veyrost-review inspect --help",
     "  veyrost-review compare --help",

@@ -1,4 +1,4 @@
-import { htmlText } from "./html-locale.js";
+import { reviewText } from "./review-locale.js";
 
 function coverageLine(label, coverage) {
   const { filesRead, filesDiscovered, bytesRead } = coverage.counts;
@@ -7,7 +7,7 @@ function coverageLine(label, coverage) {
 }
 
 function localizedTextSummary(result, locale) {
-  const t = (key, values) => htmlText(locale, key, values);
+  const t = (key, values) => reviewText(locale, key, values);
   const { score, counts, before, after, reasons } = result;
   const threshold = t(result.failOn) + " (" + result.failOn + ")";
   const decision = !result.comparable

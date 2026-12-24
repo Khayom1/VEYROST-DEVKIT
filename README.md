@@ -103,7 +103,7 @@ In these examples the output is beside, not inside, the scanned project director
 
     veyrost-review guide --locale tg
 
-The static guide supports the nine report languages below. It explains
+The static guide supports the 12 local review text languages listed below. It explains
 which saved-snapshot inspection or comparison format to select, how to
 read actual exit codes and coverage, and which details to keep private.
 It prints only instructions to stdout: no project or snapshot is read,
@@ -123,9 +123,14 @@ The language choice translates interface headings, labels, navigation, status ex
 
 ### Compact comparison summary language
 
-The compact human-readable comparison summary also supports the same languages:
+The local human-facing `guide`, `inspect` text, `compare --format summary`
+and `compare --format summary-md` support the original nine locales plus
+Italian (`it`), Indonesian (`id`) and Azerbaijani Latin (`az`).
+The HTML interface's locale list is separate; check `compare --help` or
+the scanner's help for the HTML codes supported by your installed revision.
+To read a compact comparison in Italian:
 
-    veyrost-review compare ./before.json ./after.json --format summary --locale tg
+    veyrost-review compare ./before.json ./after.json --format summary --locale it
 
 Its labels and gate explanation are localized while scores, counts, exit status and canonical gate/reason codes remain unchanged. It omits individual evidence just like the English summary. English is still the default, and full terminal reports, JSON (including `summary-json`), full Markdown, SVG, badges and command help are not localized.
 
@@ -137,7 +142,7 @@ terminal text, choose the explicit compact format:
     veyrost-review compare ./before.json ./after.json --format summary-md --locale tg --output ./review-tg.md
 
 It presents the existing short summary as a heading, list and before/after
-coverage section in any of the nine report languages. Individual findings,
+coverage section in any of the 12 local review text languages. Individual findings,
 paths, timestamps, fingerprints and check identifiers are not included.
 This is not a redacted full report or a machine-readable schema; aggregate
 scores and counts can still be private. The selected threshold, provisional
@@ -148,7 +153,7 @@ can contain individual evidence. Use a new output filename.
 
 ### Saved snapshot summary language
 
-Use the same nine locales for the compact text inspection of one existing
+Use the same 12 review text locales for the compact text inspection of one existing
 snapshot, without accessing the original project:
 
     veyrost-review inspect ./before.json --locale tg

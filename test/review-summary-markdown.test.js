@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { HTML_LOCALES, htmlText } from "../src/html-locale.js";
+import { REVIEW_LOCALES, reviewText } from "../src/review-locale.js";
 import { safeMarkdown } from "../src/review-render.js";
 
 const cli=fileURLToPath(new URL("../src/review-cli.js",import.meta.url));
@@ -35,7 +35,7 @@ function fixture(t) {
   return {cwd,run};
 }
 
-test("compact Markdown retains only existing human aggregate outcome in all nine locales", t=>{
+test("compact Markdown retains only existing human aggregate outcome in all 12 locales", t=>{
   const {cwd,run}=fixture(t);
   const originals=Object.fromEntries(["before.json","after.json","partial.json","different.json"].map(name=>[name,fs.readFileSync(path.join(cwd,name))]));
   for (const [status,second,threshold] of [
@@ -47,18 +47,18 @@ test("compact Markdown retains only existing human aggregate outcome in all nine
     const compactBytes=run(status,...args,"--format","summary-json").stdout;
     const full=JSON.parse(fullBytes);
     const original=run(status,...args,"--format","summary-md").stdout;
-    for (const locale of HTML_LOCALES) {
+    for (const locale of REVIEW_LOCALES) {
       const human=run(status,...args,"--format","summary","--locale",locale).stdout.trimEnd().split("\n");
       const markdown=run(status,...args,"--format","summary-md","--locale="+locale).stdout;
       const [title,decision,...fields]=human;
       const guidance=fields.pop(),coverage=fields.splice(-2);
       assert.ok(markdown.startsWith("# "+safeMarkdown(title)+"\n\n"));
       const expectedDecision=locale==="en" && full.comparable && threshold==="none"
-        ? htmlText("en","Finding threshold is disabled ({threshold}). Existing debt remains visible. Completeness and compatibility still apply.",{threshold:"none"})
+        ? reviewText("en","Finding threshold is disabled ({threshold}). Existing debt remains visible. Completeness and compatibility still apply.",{threshold:"none"})
         : decision;
       assert.ok(markdown.includes(safeMarkdown(expectedDecision)+"\n\n"));
       for (const field of fields) assert.ok(markdown.includes("- "+safeMarkdown(field)+"\n"),field);
-      assert.ok(markdown.includes("## "+safeMarkdown(htmlText(locale,"Coverage"))+"\n\n"));
+      assert.ok(markdown.includes("## "+safeMarkdown(reviewText(locale,"Coverage"))+"\n\n"));
       for (const field of coverage) assert.ok(markdown.includes("- "+safeMarkdown(field)+"\n"),field);
       assert.ok(markdown.endsWith(safeMarkdown(guidance)+"\n"));
       assert.equal(markdown.includes("\\[PROVISIONAL\\]"),status===4);

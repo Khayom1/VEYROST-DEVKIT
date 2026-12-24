@@ -1,5 +1,6 @@
 import { renderTextSummary, renderJsonSummary } from "./review-summary.js";
 import { htmlText, htmlDocumentLanguage } from "./html-locale.js";
+import { reviewText } from "./review-locale.js";
 
 /** Escape terminal controls and bidirectional overrides without concealing their presence. */
 export function safeTerminal(value) {
@@ -324,7 +325,7 @@ function renderCompactMarkdown(result, locale) {
     "# " + safeMarkdown(title), "",
     safeMarkdown(explanation), "",
     ...fields.map(field => "- " + safeMarkdown(field)), "",
-    "## " + safeMarkdown(htmlText(locale,"Coverage")), "",
+    "## " + safeMarkdown(reviewText(locale,"Coverage")), "",
     ...coverage.map(field => "- " + safeMarkdown(field)), "",
     safeMarkdown(guidance), ""
   ].join("\n");

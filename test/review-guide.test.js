@@ -6,6 +6,8 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { parseReviewArgs, runReview } from "../src/review-cli.js";
+import { isHtmlLocale } from "../src/html-locale.js";
+import { REVIEW_LOCALES } from "../src/review-locale.js";
 
 const entry = fileURLToPath(new URL("../src/review-cli.js", import.meta.url));
 const headings = {
@@ -13,7 +15,9 @@ const headings = {
   ru:"VEYROST REVIEW — справочник локальных команд", uz:"VEYROST REVIEW — mahalliy buyruqlar qo‘llanmasi",
   tr:"VEYROST REVIEW — yerel komut kılavuzu", es:"VEYROST REVIEW — guía de comandos locales",
   fr:"VEYROST REVIEW — guide des commandes locales", de:"VEYROST REVIEW — Anleitung für lokale Befehle",
-  pt:"VEYROST REVIEW — guia de comandos locais"
+  pt:"VEYROST REVIEW — guia de comandos locais",
+  it:"VEYROST REVIEW — guida ai comandi locali", id:"VEYROST REVIEW — panduan perintah lokal",
+  az:"VEYROST REVIEW — yerli əmrlər bələdçisi"
 };
 function run(cwd,...args) {
   const result = spawnSync(process.execPath,[entry,...args],{ encoding:"utf8",cwd,timeout:10000 });
@@ -29,10 +33,11 @@ function fixture(t) {
   return root;
 }
 
-test("static guide emits nine localized command guides with explicit saved-artifact examples only", t => {
+test("static guide emits 12 localized command guides with explicit saved-artifact examples only", t => {
   const root = fixture(t);
   const before = fs.readFileSync(path.join(root,"BEFORE.json"));
   const config = fs.readFileSync(path.join(root,"veyrost.config.json"));
+  assert.deepEqual(Object.keys(headings), REVIEW_LOCALES);
   const plain = run(root,"guide");
   assert.equal(plain.status,0,plain.stderr);
   assert.equal(plain.stderr,"");
@@ -48,9 +53,10 @@ test("static guide emits nine localized command guides with explicit saved-artif
       "veyrost-review inspect SNAPSHOT.json --json",
       `veyrost-review compare BEFORE.json AFTER.json --format summary --locale ${locale}`,
       "veyrost-review compare BEFORE.json AFTER.json --format summary-json",
-      `veyrost-review compare BEFORE.json AFTER.json --format html --locale ${locale}`,
+      `veyrost-review compare BEFORE.json AFTER.json --format html --locale ${isHtmlLocale(locale) ? locale : "en"}`,
       "veyrost-review compare --help"
     ]) assert.ok(result.stdout.includes(command),command);
+    if (["it","id","az"].includes(locale)) assert.ok(result.stdout.includes(`veyrost-review compare BEFORE.json AFTER.json --format summary-md --locale ${locale}`));
     // Parse the fixed examples to detect stale option combinations without executing them.
     for (const line of result.stdout.split("\n").filter(line=>line.startsWith("  veyrost-review "))) {
       const parsed=parseReviewArgs(line.trim().split(" ").slice(1));
