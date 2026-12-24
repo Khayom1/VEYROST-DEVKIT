@@ -168,7 +168,7 @@ Comparison supports terminal text, compact text (`--format summary`), compact Ma
 
 **Sharing visual summaries:** The scanner's SVG scorecard and badge are compact visual summaries rather than complete review evidence. An incomplete result prominently displays INCOMPLETE instead of a normal grade, but the saved SVG's accessible description or label still includes the provisional observed score. Hiding the score in the visible artwork is not redaction. Review the underlying file before sharing; keep the artifact private if its embedded score or other metadata is sensitive.
 
-The output filename does not select the report format. Both the scanner and `compare` default to plain text, even when `--output` ends in `.json` or `.html`. Choose `--format json` or `--format html` explicitly. For `inspect`, explicitly choose `--json` for aggregate JSON or `--format markdown` for compact one-snapshot Markdown rather than the default text summary. A `snapshot` is always its portable JSON envelope, regardless of the filename.
+The output filename does not select the report format. Both the scanner and `compare` default to plain text, even when `--output` ends in `.json` or `.html`. Choose `--format json` or `--format html` explicitly. For `inspect`, `--json` selects aggregate JSON. On versions whose installed help lists all three values, use `--format text`, `--format json` (equivalent to `--json`) or `--format markdown` for the existing compact outputs. Choose a format only once; JSON remains a compact inspection, not the full snapshot. A `snapshot` is always its portable JSON envelope, regardless of the filename.
 
 File output requests mode 0600 for its temporary file, then publishes it with an atomic hard link. Unix permission bits depend on filesystem support; existing Windows directory ACLs still apply. Existing destinations, including dangling symbolic links, cannot be overwritten. Parent symlinks are refused; parent identity is checked during writing. Parents must already exist, and the filesystem must support hard links. On unsupported/network filesystems choose another existing local artifact directory. Output is limited to 64 MiB. This is not a transaction against arbitrary concurrent directory mutation; use a stable artifact directory.
 
@@ -282,8 +282,8 @@ and explicit compact Markdown:
 Markdown uses the same localized heading, seven aggregate lines and integrity
 caveat, with literal Markdown escaping. This is not the detailed comparison
 Markdown format. On an older installed revision that lacks the format in
-`inspect --help`, omit it. Use `--json` alone for the existing canonical
-inspection summary; JSON and explicit Markdown or locale options conflict.
+`inspect --help`, omit it. Use `--json` alone (or `--format json` when listed) for the existing canonical
+inspection summary; repeated format choices and JSON with locale options conflict.
 Only labels and the integrity caveat change; the original UTC capture time,
 tool/version, score, grade, counts and canonical COMPLETE/INCOMPLETE coverage
 codes stay unchanged. Incomplete evidence retains the PROVISIONAL marker and
@@ -295,7 +295,7 @@ path-free acknowledgment with the actual exit code. English/default
 confirmations retain the local destination path. Use a new filename for
 each export. Default text and explicit English are
 byte-identical, and the existing `inspect --json` summary is not localized;
-combining `--json` with `--locale` returns exit 2.
+combining JSON (`--json` or `--format json`) with `--locale` returns exit 2.
 
 ### Read HTML reports with larger text
 

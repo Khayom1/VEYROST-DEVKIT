@@ -103,12 +103,12 @@ test("snapshot and inspect format mistakes explain the supported local output wi
       expected: "Snapshot output is already JSON. Omit --json and use snapshot --output FILE."
     },
     {
-      args: ["inspect", "--format=json"],
-      expected: "Inspect uses text by default or --json for a compact JSON summary; use --format markdown for compact Markdown. Run veyrost-review inspect --help."
+      args: ["inspect", "--format=html"],
+      expected: "Inspect format must be text (default), json (compact summary), or markdown. --json is a shortcut for --format json. Run veyrost-review inspect --help."
     },
     {
       args: ["inspect", "--format", "example-format"],
-      expected: "Inspect uses text by default or --json for a compact JSON summary; use --format markdown for compact Markdown. Run veyrost-review inspect --help."
+      expected: "Inspect format must be text (default), json (compact summary), or markdown. --json is a shortcut for --format json. Run veyrost-review inspect --help."
     }
   ];
   for (const {args, expected} of cases) {

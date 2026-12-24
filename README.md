@@ -166,8 +166,10 @@ It translates the labels and integrity caveat, not the capture values,
 score, grade, counts or canonical coverage status. An incomplete snapshot
 still displays its provisional score and exits 4; inspection is not a
 comparison or authenticity proof. Default and explicit English output
-remain identical. Use `--json` alone for an unchanged machine-readable
-inspection summary; locale and JSON cannot be combined.
+remain identical. On versions listing the explicit formats in `inspect --help`,
+choose `--format text` for the same text or `--format json` for the same compact
+JSON as `--json`. Select the format only once; JSON cannot be localized and is
+not the full snapshot. Older versions retain default text and `--json`.
 
 For a Markdown handoff about one saved snapshot, choose the explicit
 compact inspection format:

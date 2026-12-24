@@ -27,7 +27,7 @@ For both the scanner and snapshot, a missing target returns exit 2. If the files
 
 The terminal report previews at most ten recommended next steps and labels the preview when there are more. This display limit does not change the report result or exit code.
 
-Select one report locale at generation time; `--locale tg` and `--locale=tg` are equivalent. Omit the option for English. For the scanner, `--locale` requires `--format html`; `compare` also accepts it with compact human `--format summary` or `--format summary-md`, and `inspect` accepts it for text or compact Markdown (not with `--json`). Unsupported or repeated locale values return exit 2 before writing a report. The review text formats have a separate supported-locale list from HTML. Raw evidence is not translated or changed. See [report languages](review.md#html-report-languages).
+Select one report locale at generation time; `--locale tg` and `--locale=tg` are equivalent. Omit the option for English. For the scanner, `--locale` requires `--format html`; `compare` also accepts it with compact human `--format summary` or `--format summary-md`, and `inspect` accepts it for text or compact Markdown (not with JSON (`--json` or `--format json`)). Unsupported or repeated locale values return exit 2 before writing a report. The review text formats have a separate supported-locale list from HTML. Raw evidence is not translated or changed. See [report languages](review.md#html-report-languages).
 
 Choose one report format. Conflicting `--format` and `--json` selections exit 2 without writing a report; equivalent spellings such as `--json --format=json` still work.
 
@@ -51,7 +51,7 @@ checkout itself. Use `--silent` for JSON or SVG on stdout without the npm banner
 
     veyrost-review snapshot [DIRECTORY] --output FILE [--config FILE]
     veyrost-review compare BEFORE.json AFTER.json [options]
-    veyrost-review inspect SNAPSHOT.json [--json | --format markdown] [--locale CODE] [--output FILE] [--quiet-save]
+    veyrost-review inspect SNAPSHOT.json [--json | --format TYPE] [--locale CODE] [--output FILE] [--quiet-save]
     veyrost-review guide [--locale CODE | --locales]
     veyrost-review guide --help
     veyrost-review snapshot --help
@@ -97,7 +97,7 @@ A valid but incomplete snapshot displays a provisional score and returns 4; unre
 Select `veyrost-review inspect ./before.json --locale tg` for human-readable text in any of the
 15 review text languages. UTC capture time, tool version, values, grades, canonical coverage codes
 and exit behavior stay unchanged. Omitted locale and `--locale en` produce identical English text.
-`--locale` is incompatible with `--json`; command help and errors remain English.
+`--locale` is incompatible with JSON; command help and errors remain English.
 For a shareable human-readable document, choose explicit compact Markdown:
 
     veyrost-review inspect ./before.json --format markdown --locale tg --output ./inspection.md
@@ -106,10 +106,12 @@ It renders the same aggregate text as a heading, seven bullet lines and
 integrity caveat, escaping Markdown syntax. It retains the captured UTC
 time and values, complete/incomplete coverage, provisional status and
 exit code, not paths, IDs or individual evidence. A compact artifact is
-not automatically public or anonymous. Inspect supports only this explicit
-`--format markdown` value; default text and `--json` remain the other forms.
-Do not combine `--format markdown` with `--json` or duplicate format flags.
-Older installed versions lacking the option retain the original formats.
+not automatically public or anonymous. When `inspect --help` lists all three
+values, `--format text` is the same as default text and `--format json` is
+the same compact JSON as `--json`; `--format markdown` selects the existing
+compact Markdown. Do not combine `--json` with `--format` or repeat the format
+flag. Older versions may accept only the Markdown value, or only default text
+and `--json`; use the installed help to choose.
 When saving text or Markdown with an explicit non-English locale, inspect confirms the
 requested file was saved and prints the actual exit code, without printing
 the destination path. Default and explicit English confirmations retain
@@ -117,7 +119,7 @@ their original path text. Explicit `--quiet-save` with `--output FILE`
 and inspect text or Markdown omits only the save acknowledgment in any locale. It never
 hides errors or changes the saved bytes or exit code; check the actual exit
 and the file.
-Use `veyrost-review inspect ./before.json --json` for one JSON document with the same summary
+Use `veyrost-review inspect ./before.json --json` (or `--format json` when listed) for one JSON document with the same summary
 fields and exit codes, not the full snapshot or a comparison. For example, `coverage.complete` and
 `score.provisional` describe the evidence in that one file. Add `--output FILE` (or `-o FILE`) to save
 the same text, Markdown or JSON to a new file instead of printing it. Inspect never overwrites an existing

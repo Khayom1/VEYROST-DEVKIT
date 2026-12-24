@@ -219,8 +219,8 @@ try {
     const absent = path.join(temporary, "intentionally-absent");
     for (const [args, expected] of [
       [["snapshot", absent, "--json"], "Snapshot output is already JSON. Omit --json and use snapshot --output FILE."],
-      [["inspect", absent, "--format=json"], "Inspect uses text by default or --json for a compact JSON summary; use --format markdown for compact Markdown. Run veyrost-review inspect --help."],
-      [["inspect", absent, "--format", "example-format"], "Inspect uses text by default or --json for a compact JSON summary; use --format markdown for compact Markdown. Run veyrost-review inspect --help."]
+      [["inspect", absent, "--format=html"], "Inspect format must be text (default), json (compact summary), or markdown. --json is a shortcut for --format json. Run veyrost-review inspect --help."],
+      [["inspect", absent, "--format", "example-format"], "Inspect format must be text (default), json (compact summary), or markdown. --json is a shortcut for --format json. Run veyrost-review inspect --help."]
     ]) {
       const result = run(reviewBin, [...args, "--output", output], 2, consumer);
       assert.equal(result.stdout, "");
@@ -642,6 +642,48 @@ try {
       }
       assert.equal(run(reviewBin,[...base,"--json"],code,consumer).stdout,machine);
       assert.deepEqual(fs.readFileSync(capture.file),input);
+    }
+  });
+  check("installed explicit inspect text/json formats mirror existing compact outputs in all locales", () => {
+    assert.match(run(reviewBin,["inspect","--help"]).stdout,/--format TYPE: text \(default\), json \(compact summary\), or markdown/);
+    for (const [capture,code] of [[cleanEvidence,0],[incompleteEvidence,4]]) {
+      const base=["inspect",capture.file];
+      const input=fs.readFileSync(capture.file);
+      const machine=run(reviewBin,[...base,"--json"],code,consumer).stdout;
+      assert.equal(run(reviewBin,[...base,"--format","json"],code,consumer).stdout,machine);
+      assert.equal(run(reviewBin,[...base,"--format=json"],code,consumer).stdout,machine);
+      const output=path.join(evidence,`explicit-inspect-json-${code}.json`);
+      assert.equal(run(reviewBin,[...base,"--format=json","--output",output],code,consumer).stdout,
+        `Inspection written to ${output}\n`);
+      assert.equal(fs.readFileSync(output,"utf8"),machine);
+      assert.match(run(reviewBin,[...base,"--format=json","--output",output],2,consumer).stderr,/never overwritten/i);
+      assert.equal(fs.readFileSync(output,"utf8"),machine);
+      for (const locale of [undefined,"en","tg","ru","uz","tr","es","fr","de","pt","it","id","az","zh","hi","ja"]) {
+        const args=locale===undefined?base:[...base,"--locale",locale];
+        const body=run(reviewBin,args,code,consumer).stdout;
+        assert.equal(run(reviewBin,[...args,"--format","text"],code,consumer).stdout,body);
+        assert.equal(run(reviewBin,[...args,"--format=text"],code,consumer).stdout,body);
+        const destination=path.join(evidence,`explicit-inspect-text-${code}-${locale??"default"}.txt`);
+        const quiet=run(reviewBin,[...args,"--format=text","--output",destination,"--quiet-save"],code,consumer);
+        assert.equal(quiet.stdout,"");
+        assert.equal(quiet.stderr,"");
+        assert.equal(fs.readFileSync(destination,"utf8"),body);
+        const blocked=run(reviewBin,[...args,"--format=text","--output",destination,"--quiet-save"],2,consumer);
+        assert.equal(blocked.stdout,"");
+        assert.match(blocked.stderr,/never overwritten/i);
+        assert.equal(fs.readFileSync(destination,"utf8"),body);
+      }
+      assert.deepEqual(fs.readFileSync(capture.file),input);
+    }
+    const absent=path.join(evidence,"unavailable-format-artifact.json");
+    const output=path.join(evidence,"never-created-invalid-alias.json");
+    for(const flags of [["--format=json","--json"],["--json","--format=text"],
+      ["--format=text","--format=markdown"],["--format=json","--locale=tg"],
+      ["--format=json","--quiet-save"]]) {
+      const result=run(reviewBin,["inspect",absent,"--output",output,...flags],2,consumer);
+      assert.equal(result.stdout,"");
+      assert.match(result.stderr,/more than once|--locale.*JSON|--quiet-save.*--output/);
+      assert(!fs.existsSync(output));
     }
   });
   check("installed quiet compact saves retain report bytes, status and error diagnostics", () => {

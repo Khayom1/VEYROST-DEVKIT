@@ -289,9 +289,15 @@ test("compact inspection Markdown presents only existing localized summary field
 test("inspect Markdown incompatible or duplicate flags fail before any stored-artifact read or write",t=>{
   const inp="private-missing.json",out="private-never.md";
   const invalid=[
-    ...["json","text","md","html","summary","summary-md","summary-json","private-unsupported"].map(format=>[
+    ...["md","html","summary","summary-md","summary-json","private-unsupported"].map(format=>[
       "inspect",inp,"--format",format,"--output",out
     ]),
+    ["inspect",inp,"--format","json","--json","--output",out],
+    ["inspect",inp,"--json","--format=json","--output",out],
+    ["inspect",inp,"--format","text","--json","--output",out],
+    ["inspect",inp,"--format=text","--format=markdown","--output",out],
+    ["inspect",inp,"--format=json","--locale=tg","--output",out],
+    ["inspect",inp,"--format=json","--quiet-save","--output",out],
     ["inspect",inp,"--format","markdown","--json","--output",out],
     ["inspect",inp,"--json","--format=markdown","--output",out],
     ["inspect",inp,"--format","markdown","--format=markdown","--output",out],
@@ -318,4 +324,45 @@ test("inspect Markdown incompatible or duplicate flags fail before any stored-ar
     assert.ok(stderr);
     assert.doesNotMatch(stderr,/private-missing|private-never|private-unsupported|private-locale/);
   }
+});
+
+test("explicit inspect text/json selections preserve existing bytes, status, and compact save guards",t=>{
+  const {outputDir,inputs,unchanged}=fixture(t);
+  for (const [input,code] of [[inputs.before,0],[inputs.partial,4]]) {
+    const base=["inspect",input];
+    const machine=run(code,[...base,"--json"]).stdout;
+    assert.equal(run(code,[...base,"--format","json"]).stdout,machine);
+    assert.equal(run(code,[...base,"--format=json"]).stdout,machine);
+    const jsonFile=path.join(outputDir,`explicit-json-${code}.json`);
+    const saved=run(code,[...base,"--format=json","--output",jsonFile]);
+    assert.equal(saved.stdout,`Inspection written to ${jsonFile}\n`);
+    assert.equal(fs.readFileSync(jsonFile,"utf8"),machine);
+    assert.match(run(2,[...base,"--format=json","--output",jsonFile]).stderr,/never overwritten/i);
+    assert.equal(fs.readFileSync(jsonFile,"utf8"),machine);
+    for (const locale of [undefined,"en",...Object.keys(prefixes)]) {
+      const original=locale===undefined?base:[...base,"--locale",locale];
+      const expected=run(code,original).stdout;
+      assert.equal(run(code,[...original,"--format","text"]).stdout,expected);
+      assert.equal(run(code,[...original,"--format=text"]).stdout,expected);
+      const file=path.join(outputDir,`explicit-text-${code}-${locale??"default"}.txt`);
+      const notice=run(code,[...original,"--format=text","--output",file]).stdout;
+      assert.equal(fs.readFileSync(file,"utf8"),expected);
+      if (locale===undefined || locale==="en") {
+        assert.equal(notice,`Inspection written to ${file}\n`);
+      } else {
+        const [start,,exit,suffix="."]=prefixes[locale];
+        assert.ok(notice.startsWith(start));
+        assert.ok(notice.endsWith(exit+code+suffix+"\n"));
+        assert.ok(!notice.includes(file));
+      }
+      const blocked=run(2,[...original,"--format=text","--output",file,"--quiet-save"]);
+      assert.equal(blocked.stdout,"");
+      assert.match(blocked.stderr,/never overwritten/i);
+      assert.equal(fs.readFileSync(file,"utf8"),expected);
+      const quiet=path.join(outputDir,`explicit-text-quiet-${code}-${locale??"default"}.txt`);
+      assert.equal(run(code,[...original,"--format=text","--output",quiet,"--quiet-save"]).stdout,"");
+      assert.equal(fs.readFileSync(quiet,"utf8"),expected);
+    }
+  }
+  unchanged();
 });

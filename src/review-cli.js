@@ -120,8 +120,8 @@ export function parseReviewArgs(argv) {
       seen.add(field);
       result[field] = wantsJson ? "json" :
         requireValue(flag,equal < 0 ? argv[++index] : arg.slice(equal+1),equal < 0);
-      if (flag === "--format" && result.command === "inspect" && result.format !== "markdown") {
-        throw new UsageError("Inspect uses text by default or --json for a compact JSON summary; use --format markdown for compact Markdown. Run veyrost-review inspect --help.");
+      if (flag === "--format" && result.command === "inspect" && !["text","json","markdown"].includes(result.format)) {
+        throw new UsageError("Inspect format must be text (default), json (compact summary), or markdown. --json is a shortcut for --format json. Run veyrost-review inspect --help.");
       }
       if (field === "locale" && !isReviewLocale(result.locale) && !isHtmlLocale(result.locale)) {
         throw new UsageError("Report locale must be one of: " + reportLocaleList + ".");
@@ -138,7 +138,7 @@ export function parseReviewArgs(argv) {
     if (positional.length !== 1) throw new UsageError("inspect requires exactly one SNAPSHOT.json.");
     if (positional[0] === "") throw new UsageError("SNAPSHOT.json path cannot be empty.");
     result.input = positional[0];
-    if (result.locale !== undefined && result.format === "json") throw new UsageError("--locale is available for inspect text or Markdown only; omit it with --json.");
+    if (result.locale !== undefined && result.format === "json") throw new UsageError("--locale is available for inspect text or Markdown only; omit it for JSON (--json or --format json).");
     if (result.locale !== undefined && !isReviewLocale(result.locale)) throw new UsageError("Inspect locale must be one of: " + REVIEW_LOCALE_LIST + ".");
   } else {
     if (positional.length !== 2) throw new UsageError("compare requires BEFORE.json and AFTER.json.");
@@ -206,12 +206,13 @@ export function reviewHelp(command) {
       "VEYROST REVIEW INSPECT — show a short summary of one saved snapshot",
       "",
       "Usage:",
-      "  veyrost-review inspect SNAPSHOT.json [--json | --format markdown] [--locale CODE] [--output FILE] [--quiet-save]",
+      "  veyrost-review inspect SNAPSHOT.json [--json | --format TYPE] [--locale CODE] [--output FILE] [--quiet-save]",
       "",
       "Validates the file and prints capture time, recorded coverage, score and counts to stdout.",
-      "Use --json for one compact JSON summary, not the full snapshot.",
-      "Use --format markdown for a compact Markdown heading, summary items and integrity caveat.",
-      "Use --locale CODE for text or Markdown: " + REVIEW_LOCALE_LIST + " (default en; not with --json).",
+      "Use --format TYPE: text (default), json (compact summary), or markdown.",
+      "--json is a shortcut for --format json, not the full snapshot. Specify the format only once.",
+      "Markdown contains a compact heading, summary items and integrity caveat.",
+      "Use --locale CODE for text or Markdown: " + REVIEW_LOCALE_LIST + " (default en; not with JSON).",
       "Use --output FILE or -o FILE to save the summary to a new file instead of stdout.",
       "Explicit non-English human locales acknowledge saving with the exit code, without the destination path.",
       "Use --quiet-save with --output and inspect text or Markdown to omit only the save acknowledgment; errors and exit codes remain.",
@@ -269,7 +270,7 @@ export function reviewHelp(command) {
     "Usage:",
     "  veyrost-review snapshot [DIRECTORY] --output FILE [--config FILE]",
     "  veyrost-review compare BEFORE.json AFTER.json [options]",
-    "  veyrost-review inspect SNAPSHOT.json [--json | --format markdown] [--locale CODE] [--output FILE] [--quiet-save]",
+    "  veyrost-review inspect SNAPSHOT.json [--json | --format TYPE] [--locale CODE] [--output FILE] [--quiet-save]",
     "  veyrost-review guide [--locale CODE | --locales]",
     "  veyrost-review help [snapshot|inspect|compare|guide]",
     "  Use help COMMAND for command-specific examples.",

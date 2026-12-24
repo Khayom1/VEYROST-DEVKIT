@@ -71,7 +71,9 @@ test("inspect rejects invalid input and options without outputting paths or crea
     [["private-missing.json"], /SNAPSHOT\.json: /i],
     [["private-invalid.json", "--output", "not-written.txt"], /SNAPSHOT\.json: .*JSON/i],
     [["private-missing.json", "--output", "nowhere/out.txt"], /Output directory is unavailable/i],
-    [["private-invalid.json", "--format=json"], /Inspect uses text by default or --json/i],
+    [["private-invalid.json", "--format=html"], /Inspect format must be text/i],
+    [["private-invalid.json", "--format=json"], /SNAPSHOT\.json: .*JSON/i],
+    [["private-invalid.json", "--format=text"], /SNAPSHOT\.json: .*JSON/i],
     [["private-invalid.json", "--json", "--json"], /more than once/i],
     [["private-invalid.json", "--json"], /SNAPSHOT\.json: .*JSON/i]
   ]) {
