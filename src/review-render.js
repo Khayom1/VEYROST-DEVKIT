@@ -34,6 +34,17 @@ function scrollCaptionCss(prefix = "") {
   const region = prefix + ".report-table-scroll";
   return region + "{container-type:inline-size}" + region + " caption{position:sticky;inset-inline-start:0;box-sizing:border-box;max-inline-size:calc(100vw - 100px);max-inline-size:100cqi;overflow-wrap:anywhere}";
 }
+// Keep a detailed check's row label beside its later columns during sideways
+// scrolling. Reserve enough width for the remaining cells; do not pin labels
+// in the more constrained enlarged-text phone layout or alter printed tables.
+function pinnedCheckColumnCss(prefix = "", enlarged = false) {
+  const cell = prefix + "#report-checks-scroll-help + .report-table-scroll tr > :first-child";
+  const width = enlarged ? "min-inline-size:7em;inline-size:7em;max-inline-size:7em" : "min-inline-size:6em;max-inline-size:8em";
+  // An opaque, palette-aware boundary separates pinned text from any
+  // partially visible neighboring column without occupying the data area.
+  return cell + "{position:sticky;inset-inline-start:0;z-index:1;background:Canvas;overflow-wrap:anywhere;" + width + "}" +
+    cell + '::after{content:"";position:absolute;inset-block:0;inset-inline-end:0;border-inline-end:1px solid currentColor;pointer-events:none}';
+}
 // Give evidence more room on narrow screens while retaining semantic table layout.
 // At larger default text sizes, leave the whole page responsive and scroll only the tables.
 // The mixed breakpoint keeps ordinary 320px layouts unchanged while covering 200% default text.
@@ -59,6 +70,11 @@ export const REPORT_NARROW_CSS = ".report-table-scroll{display:contents}.report-
   "html:not([lang=en]) .report-table-scroll:focus-visible{outline:2px solid currentColor;outline-offset:3px}" +
   "html:not([lang=en]) .report-table-hint > p{display:block;margin-block:8px}" +
   "html:not([lang=en]) .report-table-scroll td,html:not([lang=en]) .report-table-scroll th{overflow-wrap:normal}" + scrollCaptionCss("html:not([lang=en]) ") + "}" +
+  // Only pin when the actual scrollport can retain at least 16em of space.
+  // The container query also accounts for the report's own maximum width at
+  // very large default text sizes. Unsupported queries leave native scrolling.
+  "@media screen and (min-width:calc(16em + 50px)) and (max-width:480px){@container (min-width:16em){" + pinnedCheckColumnCss("html:not([lang=en]) ") + "}}" +
+  "@media screen and (min-width:calc(16em + 98px)) and (max-width:calc(24em - 80px)){@container (min-width:16em){" + pinnedCheckColumnCss("", true) + "}}" +
   // At enlarged default text, a long translated section heading can consume an
   // entire short screen. Keep its hierarchy relative to the reader's text size,
   // leave the early return reachable, and avoid clipping the focused outline.
