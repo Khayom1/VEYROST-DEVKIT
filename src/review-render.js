@@ -315,7 +315,7 @@ export function renderComparison(result, format = "text", locale = "en") {
   if (format === "json") return JSON.stringify(result,null,2) + "\n";
   if (format === "markdown" || format === "md") return renderMarkdown(result);
   if (format === "html") return renderHtml(result, locale);
-  if (format === "summary") return renderTextSummary(result, decision(result));
+  if (format === "summary") return renderTextSummary(result, decision(result), locale);
   if (format === "summary-json") return renderJsonSummary(result);
   if (format === "text" || format === "terminal") return renderText(result);
   throw new TypeError("Unsupported comparison format.");

@@ -93,6 +93,6 @@ test("summary-json exposes only existing aggregate outcome and preserves the com
     return result.stderr;
   };
   assert.match(invalid(["--json"]), /supplied more than once/);
-  assert.match(invalid(["--locale", "tg"]), /--locale requires --format html/);
+  assert.match(invalid(["--locale", "tg"]), /--locale requires --format html or summary/);
   assert.match(run(0, "compare", "--help"), /summary-json/);
 });

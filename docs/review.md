@@ -205,7 +205,25 @@ Use `--format html --locale CODE` when generating a scanner or comparison report
 
     veyrost-review compare before.json after.json --format html --locale uz --output review-uz.html
 
-The selected language is embedded in the standalone HTML document (including accessible navigation and color controls). This does not recapture a snapshot or change its contents, the chosen policy, counts, status, score, threshold or exit code. Existing finding titles, messages, recommendations and identifiers are not translated; English generated prose is marked as English and the report explains this distinction. Paths and identifiers are retained literally, with no language assumed for arbitrary file names. Terminal, Markdown, JSON, SVG, badge, snapshot/inspect output and command help remain unchanged/English. Generate a new filename to share a different interface language; the CLI does not overwrite existing reports. No external resources or translation service are used.
+The selected language is embedded in the standalone HTML document (including accessible navigation and color controls). This does not recapture a snapshot or change its contents, the chosen policy, counts, status, score, threshold or exit code. Existing finding titles, messages, recommendations and identifiers are not translated; English generated prose is marked as English and the report explains this distinction. Paths and identifiers are retained literally, with no language assumed for arbitrary file names. Full terminal reports, Markdown, JSON, SVG, badge, snapshot/inspect output and command help remain unchanged/English. Generate a new filename to share a different interface language; the CLI does not overwrite existing reports. No external resources or translation service are used.
+
+### Localized compact terminal summary
+
+The same nine language codes can be used for the existing human-readable
+comparison summary:
+
+    veyrost-review compare before.json after.json --format summary --locale tg
+
+The localized display uses the same already computed comparison, translating
+only aggregate labels and the gate explanation. Numeric scores and counts,
+canonical status and threshold codes, compatibility reason codes and exit
+codes stay unchanged. A provisional comparison is still provisional and a
+disabled threshold does not override incompleteness or incompatibility.
+Individual findings, check identifiers, paths and other raw evidence are
+not shown by this format. Existing English or omitted-locale output is
+unchanged. To retain full machine-readable results use `--format json`;
+to retain only the machine-readable aggregate use `--format summary-json`.
+Neither accepts `--locale`.
 
 ### Read HTML reports with larger text
 

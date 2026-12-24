@@ -106,7 +106,15 @@ Both the scanner and saved-snapshot comparison can generate an offline HTML inte
     veyrost-devkit ./project --format html --locale tg --output ./project-report-tg.html
     veyrost-review compare ./before.json ./after.json --format html --locale ru --output ./review-ru.html
 
-The language choice translates interface headings, labels, navigation, status explanations and accessible controls. Finding titles, descriptions, recommendations, filenames and identifiers remain in their original language; generated English evidence is marked as English for assistive technologies. Scores, checks, coverage, thresholds and exit codes do not change. This is not a translation of the entire CLI, JSON, Markdown, terminal, SVG, badge or snapshots. Reports work without a translation service or an internet connection.
+The language choice translates interface headings, labels, navigation, status explanations and accessible controls. Finding titles, descriptions, recommendations, filenames and identifiers remain in their original language; generated English evidence is marked as English for assistive technologies. Scores, checks, coverage, thresholds and exit codes do not change. Reports work without a translation service or an internet connection.
+
+### Compact comparison summary language
+
+The compact human-readable comparison summary also supports the same languages:
+
+    veyrost-review compare ./before.json ./after.json --format summary --locale tg
+
+Its labels and gate explanation are localized while scores, counts, exit status and canonical gate/reason codes remain unchanged. It omits individual evidence just like the English summary. English is still the default, and full terminal reports, JSON (including `summary-json`), Markdown, snapshot inspection, SVG, badges and command help are not localized.
 
 ## Configuration and interpretation
 

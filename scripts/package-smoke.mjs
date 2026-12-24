@@ -265,6 +265,30 @@ try {
     assert.match(result.stdout, /After coverage: COMPLETE/);
     assert.doesNotMatch(result.stdout, /^Checks:\s*$/m);
   });
+  check("installed compact comparison summaries localize all nine locales without changing the gate", () => {
+    const args = ["compare", cleanEvidence.file, cleanEvidence.file, "--format", "summary"];
+    const plain = run(reviewBin, args).stdout;
+    const headings = {
+      en: "VEYROST REVIEW", tg: "Баррасии VEYROST", ru: "Сравнение VEYROST",
+      uz: "VEYROST taqqoslash", tr: "VEYROST inceleme", es: "Revisión VEYROST",
+      fr: "Comparaison VEYROST", de: "VEYROST-Vergleich", pt: "Revisão VEYROST"
+    };
+    for (const [locale, heading] of Object.entries(headings)) {
+      const result = run(reviewBin, [...args, "--locale", locale]);
+      assert.equal(result.stderr, "");
+      assert.ok(result.stdout.startsWith(heading + " — "));
+      if (locale === "en") assert.equal(result.stdout, plain);
+      else {
+        assert.notEqual(result.stdout, plain);
+        assert.ok(result.stdout.includes("(PASS)"));
+        assert.ok(result.stdout.includes("(high)"));
+      }
+    }
+    const tj = run(reviewBin, [...args, "--locale", "tg"]).stdout;
+    const saved = path.join(evidence, "localized-compact-tg.txt");
+    run(reviewBin, [...args, "--locale", "tg", "--output", saved]);
+    assert.equal(fs.readFileSync(saved, "utf8"), tj);
+  });
   check("installed aggregate comparison JSON retains the gate without detailed evidence", () => {
     const args = ["compare", cleanEvidence.file, cleanEvidence.file];
     const full = JSON.parse(run(reviewBin, [...args, "--json"]).stdout);

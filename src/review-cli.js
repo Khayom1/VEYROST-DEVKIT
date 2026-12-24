@@ -72,7 +72,7 @@ export function parseReviewArgs(argv) {
       seen.add(field);
       result[field] = wantsJson ? "json" :
         requireValue(flag,equal < 0 ? argv[++index] : arg.slice(equal+1),equal < 0);
-      if (field === "locale" && !isHtmlLocale(result.locale)) throw new UsageError("HTML report locale must be one of: " + HTML_LOCALE_LIST + ".");
+      if (field === "locale" && !isHtmlLocale(result.locale)) throw new UsageError("Report locale must be one of: " + HTML_LOCALE_LIST + ".");
     } else positional.push(arg);
   }
   if (result.help) return result;
@@ -91,7 +91,7 @@ export function parseReviewArgs(argv) {
     if (result.before === "") throw new UsageError("BEFORE.json path cannot be empty.");
     if (result.after === "") throw new UsageError("AFTER.json path cannot be empty.");
     if (!["text","terminal","summary","summary-json","json","markdown","md","html"].includes(result.format)) throw new UsageError("Comparison format must be text, summary, summary-json, json, markdown or html.");
-    if (result.locale !== undefined && result.format !== "html") throw new UsageError("--locale requires --format html.");
+    if (result.locale !== undefined && !["html","summary"].includes(result.format)) throw new UsageError("--locale requires --format html or summary.");
     if (!["critical","high","medium","low","info","none"].includes(result.failOn)) throw new UsageError("fail-on must be critical, high, medium, low, info or none.");
   }
   return result;
@@ -157,7 +157,7 @@ export function reviewHelp(command) {
       "  --format TYPE       text (default; terminal alias), summary, summary-json, json, markdown (md alias), html",
       "                       summary: compact status, counts and coverage",
       "                       summary-json: machine-readable aggregate outcome; no individual evidence",
-      "  --locale CODE      HTML interface: " + HTML_LOCALE_LIST + " (default en; --format html required)",
+      "  --locale CODE      HTML or summary: " + HTML_LOCALE_LIST + " (default en; --format html or summary required)",
       "  --json              Shortcut for --format json; specify the format only once",
       "  --output FILE, -o   Save to a new file instead of stdout; its parent must exist",
       "  --fail-on LEVEL    critical, high (default), medium, low, info, none",
@@ -195,7 +195,7 @@ export function reviewHelp(command) {
     "",
     "Compare options:",
     "  --format TYPE       text (default), summary, summary-json, json, markdown, html",
-    "  --locale CODE       HTML interface: " + HTML_LOCALE_LIST + " (default en; --format html required)",
+    "  --locale CODE       HTML or summary: " + HTML_LOCALE_LIST + " (default en; --format html or summary required)",
     "  --json              Shortcut for --format json; specify the format only once",
     "  --output FILE, -o   Save a new report file instead of stdout",
     "  --fail-on LEVEL    critical, high (default), medium, low, info, none",
