@@ -1,5 +1,5 @@
 import { renderTextSummary, renderJsonSummary } from "./review-summary.js";
-import { htmlText, htmlDocumentLanguage } from "./html-locale.js";
+import { htmlText, htmlDocumentLanguage, htmlLocaleFontCss } from "./html-locale.js";
 
 /** Escape terminal controls and bidirectional overrides without concealing their presence. */
 export function safeTerminal(value) {
@@ -322,7 +322,7 @@ function renderHtml(result, locale = "en") {
     ".comparison-finding{margin-block:0 16px}.comparison-finding p{margin:0 0 4px}" +
     "nav ul{display:flex;flex-wrap:wrap;gap:8px 20px;padding:0;list-style:none}nav a,.report-return,.comparison-jump{color:#9de6ff;text-underline-offset:.18em}" +
     "nav a:focus-visible,.report-return:focus-visible,.comparison-jump:focus-visible,h2:focus-visible{outline:2px solid #ffcb76;outline-offset:3px}@media(prefers-reduced-motion:reduce){*{animation:none}}" +
-    REPORT_NARROW_CSS + COMPARISON_TITLE_CSS + REPORT_LIGHT_CSS + REPORT_PRINT_CSS + COMPARISON_ADVISORY_PRINT_CSS + "@media print{.snapshot-coverage h3{break-after:avoid}.comparison-jump{color:inherit;text-decoration:none}}" + "</style></head><body><main><h1>" + t("VEYROST review — {status}", { status: displayStatus }) + "</h1>" +
+    REPORT_NARROW_CSS + COMPARISON_TITLE_CSS + REPORT_LIGHT_CSS + REPORT_PRINT_CSS + COMPARISON_ADVISORY_PRINT_CSS + "@media print{.snapshot-coverage h3{break-after:avoid}.comparison-jump{color:inherit;text-decoration:none}}" + htmlLocaleFontCss(locale) + "</style></head><body><main><h1>" + t("VEYROST review — {status}", { status: displayStatus }) + "</h1>" +
     "<p class=\"status\">" + htmlDecision(result, locale) + "</p><p>" + t("Exit {exit} · threshold {threshold}", { exit: result.exitCode, threshold: htmlThreshold(locale, result.failOn) }) +
     "</p>" + htmlScoreSummary(result.score, locale) +
     htmlReasons(result.reasons, locale) + (locale === "en" ? "" : '<p class="report-source-language">' + t("Raw findings, messages and identifiers remain in their original language.") + "</p>") +

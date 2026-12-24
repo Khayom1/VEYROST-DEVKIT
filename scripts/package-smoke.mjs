@@ -552,7 +552,7 @@ try {
     } finally { fs.closeSync(descriptor); }
     run(reviewBin, ["compare", before.file, file], 2);
   });
-  check("both installed HTML entrypoints localize twelve interfaces without changing saved evidence", () => {
+  check("both installed HTML entrypoints localize fifteen interfaces without changing saved evidence", () => {
     const project = path.join(temporary, "localized-workshop");
     fs.mkdirSync(project);
     fs.writeFileSync(path.join(project, "README.md"), "# Ordinary workshop notes\n");
@@ -562,7 +562,8 @@ try {
       en: ["en", "In this report"], tg: ["tg", "Дар ин гузориш"], ru: ["ru", "В этом отчёте"],
       uz: ["uz-Latn", "Ushbu hisobotda"], tr: ["tr", "Bu raporda"], es: ["es", "En este informe"],
       fr: ["fr", "Dans ce rapport"], de: ["de", "In diesem Bericht"], pt: ["pt", "Neste relatório"],
-      it: ["it", "In questo rapporto"], id: ["id", "Dalam laporan ini"], az: ["az-Latn", "Bu hesabatda"]
+      it: ["it", "In questo rapporto"], id: ["id", "Dalam laporan ini"], az: ["az-Latn", "Bu hesabatda"],
+      zh: ["zh-Hans", "本报告内容"], hi: ["hi", "इस रिपोर्ट में"], ja: ["ja", "このレポートの内容"]
     };
     const oldEvidence = fs.readFileSync(original.file);
     for (const [locale, [lang, contents]] of Object.entries(locales)) {

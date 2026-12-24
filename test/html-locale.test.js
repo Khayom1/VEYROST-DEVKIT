@@ -11,7 +11,7 @@ import { renderComparison, safeHtml } from "../src/review-render.js";
 
 const cli = fileURLToPath(new URL("../src/cli.js", import.meta.url));
 const review = fileURLToPath(new URL("../src/review-cli.js", import.meta.url));
-const expectedContents = { en:"In this report", tg:"Дар ин гузориш", ru:"В этом отчёте", uz:"Ushbu hisobotda", tr:"Bu raporda", es:"En este informe", fr:"Dans ce rapport", de:"In diesem Bericht", pt:"Neste relatório", it:"In questo rapporto", id:"Dalam laporan ini", az:"Bu hesabatda" };
+const expectedContents = { en:"In this report", tg:"Дар ин гузориш", ru:"В этом отчёте", uz:"Ushbu hisobotda", tr:"Bu raporda", es:"En este informe", fr:"Dans ce rapport", de:"In diesem Bericht", pt:"Neste relatório", it:"In questo rapporto", id:"Dalam laporan ini", az:"Bu hesabatda", zh:"本报告内容", hi:"इस रिपोर्ट में", ja:"このレポートの内容" };
 function run(status, bin, ...args) {
   const result = spawnSync(process.execPath, [bin, ...args], { encoding:"utf8", timeout:10000 });
   assert.ifError(result.error);
@@ -35,10 +35,11 @@ function verifyInterface(html, locale, rawFinding, partial) {
   assert.doesNotMatch(html, /<script\b|<iframe\b|<img\b/i);
 }
 
-test("all twelve selected HTML locales render complete and incomplete real CLI reports without changing saved evidence", (t) => {
+test("all fifteen selected HTML locales render complete and incomplete real CLI reports without changing saved evidence", (t) => {
   assert.deepEqual(HTML_LOCALES, Object.keys(expectedContents));
   assert.equal(htmlDocumentLanguage("az"),"az-Latn");
   assert.equal(htmlDocumentLanguage("uz"),"uz-Latn");
+  assert.equal(htmlDocumentLanguage("zh"),"zh-Hans");
   const root = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "devkit-html-locale-"));
   t.after(() => fs.rmSync(root,{recursive:true,force:true}));
   const project = path.join(root,"project");
@@ -104,6 +105,6 @@ test("locale is opt-in for HTML only, rejects invalid/duplicate values before wr
     const result=run(2,review,...args,"--output",output);
     assert.equal(result.stdout,""); assert.ok(!result.stderr.includes(invalid)); assert.ok(!fs.existsSync(output));
   }
-  assert.match(run(0,cli,"--help").stdout,/--locale.*en, tg, ru, uz, tr, es, fr, de, pt, it, id, az/);
-  assert.match(run(0,review,"compare","--help").stdout,/--locale.*en, tg, ru, uz, tr, es, fr, de, pt, it, id, az/);
+  assert.match(run(0,cli,"--help").stdout,/--locale.*en, tg, ru, uz, tr, es, fr, de, pt, it, id, az, zh, hi, ja/);
+  assert.match(run(0,review,"compare","--help").stdout,/--locale.*en, tg, ru, uz, tr, es, fr, de, pt, it, id, az, zh, hi, ja/);
 });

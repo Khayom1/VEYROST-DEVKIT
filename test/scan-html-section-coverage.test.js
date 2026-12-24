@@ -10,7 +10,7 @@ import { HTML_LOCALES, htmlText } from "../src/html-locale.js";
 import { safeHtml } from "../src/review-render.js";
 
 const cli=fileURLToPath(new URL("../src/cli.js",import.meta.url));
-const labels={en:["incomplete coverage","unknown coverage"],tg:["фарогирии нопурра","фарогирии номаълум"],ru:["неполный охват","неизвестный охват"],uz:["qamrov to‘liq emas","qamrov noma’lum"],tr:["eksik kapsam","bilinmeyen kapsam"],es:["cobertura incompleta","cobertura desconocida"],fr:["couverture incomplète","couverture inconnue"],de:["unvollständige Abdeckung","unbekannte Abdeckung"],pt:["cobertura incompleta","cobertura desconhecida"],it:["copertura incompleta","copertura sconosciuta"],id:["cakupan tidak lengkap","cakupan tidak diketahui"],az:["əhatə natamamdır","əhatə naməlumdur"]};
+const labels={en:["incomplete coverage","unknown coverage"],tg:["фарогирии нопурра","фарогирии номаълум"],ru:["неполный охват","неизвестный охват"],uz:["qamrov to‘liq emas","qamrov noma’lum"],tr:["eksik kapsam","bilinmeyen kapsam"],es:["cobertura incompleta","cobertura desconocida"],fr:["couverture incomplète","couverture inconnue"],de:["unvollständige Abdeckung","unbekannte Abdeckung"],pt:["cobertura incompleta","cobertura desconhecida"],it:["copertura incompleta","copertura sconosciuta"],id:["cakupan tidak lengkap","cakupan tidak diketahui"],az:["əhatə natamamdır","əhatə naməlumdur"],zh:["覆盖不完整","覆盖范围未知"],hi:["अधूरा कवरेज","अज्ञात कवरेज"],ja:["対象範囲が不完全","対象範囲が不明"]};
 
 function verifyContext(html,locale,state){
   for(const [id,key] of [["checks","Checks"],["findings","Findings"]]){
@@ -26,7 +26,7 @@ function verifyContext(html,locale,state){
   }else assert.doesNotMatch(html,/class="report-section-coverage"|aria-describedby="report-(?:checks|findings)-coverage"/);
 }
 
-test("scan HTML preserves incomplete or unknown coverage when navigating directly to checks and findings in all twelve locales",(t)=>{
+test("scan HTML preserves incomplete or unknown coverage when navigating directly to checks and findings in all fifteen locales",(t)=>{
   const root=fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()),"devkit-section-coverage-"));
   t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
   const project=path.join(root,"project"),config=path.join(root,"budget.json");fs.mkdirSync(project);

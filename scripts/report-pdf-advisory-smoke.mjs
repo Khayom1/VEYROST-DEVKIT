@@ -20,6 +20,12 @@ const project = path.join(root, "project"), config = path.join(root, "budget.jso
 let browser, remote = 0, count = 0, evidenceChecks = 0, advisoryChecks = 0, completeReports = 0, partialReports = 0;
 const records = [];
 const normalize = text => text.replace(/\s+/g, " ").trim();
+// PDF extraction can insert whitespace at CJK line boundaries or between
+// shaped Devanagari clusters. Check the actual Unicode text, not Poppler's
+// inferred whitespace, for these three scripts only; preserve old checks.
+const extractedKey = (text, locale) => ["zh", "hi", "ja"].includes(locale)
+  ? normalize(text).normalize("NFC").replace(/\s/gu, "") : normalize(text);
+
 function run(exit, bin, ...args) {
   const result = spawnSync(process.execPath, [path.join(repo, "src", bin), ...args], { encoding: "utf8", timeout: 10000 });
   assert.ifError(result.error);
@@ -82,11 +88,11 @@ try {
         const pages = extracted.stdout.split("\f").map(normalize);
         if (pages.at(-1) === "") pages.pop(); // Poppler's final form feed is not a blank page.
         assert.ok(pages.length > 1 && pages.every(Boolean), label + " exercises real nonblank pages");
-        const text = normalize(pages.join(" ")), tail = pages.at(-1);
-        assert.equal(text.split(footer).length, 2, label + " retains the complete localized advisory exactly once");
+        const text = extractedKey(pages.join(" "), locale), tail = extractedKey(pages.at(-1), locale), footerKey = extractedKey(footer, locale);
+        assert.equal(text.split(footerKey).length, 2, label + " retains the complete localized advisory exactly once");
         advisoryChecks++;
         for (const item of evidence) {
-          assert.ok(text.includes(normalize(item)), label + " retains each existing finding paragraph");
+          assert.ok(text.includes(extractedKey(item, locale)), label + " retains each existing finding paragraph");
           evidenceChecks++;
         }
         for (let n = 1; n <= count; n++) {
@@ -95,8 +101,8 @@ try {
           evidenceChecks++;
         }
         // Also catch a final page containing only a split-off suffix of the note.
-        const orphan = footer.endsWith(tail);
-        const finalCheckOnAdvisoryPage = comparison ? tail.includes(finalCheck) : null;
+        const orphan = footerKey.endsWith(tail);
+        const finalCheckOnAdvisoryPage = comparison ? tail.includes(extractedKey(finalCheck, locale)) : null;
         records.push({ label, format, pages: pages.length, orphan, finalCheckOnAdvisoryPage });
         if (exit) partialReports++; else completeReports++;
       }

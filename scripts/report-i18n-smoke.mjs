@@ -27,6 +27,10 @@ const save=(name,html,locale,comparison,partial)=>{
   const file=path.join(temp,name+".html");fs.writeFileSync(file,html,{flag:"wx"});files.push({name,file,locale,comparison,partial});
 };
 const normalize=value=>value.replace(/\s+/g," ").trim();
+// Preserve prior assertions; these writing systems can acquire extraction-only
+// whitespace around line breaks or shaped characters in PDFs.
+const pdfText=(value,locale)=>["zh","hi","ja"].includes(locale)?normalize(value).normalize("NFC").replace(/\s/gu,""):normalize(value);
+
 // Measure text, not just the caption box: a native table-caption can be wider than
 // its local scrolling viewport even when the whole document has no overflow.
 function forcedNoteContrast(palette) {
@@ -162,7 +166,7 @@ try {
           if(hasPdfText&&comparison&&partial){
             const pdf=path.join(temp,name+".pdf");await page.pdf({path:pdf,format:"A4",preferCSSPageSize:true});
             const extracted=spawnSync("pdftotext",[pdf,"-"],{encoding:"utf8",timeout:10000});assert.equal(extracted.status,0,extracted.stderr);
-            assert.ok(normalize(extracted.stdout).includes(t("Before snapshot")),label+" PDF retains translated heading");
+            assert.ok(pdfText(extracted.stdout,locale).includes(pdfText(t("Before snapshot"),locale)),label+" PDF retains translated heading");
             assert.ok(normalize(extracted.stdout).includes("AFTER_INCOMPLETE"),label+" PDF retains original reason code");pdfs++;
           }
         }

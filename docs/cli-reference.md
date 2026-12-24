@@ -15,7 +15,7 @@ For both the scanner and snapshot, a missing target returns exit 2. If the files
 | --format json | Full schema-2 local report, including repository path |
 | --format markdown | Markdown report (md alias also supported) |
 | --format html | Standalone offline HTML report |
-| --locale CODE | HTML interface language (en, tg, ru, uz, tr, es, fr, de, pt, it, id, az); requires --format html |
+| --locale CODE | HTML interface language (en, tg, ru, uz, tr, es, fr, de, pt, it, id, az, zh, hi, ja); requires --format html |
 | --format svg | Animated SVG card; static with reduced motion |
 | --format badge | Compact SVG badge |
 | --json | Shortcut for --format json |
