@@ -25,11 +25,11 @@ from its contents while the terminal confirmation still includes an absolute
 local output path. The scanner's report-save and snapshot commands, default
 or English compare/inspect, and detailed and machine-readable formats retain
 these save confirmations, even if you supplied a relative filename.
-Explicit non-English compact inspection text, `summary` and `summary-md`
+Explicit non-English compact inspection text or Markdown, `summary` and `summary-md`
 saves instead acknowledge the requested file write and actual exit code
 without echoing the destination. The saved artifact is unchanged. This is
 not a redacted terminal transcript: the original command and other messages
-may still reveal paths or private data. When saving compact inspect text,
+may still reveal paths or private data. When saving compact inspect text or Markdown,
 `summary` or `summary-md` with `--output`, an explicit `--quiet-save`
 can omit the acknowledgment entirely in any locale. It does not hide error
 diagnostics or modify the file, and it cannot make a failing gate pass.
@@ -39,7 +39,7 @@ terminal transcript separately.
 When sharing evidence, review the intended file rather than copying the
 whole terminal transcript or screenshot. Check the transcript separately for
 local directory names, account names, and other unintended context. A
-path-free compact inspection summary still contains capture metadata, score,
+path-free compact inspection text, Markdown or JSON still contains capture metadata, score,
 and aggregate counts, so assess those before sharing too.
 
 See [security-model.md](security-model.md) for precise scope, limits, fingerprints and race limitations, and the review-workflow documentation for snapshot validation and comparison.

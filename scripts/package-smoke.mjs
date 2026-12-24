@@ -178,7 +178,7 @@ try {
     const capture = run(reviewBin, ["snapshot", "--format=example-format"], 2);
     assert.equal(capture.stdout, "");
     assert.equal(capture.stderr,
-      "VEYROST REVIEW: Unsupported option for this command: --format is only available with compare. Run veyrost-review compare --help.\n");
+      "VEYROST REVIEW: Snapshot output is always JSON. Use --format with compare or inspect --format markdown.\n");
     const review = run(reviewBin, ["compare", "--config", "example-config.json"], 2);
     assert.equal(review.stdout, "");
     assert.equal(review.stderr,
@@ -191,8 +191,8 @@ try {
     const absent = path.join(temporary, "intentionally-absent");
     for (const [args, expected] of [
       [["snapshot", absent, "--json"], "Snapshot output is already JSON. Omit --json and use snapshot --output FILE."],
-      [["inspect", absent, "--format=json"], "Inspect uses text by default or --json for a compact JSON summary. Run veyrost-review inspect --help."],
-      [["inspect", absent, "--format", "example-format"], "Inspect uses text by default or --json for a compact JSON summary. Run veyrost-review inspect --help."]
+      [["inspect", absent, "--format=json"], "Inspect uses text by default or --json for a compact JSON summary; use --format markdown for compact Markdown. Run veyrost-review inspect --help."],
+      [["inspect", absent, "--format", "example-format"], "Inspect uses text by default or --json for a compact JSON summary; use --format markdown for compact Markdown. Run veyrost-review inspect --help."]
     ]) {
       const result = run(reviewBin, [...args, "--output", output], 2, consumer);
       assert.equal(result.stdout, "");
@@ -583,6 +583,34 @@ try {
       run(reviewBin,[...args,"--format","summary-md","--locale","tg","--output",saved],code,consumer);
       assert.equal(fs.readFileSync(saved,"utf8"),localized.stdout);
       assert.equal(run(reviewBin,[...args,"--format","summary-json"],code,consumer).stdout,json);
+    }
+  });
+  check("installed inspect compact Markdown uses existing localized summary and preserves coverage exits", () => {
+    for(const [capture,code] of [[cleanEvidence,0],[incompleteEvidence,4]]) {
+      const input=fs.readFileSync(capture.file),base=["inspect",capture.file];
+      const machine=run(reviewBin,[...base,"--json"],code,consumer).stdout;
+      for(const locale of [undefined,"en","tg","ru","uz","tr","es","fr","de","pt","it","id","az"]){
+        const args=locale===undefined?base:[...base,"--locale",locale];
+        const plain=run(reviewBin,args,code,consumer).stdout;
+        const result=run(reviewBin,[...args,"--format","markdown"],code,consumer);
+        const [title,...fields]=plain.trimEnd().split("\n");
+        assert.ok(result.stdout.startsWith("# "+title+"\n\n"));
+        assert.equal(fields.length,8);
+        assert.equal(result.stdout.split("\n").filter(line=>line.startsWith("- ")).length,7);
+        assert.equal(result.stdout.includes("\\[PROVISIONAL\\]"),code===4);
+        assert.doesNotMatch(result.stdout,/fingerprint|policyFingerprint|digest|ruleId|\.json:/i);
+        const output=path.join(evidence,`inspect-markdown-${code}-${locale??"default"}.md`);
+        const saved=run(reviewBin,[...args,"--format=markdown","--output",output,"--quiet-save"],code,consumer);
+        assert.equal(saved.stdout,"");
+        assert.equal(saved.stderr,"");
+        assert.equal(fs.readFileSync(output,"utf8"),result.stdout);
+        const blocked=run(reviewBin,[...args,"--format=markdown","--output",output],2,consumer);
+        assert.equal(blocked.stdout,"");
+        assert.match(blocked.stderr,/never overwritten/i);
+        assert.equal(fs.readFileSync(output,"utf8"),result.stdout);
+      }
+      assert.equal(run(reviewBin,[...base,"--json"],code,consumer).stdout,machine);
+      assert.deepEqual(fs.readFileSync(capture.file),input);
     }
   });
   check("installed quiet compact saves retain report bytes, status and error diagnostics", () => {

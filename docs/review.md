@@ -138,6 +138,7 @@ Relative filenames and paths remain visible and can be sensitive. Fingerprints a
 For a handoff that needs only capture status and aggregate counts, save a compact inspection summary instead of sharing the full snapshot:
 
     veyrost-review inspect before.json --json --output before-summary.json
+    veyrost-review inspect before.json --format markdown --locale tg --output before-summary.md
 
 The summary omits relative filenames and individual findings. Its capture time, score, and counts can still be sensitive; review the summary and its intended audience before sharing. Keep the original `before.json` among the protected review artifacts. A summary is not a snapshot: neither `inspect` nor `compare` accepts `before-summary.json` as snapshot input.
 
@@ -159,11 +160,11 @@ Comparison supports terminal text, compact text (`--format summary`), compact Ma
 
 **Sharing visual summaries:** The scanner's SVG scorecard and badge are compact visual summaries rather than complete review evidence. An incomplete result prominently displays INCOMPLETE instead of a normal grade, but the saved SVG's accessible description or label still includes the provisional observed score. Hiding the score in the visible artwork is not redaction. Review the underlying file before sharing; keep the artifact private if its embedded score or other metadata is sensitive.
 
-The output filename does not select the report format. Both the scanner and `compare` default to plain text, even when `--output` ends in `.json` or `.html`. Choose `--format json` or `--format html` explicitly. For `inspect`, use `--json` to save a JSON summary rather than the default text summary. A `snapshot` is always its portable JSON envelope, regardless of the filename.
+The output filename does not select the report format. Both the scanner and `compare` default to plain text, even when `--output` ends in `.json` or `.html`. Choose `--format json` or `--format html` explicitly. For `inspect`, explicitly choose `--json` for aggregate JSON or `--format markdown` for compact one-snapshot Markdown rather than the default text summary. A `snapshot` is always its portable JSON envelope, regardless of the filename.
 
 File output requests mode 0600 for its temporary file, then publishes it with an atomic hard link. Unix permission bits depend on filesystem support; existing Windows directory ACLs still apply. Existing destinations, including dangling symbolic links, cannot be overwritten. Parent symlinks are refused; parent identity is checked during writing. Parents must already exist, and the filesystem must support hard links. On unsupported/network filesystems choose another existing local artifact directory. Output is limited to 64 MiB. This is not a transaction against arbitrary concurrent directory mutation; use a stable artifact directory.
 
-With `--output`, compare writes the same report it would print. Default and English confirmations, snapshot, and detailed or machine-readable formats still print the absolute destination path, even when you supplied a relative filename. An explicit non-English locale on compact inspection text, `summary` or `summary-md` instead prints a localized file-saved acknowledgment and the actual exit code without the destination path. This does not make a whole terminal transcript private: inspect it and the saved file separately before sharing (see [Privacy](privacy.md#saved-artifacts-and-terminal-transcripts)). A saved report is not a passing gate: the command still exits 1 for threshold regressions or 4 for an incomplete or incompatible comparison. Failed writes do not print a successful acknowledgment. On versions whose command help lists `--quiet-save`, add it explicitly to `--output` with compact inspect text, `summary` or `summary-md` in any locale (including default English) to omit only the save acknowledgment. For example:
+With `--output`, compare writes the same report it would print. Default and English confirmations, snapshot, and detailed or machine-readable formats still print the absolute destination path, even when you supplied a relative filename. An explicit non-English locale on compact inspection text or Markdown, `summary` or `summary-md` instead prints a localized file-saved acknowledgment and the actual exit code without the destination path. This does not make a whole terminal transcript private: inspect it and the saved file separately before sharing (see [Privacy](privacy.md#saved-artifacts-and-terminal-transcripts)). A saved report is not a passing gate: the command still exits 1 for threshold regressions or 4 for an incomplete or incompatible comparison. Failed writes do not print a successful acknowledgment. On versions whose command help lists `--quiet-save`, add it explicitly to `--output` with compact inspect text or Markdown, `summary` or `summary-md` in any locale (including default English) to omit only the save acknowledgment. For example:
 
     veyrost-review compare before.json after.json --format summary --output compact.txt --quiet-save
 
@@ -265,14 +266,23 @@ For the same compact snapshot inspection in a preferred language:
     veyrost-review inspect before.json --locale tg
     veyrost-review inspect before.json --locale tg --output before-summary-tg.txt
 
-All 12 review text locales are accepted for human-readable inspection text.
+All 12 review text locales are accepted for human-readable inspection text
+and explicit compact Markdown:
+
+    veyrost-review inspect before.json --format markdown --locale tg --output before-summary-tg.md
+
+Markdown uses the same localized heading, seven aggregate lines and integrity
+caveat, with literal Markdown escaping. This is not the detailed comparison
+Markdown format. On an older installed revision that lacks the format in
+`inspect --help`, omit it. Use `--json` alone for the existing canonical
+inspection summary; JSON and explicit Markdown or locale options conflict.
 Only labels and the integrity caveat change; the original UTC capture time,
 tool/version, score, grade, counts and canonical COMPLETE/INCOMPLETE coverage
 codes stay unchanged. Incomplete evidence retains the PROVISIONAL marker and
 exit 4. The result contains no filenames, individual findings or raw evidence,
 but its time, score and counts can still be sensitive. It is not a comparison,
 a new scan, or proof that the snapshot is authentic. Saving writes that same
-localized text. Explicit non-English locale saves use the localized,
+localized text or selected Markdown. Explicit non-English locale saves use the localized,
 path-free acknowledgment with the actual exit code. English/default
 confirmations retain the local destination path. Use a new filename for
 each export. Default text and explicit English are

@@ -8,7 +8,7 @@ import { TOOL_VERSION } from "./constants.js";
 import { describeTargetStatError } from "./target-diagnostic.js";
 import { createSnapshot, readSnapshot, serializeSnapshot, SnapshotError } from "./review-snapshot.js";
 import { compareSnapshots } from "./review-compare.js";
-import { renderSnapshotInspection } from "./review-inspect.js";
+import { renderSnapshotInspection, renderSnapshotInspectionMarkdown } from "./review-inspect.js";
 import { renderReviewGuide } from "./review-guide.js";
 import { localizedReviewSaveNotice } from "./review-save-notice.js";
 import { renderComparison, safeTerminal } from "./review-render.js";
@@ -21,7 +21,7 @@ const standaloneVersion = "Use --version by itself.";
 const reviewCommands = new Set(["snapshot", "inspect", "compare", "guide"]);
 const reportLocaleList = [...new Set([...REVIEW_LOCALES, ...HTML_LOCALES])].join(", ");
 function isCompactHumanReview(options) {
-  return options.command === "inspect" ? options.format === "text" :
+  return options.command === "inspect" ? ["text","markdown"].includes(options.format) :
     options.command === "compare" && ["summary","summary-md"].includes(options.format);
 }
 function requireValue(option, value, separated) {
@@ -94,12 +94,12 @@ export function parseReviewArgs(argv) {
       if (wantsJson && result.command === "snapshot") {
         throw new UsageError("Snapshot output is already JSON. Omit --json and use snapshot --output FILE.");
       }
-      if (flag === "--format" && result.command === "inspect") {
-        throw new UsageError("Inspect uses text by default or --json for a compact JSON summary. Run veyrost-review inspect --help.");
+      if (flag === "--format" && result.command === "snapshot") {
+        throw new UsageError("Snapshot output is always JSON. Use --format with compare or inspect --format markdown.");
       }
-      const inspectPresentation = result.command === "inspect" && (wantsJson || field === "locale");
+      const inspectPresentation = result.command === "inspect" && (wantsJson || field === "locale" || flag === "--format");
       if (field === "locale" && result.command === "snapshot") {
-        throw new UsageError("--locale is available with inspect text or compare HTML, summary or summary-md only.");
+        throw new UsageError("--locale is available with inspect text or Markdown, or compare HTML, summary or summary-md only.");
       }
       const requiredCommand = inspectPresentation ? null : {config:"snapshot",format:"compare",failOn:"compare",locale:"compare"}[field];
       if (requiredCommand && result.command !== requiredCommand) {
@@ -110,6 +110,9 @@ export function parseReviewArgs(argv) {
       seen.add(field);
       result[field] = wantsJson ? "json" :
         requireValue(flag,equal < 0 ? argv[++index] : arg.slice(equal+1),equal < 0);
+      if (flag === "--format" && result.command === "inspect" && result.format !== "markdown") {
+        throw new UsageError("Inspect uses text by default or --json for a compact JSON summary; use --format markdown for compact Markdown. Run veyrost-review inspect --help.");
+      }
       if (field === "locale" && !isReviewLocale(result.locale) && !isHtmlLocale(result.locale)) {
         throw new UsageError("Report locale must be one of: " + reportLocaleList + ".");
       }
@@ -125,7 +128,7 @@ export function parseReviewArgs(argv) {
     if (positional.length !== 1) throw new UsageError("inspect requires exactly one SNAPSHOT.json.");
     if (positional[0] === "") throw new UsageError("SNAPSHOT.json path cannot be empty.");
     result.input = positional[0];
-    if (result.locale !== undefined && result.format === "json") throw new UsageError("--locale is available for inspect text only; omit it with --json.");
+    if (result.locale !== undefined && result.format === "json") throw new UsageError("--locale is available for inspect text or Markdown only; omit it with --json.");
     if (result.locale !== undefined && !isReviewLocale(result.locale)) throw new UsageError("Inspect locale must be one of: " + REVIEW_LOCALE_LIST + ".");
   } else {
     if (positional.length !== 2) throw new UsageError("compare requires BEFORE.json and AFTER.json.");
@@ -141,7 +144,7 @@ export function parseReviewArgs(argv) {
     if (!["critical","high","medium","low","info","none"].includes(result.failOn)) throw new UsageError("fail-on must be critical, high, medium, low, info or none.");
   }
   if (result.quietSave && (!result.output || !isCompactHumanReview(result))) {
-    throw new UsageError("--quiet-save requires --output FILE with inspect text or compare --format summary or summary-md.");
+    throw new UsageError("--quiet-save requires --output FILE with inspect text or Markdown, or compare --format summary or summary-md.");
   }
   return result;
 }
@@ -192,14 +195,15 @@ export function reviewHelp(command) {
       "VEYROST REVIEW INSPECT — show a short summary of one saved snapshot",
       "",
       "Usage:",
-      "  veyrost-review inspect SNAPSHOT.json [--json | --locale CODE] [--output FILE] [--quiet-save]",
+      "  veyrost-review inspect SNAPSHOT.json [--json | --format markdown] [--locale CODE] [--output FILE] [--quiet-save]",
       "",
       "Validates the file and prints capture time, recorded coverage, score and counts to stdout.",
       "Use --json for one compact JSON summary, not the full snapshot.",
-      "Use --locale CODE for text only: " + REVIEW_LOCALE_LIST + " (default en; not with --json).",
+      "Use --format markdown for a compact Markdown heading, summary items and integrity caveat.",
+      "Use --locale CODE for text or Markdown: " + REVIEW_LOCALE_LIST + " (default en; not with --json).",
       "Use --output FILE or -o FILE to save the summary to a new file instead of stdout.",
-      "Explicit non-English text locales acknowledge saving with the exit code, without the destination path.",
-      "Use --quiet-save with --output and inspect text to omit only the save acknowledgment; errors and exit codes remain.",
+      "Explicit non-English human locales acknowledge saving with the exit code, without the destination path.",
+      "Use --quiet-save with --output and inspect text or Markdown to omit only the save acknowledgment; errors and exit codes remain.",
       "The summary never contains file paths. No project files are read, and no gate is run.",
       "Use -- before a dash-prefixed filename; --help or -h displays this help.",
       "",
@@ -254,7 +258,7 @@ export function reviewHelp(command) {
     "Usage:",
     "  veyrost-review snapshot [DIRECTORY] --output FILE [--config FILE]",
     "  veyrost-review compare BEFORE.json AFTER.json [options]",
-    "  veyrost-review inspect SNAPSHOT.json [--json | --locale CODE] [--output FILE] [--quiet-save]",
+    "  veyrost-review inspect SNAPSHOT.json [--json | --format markdown] [--locale CODE] [--output FILE] [--quiet-save]",
     "  veyrost-review guide [--locale CODE]",
     "  veyrost-review help [snapshot|inspect|compare|guide]",
     "  Use help COMMAND for command-specific examples.",
@@ -270,7 +274,7 @@ export function reviewHelp(command) {
     "                       summary/summary-md: " + REVIEW_LOCALE_LIST + " (explicit format required)",
     "  --json              Shortcut for --format json; specify the format only once",
     "  --output FILE, -o   Save a new report file instead of stdout",
-    "  --quiet-save        Omit only the save acknowledgment for saved compact inspect text or summary/summary-md",
+    "  --quiet-save        Omit only the save acknowledgment for saved compact inspect text/Markdown or compare summary/summary-md",
     "  --fail-on LEVEL    critical, high (default), medium, low, info, none",
     "  --help, -h         Show help",
     "  --version          Show tool version (standalone option)",
@@ -342,7 +346,9 @@ export function runReview(argv = process.argv.slice(2), io = process) {
     if (options.output) validateOutputPath(options.output);
     if (options.command === "inspect") {
       const snapshot = readLabeledSnapshot(options.input, "SNAPSHOT.json");
-      const output = renderSnapshotInspection(snapshot, options.format === "json", options.locale);
+      const output = options.format === "markdown" ?
+        renderSnapshotInspectionMarkdown(snapshot, options.locale) :
+        renderSnapshotInspection(snapshot, options.format === "json", options.locale);
       const exitCode = snapshot.report.coverage.complete ? 0 : 4;
       if (options.output) saveReviewResult(options,output,exitCode,io);
       else io.stdout.write(output);

@@ -1,4 +1,5 @@
 import { reviewText } from "./review-locale.js";
+import { safeMarkdown } from "./review-render.js";
 
 // Inspect-specific presentation strings. Existing snapshot fields and canonical
 // coverage/grade codes are never translation keys or recomputed.
@@ -62,5 +63,17 @@ export function renderSnapshotInspection({ report }, asJson = false, locale = "e
     "Coverage issues recorded: " + coverage.issues.length,
     "Valid snapshot structure and integrity. This does not verify authenticity or run a comparison.",
     ""
+  ].join("\n");
+}
+
+// Reuse the existing compact human projection; only the presentation changes.
+// Each field and the existing integrity caveat are rendered as literal Markdown.
+export function renderSnapshotInspectionMarkdown(snapshot, locale = "en") {
+  const [title, ...fields] = renderSnapshotInspection(snapshot, false, locale).trimEnd().split("\n");
+  const caveat = fields.pop();
+  return [
+    "# " + safeMarkdown(title), "",
+    ...fields.map(field => "- " + safeMarkdown(field)), "",
+    safeMarkdown(caveat), ""
   ].join("\n");
 }

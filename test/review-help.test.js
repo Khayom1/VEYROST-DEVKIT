@@ -79,18 +79,19 @@ test("option separator still makes --help a positional path instead of a help re
 });
 
 const wrongCommandOptions = [
-  { args: ["snapshot", "--format=example-format"], option: "--format", command: "compare", value: "example-format" },
+  { args: ["snapshot", "--format=example-format"], option: "--format", command: "compare or inspect", value: "example-format",
+    expected: "Snapshot output is always JSON. Use --format with compare or inspect --format markdown." },
   { args: ["snapshot", "--fail-on", "example-level"], option: "--fail-on", command: "compare", value: "example-level" },
   { args: ["compare", "--config=example-config.json"], option: "--config", command: "snapshot", value: "example-config.json" }
 ];
 
-for (const { args, option, command, value } of wrongCommandOptions) {
+for (const { args, option, command, value, expected } of wrongCommandOptions) {
   test(`${args[0]} directs ${option} to ${command} help without showing the value`, () => {
     const result = run(args);
     assert.equal(result.status, 2);
     assert.equal(result.stdout, "");
     assert.equal(result.stderr,
-      `VEYROST REVIEW: Unsupported option for this command: ${option} is only available with ${command}. Run veyrost-review ${command} --help.\n`);
+      `VEYROST REVIEW: ${expected ?? ("Unsupported option for this command: " + option + " is only available with " + command + ". Run veyrost-review " + command + " --help.")}\n`);
     assert(!result.stderr.includes(value));
   });
 }
@@ -103,11 +104,11 @@ test("snapshot and inspect format mistakes explain the supported local output wi
     },
     {
       args: ["inspect", "--format=json"],
-      expected: "Inspect uses text by default or --json for a compact JSON summary. Run veyrost-review inspect --help."
+      expected: "Inspect uses text by default or --json for a compact JSON summary; use --format markdown for compact Markdown. Run veyrost-review inspect --help."
     },
     {
       args: ["inspect", "--format", "example-format"],
-      expected: "Inspect uses text by default or --json for a compact JSON summary. Run veyrost-review inspect --help."
+      expected: "Inspect uses text by default or --json for a compact JSON summary; use --format markdown for compact Markdown. Run veyrost-review inspect --help."
     }
   ];
   for (const {args, expected} of cases) {

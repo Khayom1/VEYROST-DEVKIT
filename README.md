@@ -123,7 +123,7 @@ The language choice translates interface headings, labels, navigation, status ex
 
 ### Compact comparison summary language
 
-The local human-facing `guide`, `inspect` text, `compare --format summary`
+The local human-facing `guide`, compact `inspect` text/Markdown, `compare --format summary`
 and `compare --format summary-md` support the original nine locales plus
 Italian (`it`), Indonesian (`id`) and Azerbaijani Latin (`az`).
 The HTML interface's locale list is separate; check `compare --help` or
@@ -165,7 +165,20 @@ comparison or authenticity proof. Default and explicit English output
 remain identical. Use `--json` alone for an unchanged machine-readable
 inspection summary; locale and JSON cannot be combined.
 
-Saving `inspect` text, `summary` or `summary-md` with an explicit non-English
+For a Markdown handoff about one saved snapshot, choose the explicit
+compact inspection format:
+
+    veyrost-review inspect ./before.json --format markdown --locale tg --output ./inspection-tg.md
+
+This is the same seven aggregate information lines, localized heading and
+integrity caveat in literal Markdown. It does not include paths, raw
+evidence, individual findings or a comparison gate. Time, score and counts
+can still be private; it is not anonymization. A valid incomplete snapshot
+still shows the provisional marker and exits 4. Check the installed
+`inspect --help`; older revisions without this option use compact text
+or `--json`. The option differs from detailed Markdown with `compare`.
+
+Saving `inspect` text/Markdown, `summary` or `summary-md` with an explicit non-English
 locale prints a localized file-saved acknowledgment and the actual exit
 code, without revealing the local destination path. It writes the same
 summary bytes to the requested file and does not turn a failing or
@@ -179,7 +192,7 @@ add the explicit `--quiet-save` option to suppress only the acknowledgment:
 The output file and exit code are unchanged; stdout stays empty following a
 completed save, including comparison exits 1 and 4. Errors still appear on
 stderr. Check the exit code and the saved file; empty stdout is not evidence
-of a passing gate. The option requires `--output` with compact inspect text,
+of a passing gate. The option requires `--output` with compact inspect text/Markdown,
 `summary` or `summary-md`, not JSON, detailed reports, or snapshot capture.
 Still review the terminal transcript and file before sharing either.
 

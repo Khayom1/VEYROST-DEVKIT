@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { runReview } from "../src/review-cli.js";
+import { safeMarkdown } from "../src/review-render.js";
 import { createSnapshot, serializeSnapshot } from "../src/review-snapshot.js";
 
 // Entirely synthetic stored documentation evidence; never inspect or create
@@ -237,5 +238,81 @@ test("quiet save invalid combinations fail before any file operation",t=>{
     assert.equal(stdout,"");
     assert.ok(stderr);
     assert.doesNotMatch(stderr,/private-missing|private-never|private-value|private-project/);
+  }
+});
+
+test("compact inspection Markdown presents only existing localized summary fields",t=>{
+  const {outputDir,inputs,unchanged}=fixture(t);
+  const locales=[undefined,"en",...Object.keys(prefixes)];
+  for(const [code,input] of [[0,inputs.before],[4,inputs.partial]]){
+    const canonical=run(code,["inspect",input,"--json"]).stdout;
+    for(const locale of locales){
+      const args=["inspect",input,...(locale===undefined?[]:["--locale",locale])];
+      const plain=run(code,args).stdout;
+      const [title,...fields]=plain.trimEnd().split("\n");
+      const caveat=fields.pop();
+      assert.equal(fields.length,7);
+      const expected=["# "+safeMarkdown(title),"",...fields.map(field=>"- "+safeMarkdown(field)),"",safeMarkdown(caveat),""].join("\n");
+      const markdown=run(code,[...args,"--format","markdown"]).stdout;
+      assert.equal(markdown,expected);
+      assert.equal(run(code,[...args,"--format=markdown"]).stdout,expected);
+      assert.equal(markdown.includes("\\[PROVISIONAL\\]"),code===4);
+      assert.doesNotMatch(markdown,/private-fixture|ordinary-docs-policy|TEST001|fingerprint|digest|ruleId|location/);
+      const file=path.join(outputDir,`markdown-${code}-${locale??"default"}.md`);
+      const saved=run(code,[...args,"--format","markdown","--output",file]);
+      assert.equal(fs.readFileSync(file,"utf8"),markdown);
+      if(locale===undefined||locale==="en")assert.equal(saved.stdout,"Inspection written to "+file+"\n");
+      else {
+        assert.ok(saved.stdout.endsWith(prefixes[locale][2]+code+".\n"));
+        assert.ok(!saved.stdout.includes(file));
+      }
+      const quiet=path.join(outputDir,`markdown-quiet-${code}-${locale??"default"}.md`);
+      quietRun(code,[...args,"--format=markdown","--output",quiet]);
+      assert.equal(fs.readFileSync(quiet,"utf8"),expected);
+      const refused=quietRun(2,[...args,"--format","markdown","--output",quiet]);
+      assert.match(refused,/never overwritten/i);
+      assert.equal(fs.readFileSync(quiet,"utf8"),expected);
+      const refusedNormal=run(2,[...args,"--format","markdown","--output",file]);
+      assert.equal(refusedNormal.stdout,"");
+      assert.equal(refusedNormal.stderr,refused);
+      assert.equal(fs.readFileSync(file,"utf8"),expected);
+      assert.equal(run(code,args).stdout,plain);
+      assert.equal(run(code,["inspect",input,"--json"]).stdout,canonical);
+    }
+  }
+  unchanged();
+});
+
+test("inspect Markdown incompatible or duplicate flags fail before any stored-artifact read or write",t=>{
+  const inp="private-missing.json",out="private-never.md";
+  const invalid=[
+    ...["json","text","md","html","summary","summary-md","summary-json","private-unsupported"].map(format=>[
+      "inspect",inp,"--format",format,"--output",out
+    ]),
+    ["inspect",inp,"--format","markdown","--json","--output",out],
+    ["inspect",inp,"--json","--format=markdown","--output",out],
+    ["inspect",inp,"--format","markdown","--format=markdown","--output",out],
+    ["inspect",inp,"--format","markdown","--locale","private-locale","--output",out],
+    ["inspect",inp,"--format","markdown","--locale=tg","--locale=ru","--output",out],
+    ["inspect",inp,"--format","markdown","--quiet-save"],
+    ["inspect",inp,"--format=","--output",out],
+  ];
+  const calls=[];
+  const methods=["readFileSync","openSync","statSync","lstatSync","realpathSync","accessSync","existsSync","writeFileSync","mkdirSync"];
+  const mocks=methods.map(name=>t.mock.method(fs,name,()=>{calls.push(name);throw new Error("unexpected file operation");}));
+  const results=[];
+  try {
+    for(const args of invalid){
+      let stdout="",stderr="";
+      const status=runReview(args,{stdout:{write(value){stdout+=value;}},stderr:{write(value){stderr+=value;}}});
+      results.push({status,stdout,stderr});
+    }
+  } finally {for(const mock of mocks)mock.mock.restore();}
+  assert.deepEqual(calls,[]);
+  for(const {status,stdout,stderr} of results){
+    assert.equal(status,2,stderr);
+    assert.equal(stdout,"");
+    assert.ok(stderr);
+    assert.doesNotMatch(stderr,/private-missing|private-never|private-unsupported|private-locale/);
   }
 });
