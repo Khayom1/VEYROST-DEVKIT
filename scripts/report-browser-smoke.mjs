@@ -759,7 +759,7 @@ try {
         assert.ok(await page.locator(".report-table-scroll").evaluateAll(regions =>
           regions.every(region => getComputedStyle(region).display === "contents")), "print retains natural table pagination");
         assert.ok(await page.locator(".report-table-hint").evaluateAll(hints =>
-          hints.every(hint => getComputedStyle(hint).display === "none")), "print omits table scrolling hints");
+          hints.every(hint => getComputedStyle(hint.querySelector("p")).display === "none" && hint.getBoundingClientRect().height === 0)), "print omits table scrolling hints");
         assert.equal(await page.locator(".report-return:not(.report-return-early)").count(), sample.comparison ? 7 : 3);
         assert.ok(await page.locator(".report-return").evaluateAll(
           links => links.every(link => getComputedStyle(link).display === "none")), "return links are not printed");

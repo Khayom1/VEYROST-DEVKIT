@@ -37,7 +37,10 @@ function scrollCaptionCss(prefix = "") {
 // Give evidence more room on narrow screens while retaining semantic table layout.
 // At larger default text sizes, leave the whole page responsive and scroll only the tables.
 // The mixed breakpoint keeps ordinary 320px layouts unchanged while covering 200% default text.
-export const REPORT_NARROW_CSS = ".report-table-scroll{display:contents}.report-table-hint{display:none}" +
+// Keep the referenced hint container present, but hide its child when scrolling
+// is not offered. aria-describedby includes directly referenced hidden text;
+// hiding the child instead avoids false directions on desktop and in print.
+export const REPORT_NARROW_CSS = ".report-table-scroll{display:contents}.report-table-hint > p{display:none;margin:0}" +
   "@media screen and (max-width:480px){" +
   "body{margin:16px auto;padding:0 12px}main{padding:12px}" +
   "h1,h2{overflow-wrap:anywhere}main ul{padding-inline-start:20px}main nav ul{padding-inline-start:0}" +
@@ -45,12 +48,12 @@ export const REPORT_NARROW_CSS = ".report-table-scroll{display:contents}.report-
   "}@media screen and (max-width:18em),screen and (max-width:calc(24em - 80px)){" +
   ".report-table-scroll{display:block;max-width:100%;overflow-x:auto}" +
   ".report-table-scroll:focus-visible{outline:2px solid currentColor;outline-offset:3px}" +
-  ".report-table-hint{display:block;margin-block:8px}" +
+  ".report-table-hint > p{display:block;margin-block:8px}" +
   ".report-table-scroll table{min-width:18em}.report-table-scroll th,.report-table-scroll td{overflow-wrap:normal}" + scrollCaptionCss() + "}" +
   // Translated headings can be wider than their English equivalents on small screens.
   "@media screen and (max-width:480px){html:not([lang=en]) .report-table-scroll{display:block;max-width:100%;overflow-x:auto}" +
   "html:not([lang=en]) .report-table-scroll:focus-visible{outline:2px solid currentColor;outline-offset:3px}" +
-  "html:not([lang=en]) .report-table-hint{display:block;margin-block:8px}" +
+  "html:not([lang=en]) .report-table-hint > p{display:block;margin-block:8px}" +
   "html:not([lang=en]) .report-table-scroll td,html:not([lang=en]) .report-table-scroll th{overflow-wrap:normal}" + scrollCaptionCss("html:not([lang=en]) ") + "}" +
   // At enlarged default text, a long translated section heading can consume an
   // entire short screen. Keep its hierarchy relative to the reader's text size,
@@ -130,7 +133,7 @@ export function earlyReportReturnLink(itemCount, locale = "en") {
 }
 export function scrollableReportTable(id, caption, table, locale = "en") {
   const hint = "report-" + safeHtml(id) + "-scroll-help";
-  return '<p class="report-table-hint" id="' + hint + '">' + htmlUi(locale, "Scroll sideways if needed to read all columns (Left/Right keys).") + "</p>" +
+  return '<div class="report-table-hint" id="' + hint + '"><p>' + htmlUi(locale, "Scroll sideways if needed to read all columns (Left/Right keys).") + "</p></div>" +
     '<div class="report-table-scroll" role="region" aria-label="' + safeHtml(caption) +
     '" aria-describedby="' + hint + '" tabindex="0">' + table + "</div>";
 }
