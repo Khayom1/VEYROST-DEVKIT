@@ -41,6 +41,10 @@ function scrollCaptionCss(prefix = "") {
 // is not offered. aria-describedby includes directly referenced hidden text;
 // hiding the child instead avoids false directions on desktop and in print.
 export const REPORT_NARROW_CSS = ".report-table-scroll{display:contents}.report-table-hint > p{display:none;margin:0}" +
+  // A fragment navigation aligns a focused heading with the viewport edge.
+  // Leave its entire outline visible at ordinary text sizes too; print is
+  // unaffected and the existing enlarged-heading hierarchy stays intact.
+  "@media screen{h2[tabindex=\"-1\"]{scroll-margin-block-start:8px}}" +
   "@media screen and (max-width:480px){" +
   "body{margin:16px auto;padding:0 12px}main{padding:12px}" +
   "h1,h2{overflow-wrap:anywhere}main ul{padding-inline-start:20px}main nav ul{padding-inline-start:0}" +
