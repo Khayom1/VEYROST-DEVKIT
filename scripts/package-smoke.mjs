@@ -156,6 +156,22 @@ try {
       "VEYROST REVIEW: Unsupported option for this command: --config is only available with snapshot. Run veyrost-review snapshot --help.\n");
   });
 
+  check("installed snapshot and inspect explain format options without creating output", () => {
+    assert.match(run(reviewBin, ["snapshot", "--help"]).stdout, /Snapshot evidence is always JSON/);
+    const output = path.join(evidence, "never-created-format-mistake.json");
+    const absent = path.join(temporary, "intentionally-absent");
+    for (const [args, expected] of [
+      [["snapshot", absent, "--json"], "Snapshot output is already JSON. Omit --json and use snapshot --output FILE."],
+      [["inspect", absent, "--format=json"], "Inspect uses text by default or --json for a compact JSON summary. Run veyrost-review inspect --help."],
+      [["inspect", absent, "--format", "example-format"], "Inspect uses text by default or --json for a compact JSON summary. Run veyrost-review inspect --help."]
+    ]) {
+      const result = run(reviewBin, [...args, "--output", output], 2, consumer);
+      assert.equal(result.stdout, "");
+      assert.equal(result.stderr, "VEYROST REVIEW: " + expected + "\n");
+      assert(!fs.existsSync(output));
+    }
+  });
+
   const clean = healthyProject(path.join(temporary, "clean"));
   const cleanManifest = manifest(clean);
   let cleanEvidence;

@@ -55,6 +55,12 @@ export function parseReviewArgs(argv) {
       const wantsJson = arg === "--json";
       const field = wantsJson ? "format" : names[flag];
       if (!field) throw new UsageError("Unsupported option for this command.");
+      if (wantsJson && result.command === "snapshot") {
+        throw new UsageError("Snapshot output is already JSON. Omit --json and use snapshot --output FILE.");
+      }
+      if (flag === "--format" && result.command === "inspect") {
+        throw new UsageError("Inspect uses text by default or --json for a compact JSON summary. Run veyrost-review inspect --help.");
+      }
       const inspectJson = wantsJson && result.command === "inspect";
       const requiredCommand = inspectJson ? null : {config:"snapshot",format:"compare",failOn:"compare"}[field];
       if (requiredCommand && result.command !== requiredCommand) {
@@ -101,6 +107,7 @@ export function reviewHelp(command) {
       "  --help, -h          Show snapshot help",
       "",
       "DIRECTORY defaults to the current directory. The output parent must exist.",
+      "Snapshot evidence is always JSON; no format flag is needed.",
       "Existing output files, output symlinks and symlink parents are refused.",
       "A complete snapshot captures existing findings without applying a comparison threshold.",
       "",

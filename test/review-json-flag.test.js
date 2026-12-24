@@ -52,12 +52,12 @@ test("--json matches --format json for complete and incomplete evidence", (t) =>
   assert.doesNotThrow(() => JSON.parse(positional.stdout));
 });
 
-test("--json is compare-only and does not allow a second format selection", (t) => {
+test("snapshot explains its fixed JSON format and compare rejects a second format selection", (t) => {
   const { cwd, run } = fixture(t);
   const wrongCommand = run("snapshot", "-o", "should-not-exist.json", "--json");
   assert.equal(wrongCommand.status, 2);
   assert.equal(wrongCommand.stdout, "");
-  assert.match(wrongCommand.stderr, /--json is only available with compare/);
+  assert.match(wrongCommand.stderr, /Snapshot output is already JSON/);
   const cases = [
     ["--json", "--format=html"],
     ["--format=json", "--json"],
