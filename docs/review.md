@@ -149,7 +149,7 @@ The JSON comparison has stable top-level status, exitCode, comparable, reasons, 
 
 ## Reports and output files
 
-Comparison supports terminal text, JSON, Markdown and standalone HTML. The original scanner also retains SVG and badge formats. Text escapes control characters, Markdown escapes active syntax, and HTML escapes untrusted text and needs no external scripts, styles or network resources. Incomplete scanner SVG/badges display INCOMPLETE rather than a green grade. SVG identity remains animated when motion is allowed and static when reduced motion is requested.
+Comparison supports terminal text, compact text (`--format summary`), aggregate JSON (`--format summary-json`), full JSON, Markdown and standalone HTML. The original scanner also retains SVG and badge formats. Text escapes control characters, Markdown escapes active syntax, and HTML escapes untrusted text and needs no external scripts, styles or network resources. Incomplete scanner SVG/badges display INCOMPLETE rather than a green grade. SVG identity remains animated when motion is allowed and static when reduced motion is requested.
 
 **Sharing visual summaries:** The scanner's SVG scorecard and badge are compact visual summaries rather than complete review evidence. An incomplete result prominently displays INCOMPLETE instead of a normal grade, but the saved SVG's accessible description or label still includes the provisional observed score. Hiding the score in the visible artwork is not redaction. Review the underlying file before sharing; keep the artifact private if its embedded score or other metadata is sensitive.
 
@@ -166,6 +166,29 @@ Shell redirection is controlled by the shell, so its overwrite behavior does not
 A complete scanner report can contain more suggested next steps than its terminal recap displays. A label such as `showing 10 of 12` describes the bounded recommendation recap, not missing inspection evidence. The detailed findings and the coverage status are separate from that recap.
 
 Read the explicit COMPLETE or INCOMPLETE notice and retain the command's exit code. A report can be complete and still show a shortened recap; an incomplete report remains incomplete even if every available recommendation fits. The display limit does not change coverage or turn an exit 4 into a success.
+
+### Share or automate an aggregate comparison outcome
+
+When a handoff or script needs only the existing comparison decision and
+totals, use an explicit compact JSON format:
+
+    veyrost-review compare before.json after.json --format summary-json
+
+Use `--output summary.json` to save it to a new file. This is the computed
+comparison's aggregate view, not a fresh scan: it has
+`kind: "veyrost-review-comparison-summary"` and `schemaVersion: 1`,
+the status, exit code, comparability, threshold and fixed compatibility
+reason codes, occurrence/check totals, gate count, before/after scores and
+provisional flag, and aggregate before/after coverage.
+
+It omits individual findings/checks, paths, raw coverage issues, snapshot
+digests, timestamps and policy fingerprints. It does not change the
+comparison gate: exit 4 remains incomplete/incompatible, even if the
+threshold is `none` or one of the scores looks good. The existing full
+`--json` / `--format json` result and default terminal report are unchanged.
+Review the summary before sharing; aggregate health, coverage and counts
+can still be private. Keep the original snapshots to reproduce the
+comparison or inspect its detailed evidence.
 
 ### Export one comparison in two formats
 

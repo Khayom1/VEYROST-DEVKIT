@@ -1,6 +1,96 @@
 # Comparing repository review and secret scanning tools
 
-Source snapshot: **2026-12-15**. These tools have different purposes and detector sets. Repository health checks and conservative before/after review are DEVKIT's focus. The three built-in credential patterns are deliberately limited; they do not replace a mature specialist scanner.
+Workflow documentation checked **2026-12-24**; the separate specialist-tool
+source snapshot and benchmark below are dated **2026-12-15**. These tools serve
+different jobs. DEVKIT focuses on bounded repository health checks and conservative
+offline before/after review. It does not replace a code-analysis platform or a
+mature specialist scanner.
+
+## Choose the review workflow that fits the decision
+
+The workflow references below compare documented functionality, not detection
+quality, speed, benchmarks, or total feature parity. Reviewdog and SonarQube were
+**not executed** in this comparison.
+
+| Workflow | Inputs and decision | Outputs and where it runs | When to choose it |
+|---|---|---|---|
+| [Reviewdog](https://github.com/reviewdog/reviewdog) | Consumes diagnostics from external tools; can filter them using a patch diff. | Local terminal reporting or configured code-hosting review/check reporters. | You already have linters and want their findings associated with a change or pull request. |
+| [SonarQube Community Build quality gates](https://docs.sonarsource.com/sonarqube-community-build/quality-standards-administration/managing-quality-gates/introduction-to-quality-gates) | Evaluates conditions on analyzed project metrics, including conditions for new or overall code. | Project-level gate status, configurable policies and integration with a CI pipeline. | Your organization needs managed analysis and metric-based quality decisions, such as test coverage or duplication. |
+| VEYROST-DEVKIT | Compares two separately captured, validated local snapshots of the declared repository-health policy. | Local terminal, structured JSON, Markdown or standalone HTML; exit status for scripts; optional compact presentation. No account or remote reporter is needed. | You need a self-contained before/after review, an explicit statement of inspection completeness, and evidence that can be retained locally. |
+
+A patch filter, a release-quality metric gate and a portable evidence comparison
+answer different questions. DEVKIT is **not** a Git-diff linter integration or
+a replacement for test-coverage measurement, language-semantic analysis, PR
+annotations, or organization-wide policy administration. It does not run project
+tests or automatically post comments. Use existing linters, project tests and
+appropriate quality tooling alongside its local review.
+
+The useful lessons from these peers are clarity about **what a gate measures**
+and a review presentation that lets people act without losing the decision.
+DEVKIT's own gate concerns introduced/worsened occurrences in complete compatible
+evidence, not arbitrary release metrics or changed source lines. A useful future
+workflow improvement is a clearer human handoff between local evidence and review
+approval, not a claim to have implemented the peers' integrations or analysis.
+
+### Practical offline reviewer handoff
+
+Capture before and after using the [review workflow](review.md), under the same
+tool version and declared scan policy. Run project tests separately. Keep the
+original snapshots outside the inspected project, using new output files.
+An incomplete capture is not a usable clean baseline; review its coverage problems.
+
+From the directory containing the two saved snapshots, check them without
+reopening the project:
+
+```sh
+veyrost-review inspect before.json
+veyrost-review inspect after.json
+```
+
+These single-file checks can establish the structure and recorded coverage of
+each artifact, but not that the sources are authentic, belong to the same
+project, or are compatible. The baseline goes first when comparing them.
+
+For an installed checkout whose `compare --help` lists `summary-json`, save
+only the aggregate machine-readable decision. Use a fresh output filename:
+
+```sh
+status=0
+veyrost-review compare before.json after.json --fail-on medium \
+  --format summary-json --output decision.json || status=$?
+printf 'Review exit: %s\n' "$status" >&2
+```
+
+If using this as the last step of an automation, end with `exit "$status"` to
+preserve the comparison result. Exit 0 means a complete compatible comparison
+without introduced/worsened occurrences meeting this threshold; existing debt can
+remain. Exit 1 means the threshold was met. Exit 4 means evidence is incomplete or
+incompatible and remains a failure even with `--fail-on none`. Exit 2 can mean no
+new output was written. An older checkout can use `--format summary` for the
+compact human-readable outcome instead.
+
+Review the saved decision before sharing it. The aggregate JSON omits individual
+findings, paths and raw evidence, but health scores, counts and coverage may still
+be sensitive. The terminal save confirmation separately discloses the local
+destination path. Retain the original snapshots rather than treating a summary
+as the entire evidence record. For an authorized detailed human review, render
+a separate local report from the same snapshots and threshold:
+
+```sh
+veyrost-review compare before.json after.json --fail-on medium \
+  --format html --locale tg --output detailed-review.html
+```
+
+The report is a standalone HTML presentation; its chosen interface language
+does not translate raw findings or change the gate. It can contain filenames and
+other detailed local evidence. Open and inspect the local file rather than
+publishing it automatically. Neither output format requires a code-hosting token
+or contacts a review service.
+
+See [CLI reference](cli-reference.md), [privacy and terminal transcripts](privacy.md)
+and [gate semantics](review.md) for exact options, sharing precautions, and limits.
+
+## Specialist-tool comparison (dated benchmark)
 
 ## Projects and versions
 

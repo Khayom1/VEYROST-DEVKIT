@@ -1,4 +1,4 @@
-import { renderTextSummary } from "./review-summary.js";
+import { renderTextSummary, renderJsonSummary } from "./review-summary.js";
 import { htmlText, htmlDocumentLanguage } from "./html-locale.js";
 
 /** Escape terminal controls and bidirectional overrides without concealing their presence. */
@@ -146,11 +146,20 @@ function decision(result) {
   if (result.status === "fail") return "Introduced or worsened findings meet the " + result.failOn + " threshold.";
   return "No introduced or worsened findings meet the " + result.failOn + " threshold. Existing debt remains visible.";
 }
+// A localized interface explains the selected value without replacing its CLI code.
+// The English report and machine-readable gate result keep their existing contract.
+const HTML_THRESHOLD_CODES = new Set(["critical", "high", "medium", "low", "info", "none"]);
+function htmlThreshold(locale, code) {
+  return locale === "en" || !HTML_THRESHOLD_CODES.has(code) ? code : htmlText(locale, code) + " (" + code + ")";
+}
 function htmlDecision(result, locale) {
   if (!result.comparable) return htmlUi(locale, "Comparison is provisional. Missing findings are unobserved, never confirmed resolved.");
+  if (locale !== "en" && result.failOn === "none") {
+    return htmlUi(locale, "Finding threshold is disabled ({threshold}). Existing debt remains visible. Completeness and compatibility still apply.", { threshold: result.failOn });
+  }
   const key = result.status === "fail" ? "Introduced or worsened findings meet the {threshold} threshold."
     : "No introduced or worsened findings meet the {threshold} threshold. Existing debt remains visible.";
-  return htmlUi(locale, key, { threshold: result.failOn });
+  return htmlUi(locale, key, { threshold: htmlThreshold(locale, result.failOn) });
 }
 function coverageSummary(coverage, formatCount = String) {
   return (coverage.complete ? "COMPLETE" : "INCOMPLETE") + " · " +
@@ -287,7 +296,7 @@ function renderHtml(result, locale = "en") {
     "nav ul{display:flex;flex-wrap:wrap;gap:8px 20px;padding:0;list-style:none}nav a,.report-return,.comparison-jump{color:#9de6ff;text-underline-offset:.18em}" +
     "nav a:focus-visible,.report-return:focus-visible,.comparison-jump:focus-visible,h2:focus-visible{outline:2px solid #ffcb76;outline-offset:3px}@media(prefers-reduced-motion:reduce){*{animation:none}}" +
     REPORT_NARROW_CSS + REPORT_LIGHT_CSS + REPORT_PRINT_CSS + "@media print{.snapshot-coverage h3{break-after:avoid}.comparison-jump{color:inherit;text-decoration:none}}" + "</style></head><body><main><h1>" + t("VEYROST review — {status}", { status: displayStatus }) + "</h1>" +
-    "<p class=\"status\">" + htmlDecision(result, locale) + "</p><p>" + t("Exit {exit} · threshold {threshold}", { exit: result.exitCode, threshold: result.failOn }) +
+    "<p class=\"status\">" + htmlDecision(result, locale) + "</p><p>" + t("Exit {exit} · threshold {threshold}", { exit: result.exitCode, threshold: htmlThreshold(locale, result.failOn) }) +
     "</p>" + htmlScoreSummary(result.score, locale) +
     htmlReasons(result.reasons, locale) + (locale === "en" ? "" : '<p class="report-source-language">' + t("Raw findings, messages and identifiers remain in their original language.") + "</p>") +
     '<nav aria-label="' + t("Report contents") + '"><h2 id="report-contents" tabindex="-1">' + t("In this report") + '</h2><ul>' + links + "</ul></nav>" +
@@ -307,6 +316,7 @@ export function renderComparison(result, format = "text", locale = "en") {
   if (format === "markdown" || format === "md") return renderMarkdown(result);
   if (format === "html") return renderHtml(result, locale);
   if (format === "summary") return renderTextSummary(result, decision(result));
+  if (format === "summary-json") return renderJsonSummary(result);
   if (format === "text" || format === "terminal") return renderText(result);
   throw new TypeError("Unsupported comparison format.");
 }

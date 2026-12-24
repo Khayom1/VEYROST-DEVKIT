@@ -90,7 +90,7 @@ export function parseReviewArgs(argv) {
     [result.before,result.after] = positional;
     if (result.before === "") throw new UsageError("BEFORE.json path cannot be empty.");
     if (result.after === "") throw new UsageError("AFTER.json path cannot be empty.");
-    if (!["text","terminal","summary","json","markdown","md","html"].includes(result.format)) throw new UsageError("Comparison format must be text, summary, json, markdown or html.");
+    if (!["text","terminal","summary","summary-json","json","markdown","md","html"].includes(result.format)) throw new UsageError("Comparison format must be text, summary, summary-json, json, markdown or html.");
     if (result.locale !== undefined && result.format !== "html") throw new UsageError("--locale requires --format html.");
     if (!["critical","high","medium","low","info","none"].includes(result.failOn)) throw new UsageError("fail-on must be critical, high, medium, low, info or none.");
   }
@@ -154,8 +154,9 @@ export function reviewHelp(command) {
       "  veyrost-review compare BEFORE.json AFTER.json [options]",
       "",
       "Options:",
-      "  --format TYPE       text (default; terminal alias), summary, json, markdown (md alias), html",
+      "  --format TYPE       text (default; terminal alias), summary, summary-json, json, markdown (md alias), html",
       "                       summary: compact status, counts and coverage",
+      "                       summary-json: machine-readable aggregate outcome; no individual evidence",
       "  --locale CODE      HTML interface: " + HTML_LOCALE_LIST + " (default en; --format html required)",
       "  --json              Shortcut for --format json; specify the format only once",
       "  --output FILE, -o   Save to a new file instead of stdout; its parent must exist",
@@ -193,7 +194,7 @@ export function reviewHelp(command) {
     "Config paths are relative to DIRECTORY, unless absolute.",
     "",
     "Compare options:",
-    "  --format TYPE       text (default), summary, json, markdown, html",
+    "  --format TYPE       text (default), summary, summary-json, json, markdown, html",
     "  --locale CODE       HTML interface: " + HTML_LOCALE_LIST + " (default en; --format html required)",
     "  --json              Shortcut for --format json; specify the format only once",
     "  --output FILE, -o   Save a new report file instead of stdout",
