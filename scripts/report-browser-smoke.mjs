@@ -136,6 +136,27 @@ function colorLuminance(rgb) {
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
 
+// The qualifying grade must respect the reader's text size without fragmenting the numeric score.
+async function checkScanScoreLayout(page, label) {
+  const score = await page.evaluate(() => {
+    const value = document.querySelector(".score-value"), grade = document.querySelector(".score-grade");
+    const lines = element => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return new Set([...range.getClientRects()].filter(rect => rect.width > 0).map(rect => Math.round(rect.top))).size;
+    };
+    return { root: parseFloat(getComputedStyle(document.documentElement).fontSize),
+      value: value.textContent, valueLines: lines(value), valueSize: parseFloat(getComputedStyle(value).fontSize),
+      grade: grade.textContent, gradeLines: lines(grade), gradeSize: parseFloat(getComputedStyle(grade).fontSize) };
+  });
+  assert.match(score.value, /^\d+\/100$/, label + " preserves the numeric score");
+  assert.match(score.grade, /^(?:Provisional observed grade|Grade) /, label + " preserves the qualifying grade");
+  assert.equal(score.valueLines, 1, label + " displays the numeric score on one line");
+  assert.ok(score.valueSize >= score.root * 1.5, label + " retains the score's visual hierarchy");
+  assert.equal(score.gradeSize, score.root, label + " honors the browser's base text size for the grade");
+  assert.ok(score.gradeLines <= 2, label + " avoids breaking the grade into a tall headline");
+}
+
 async function checkScreenContrast(page, sample, scheme, expectedTheme = scheme) {
   await page.emulateMedia({ colorScheme: scheme });
   const palette = await page.evaluate(comparison => {
@@ -428,6 +449,7 @@ try {
           assert.ok(parseFloat(sizes.heading) > 32, label + " heading should retain its hierarchy");
           assert.ok(sizes.document <= sizes.viewport + 1 && sizes.bodyWidth <= sizes.viewport + 1,
             label + " must still reflow without horizontal scrolling: " + JSON.stringify(sizes));
+          if (await page.locator(".score").count()) await checkScanScoreLayout(page, label);
           for (const table of await page.getByRole("table").all()) {
             const headers = await table.evaluate(element => [...element.querySelectorAll("thead th")].map(header => {
               const range = document.createRange();
@@ -505,6 +527,7 @@ try {
         assert.ok(dimensions.document <= dimensions.viewport + 1 && dimensions.body <= dimensions.viewport + 1,
           sample.name + " must fit " + width + "px without horizontal scrolling: " + JSON.stringify(dimensions));
         assert.ok(!body.includes(token), sample.name + " must not reveal the matched synthetic credential");
+        if (!sample.comparison) await checkScanScoreLayout(page, sample.name + " at " + width + " CSS px");
         if (sample.name === "complete" || sample.name === "incomplete") {
           const fixture = sample.name === "complete" ? report : incompleteReport;
           const counts = ["critical", "high", "medium", "low", "info"]
@@ -741,6 +764,16 @@ try {
         assert.ok(await page.locator(".report-return").evaluateAll(
           links => links.every(link => getComputedStyle(link).display === "none")), "return links are not printed");
         assert.equal(print.focusedHeadingOutline, "none", "screen focus ring is not printed");
+        if (!sample.comparison) {
+          const scorePrint = await page.locator(".score").evaluate(element => ({
+            value: getComputedStyle(element.querySelector(".score-value")).fontSize,
+            grade: getComputedStyle(element.querySelector(".score-grade")).fontSize,
+            body: getComputedStyle(document.body).fontSize, breakInside: getComputedStyle(element).breakInside
+          }));
+          assert.equal(scorePrint.value, "32px", "print retains a clear numeric score");
+          assert.equal(scorePrint.grade, scorePrint.body, "print grade uses readable body text size");
+          assert.equal(scorePrint.breakInside, "avoid", "print keeps the score with its qualifier");
+        }
         assert.deepEqual(await evidenceText(), screenEvidence, "print preserves all evidence except screen navigation");
         assert.match(await page.locator("body").innerText(), sample.expected);
         checkedPrintPages += 1;

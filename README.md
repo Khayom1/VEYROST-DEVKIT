@@ -99,6 +99,15 @@ The original scanner and formats remain available:
 
 In these examples the output is beside, not inside, the scanned project directory. The scanner gates all observed findings at the configured threshold; the review command gates changes between complete compatible snapshots.
 
+## Choose the HTML report language
+
+Both the scanner and saved-snapshot comparison can generate an offline HTML interface in English (`en`, default), Tajik (`tg`), Russian (`ru`), Uzbek Latin (`uz`), Turkish (`tr`), Spanish (`es`), French (`fr`), German (`de`) and Portuguese (`pt`). Select a language explicitly when generating the report:
+
+    veyrost-devkit ./project --format html --locale tg --output ./project-report-tg.html
+    veyrost-review compare ./before.json ./after.json --format html --locale ru --output ./review-ru.html
+
+The language choice translates interface headings, labels, navigation, status explanations and accessible controls. Finding titles, descriptions, recommendations, filenames and identifiers remain in their original language; generated English evidence is marked as English for assistive technologies. Scores, checks, coverage, thresholds and exit codes do not change. This is not a translation of the entire CLI, JSON, Markdown, terminal, SVG, badge or snapshots. Reports work without a translation service or an internet connection.
+
 ## Configuration and interpretation
 
 Create a bounded JSON configuration in the target project or pass an explicit file. See [CLI reference](docs/cli-reference.md) for every limit, default, hard cap and exit code, and [the example configuration](examples/veyrost.config.json).

@@ -18,4 +18,19 @@ A binary, unreadable, changed or malformed selected text input, an invalid polic
 
 The operator controls output destinations and sharing. The CLI requires snapshots and scanner report files to be outside the scanned tree. Check output permissions before sharing evidence. Third-party CI, artifact storage, package registries, Git hosting, and commands the operator runs are separate services with their own policies; the scanner itself does not upload evidence to them.
 
+### Saved artifacts and terminal transcripts
+
+A portable snapshot or comparison can omit the absolute project directory
+from its contents while the terminal confirmation still includes an absolute
+local output path. The scanner's report-save, snapshot, compare, and inspect
+commands print the destination when saving with `--output`, even if you
+supplied a relative filename. The terminal path is not part of the saved
+portable evidence or compact inspection summary.
+
+When sharing evidence, review the intended file rather than copying the
+whole terminal transcript or screenshot. Check the transcript separately for
+local directory names, account names, and other unintended context. A
+path-free compact inspection summary still contains capture metadata, score,
+and aggregate counts, so assess those before sharing too.
+
 See [security-model.md](security-model.md) for precise scope, limits, fingerprints and race limitations, and the review-workflow documentation for snapshot validation and comparison.

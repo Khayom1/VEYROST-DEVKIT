@@ -10,6 +10,7 @@ import { createSnapshot, readSnapshot, serializeSnapshot, SnapshotError } from "
 import { compareSnapshots } from "./review-compare.js";
 import { renderSnapshotInspection } from "./review-inspect.js";
 import { renderComparison, safeTerminal } from "./review-render.js";
+import { isHtmlLocale, HTML_LOCALE_LIST } from "./html-locale.js";
 import { writeOutput, validateOutputPath, validateOutputSize, OutputError } from "./output.js";
 
 class UsageError extends Error {}
@@ -51,12 +52,18 @@ export function parseReviewArgs(argv) {
       if (flag === "--strict") {
         throw new UsageError("--strict is a veyrost-devkit scanner option. Use veyrost-review compare --help for comparison thresholds.");
       }
-      const names = {"--output":"output","-o":"output","--config":"config","--format":"format","--fail-on":"failOn"};
+      const names = {"--output":"output","-o":"output","--config":"config","--format":"format","--fail-on":"failOn","--locale":"locale"};
       const wantsJson = arg === "--json";
       const field = wantsJson ? "format" : names[flag];
       if (!field) throw new UsageError("Unsupported option for this command.");
+      if (wantsJson && result.command === "snapshot") {
+        throw new UsageError("Snapshot output is already JSON. Omit --json and use snapshot --output FILE.");
+      }
+      if (flag === "--format" && result.command === "inspect") {
+        throw new UsageError("Inspect uses text by default or --json for a compact JSON summary. Run veyrost-review inspect --help.");
+      }
       const inspectJson = wantsJson && result.command === "inspect";
-      const requiredCommand = inspectJson ? null : {config:"snapshot",format:"compare",failOn:"compare"}[field];
+      const requiredCommand = inspectJson ? null : {config:"snapshot",format:"compare",failOn:"compare",locale:"compare"}[field];
       if (requiredCommand && result.command !== requiredCommand) {
         throw new UsageError("Unsupported option for this command: " + flag + " is only available with " + requiredCommand +
           ". Run veyrost-review " + requiredCommand + " --help.");
@@ -65,6 +72,7 @@ export function parseReviewArgs(argv) {
       seen.add(field);
       result[field] = wantsJson ? "json" :
         requireValue(flag,equal < 0 ? argv[++index] : arg.slice(equal+1),equal < 0);
+      if (field === "locale" && !isHtmlLocale(result.locale)) throw new UsageError("HTML report locale must be one of: " + HTML_LOCALE_LIST + ".");
     } else positional.push(arg);
   }
   if (result.help) return result;
@@ -83,6 +91,7 @@ export function parseReviewArgs(argv) {
     if (result.before === "") throw new UsageError("BEFORE.json path cannot be empty.");
     if (result.after === "") throw new UsageError("AFTER.json path cannot be empty.");
     if (!["text","terminal","summary","json","markdown","md","html"].includes(result.format)) throw new UsageError("Comparison format must be text, summary, json, markdown or html.");
+    if (result.locale !== undefined && result.format !== "html") throw new UsageError("--locale requires --format html.");
     if (!["critical","high","medium","low","info","none"].includes(result.failOn)) throw new UsageError("fail-on must be critical, high, medium, low, info or none.");
   }
   return result;
@@ -101,6 +110,7 @@ export function reviewHelp(command) {
       "  --help, -h          Show snapshot help",
       "",
       "DIRECTORY defaults to the current directory. The output parent must exist.",
+      "Snapshot evidence is always JSON; no format flag is needed.",
       "Existing output files, output symlinks and symlink parents are refused.",
       "A complete snapshot captures existing findings without applying a comparison threshold.",
       "",
@@ -146,6 +156,7 @@ export function reviewHelp(command) {
       "Options:",
       "  --format TYPE       text (default; terminal alias), summary, json, markdown (md alias), html",
       "                       summary: compact status, counts and coverage",
+      "  --locale CODE      HTML interface: " + HTML_LOCALE_LIST + " (default en; --format html required)",
       "  --json              Shortcut for --format json; specify the format only once",
       "  --output FILE, -o   Save to a new file instead of stdout; its parent must exist",
       "  --fail-on LEVEL    critical, high (default), medium, low, info, none",
@@ -183,6 +194,7 @@ export function reviewHelp(command) {
     "",
     "Compare options:",
     "  --format TYPE       text (default), summary, json, markdown, html",
+    "  --locale CODE       HTML interface: " + HTML_LOCALE_LIST + " (default en; --format html required)",
     "  --json              Shortcut for --format json; specify the format only once",
     "  --output FILE, -o   Save a new report file instead of stdout",
     "  --fail-on LEVEL    critical, high (default), medium, low, info, none",
@@ -251,7 +263,7 @@ export function runReview(argv = process.argv.slice(2), io = process) {
     const before = readLabeledSnapshot(options.before, "BEFORE.json");
     const after = readLabeledSnapshot(options.after, "AFTER.json");
     const result = compareSnapshots(before,after,{failOn:options.failOn});
-    const output = validateOutputSize(renderComparison(result,options.format));
+    const output = validateOutputSize(renderComparison(result,options.format,options.locale));
     if (options.output) io.stdout.write("Review written to " + safeTerminal(writeOutput(options.output,output)) + "\n");
     else io.stdout.write(output);
     return result.exitCode;

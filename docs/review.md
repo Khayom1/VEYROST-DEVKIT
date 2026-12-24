@@ -157,7 +157,7 @@ The output filename does not select the report format. Both the scanner and `com
 
 File output requests mode 0600 for its temporary file, then publishes it with an atomic hard link. Unix permission bits depend on filesystem support; existing Windows directory ACLs still apply. Existing destinations, including dangling symbolic links, cannot be overwritten. Parent symlinks are refused; parent identity is checked during writing. Parents must already exist, and the filesystem must support hard links. On unsupported/network filesystems choose another existing local artifact directory. Output is limited to 64 MiB. This is not a transaction against arbitrary concurrent directory mutation; use a stable artifact directory.
 
-With `--output`, compare writes the same report it would print. The terminal shows only where it was saved. A saved report is not a passing gate: the command still exits 1 for threshold regressions or 4 for an incomplete or incompatible comparison. Keep the report for review and check the exit code separately.
+With `--output`, compare writes the same report it would print. The terminal shows the absolute destination path, even when you supplied a relative filename. Snapshot and inspect also print the local destination when saving. A compact inspection summary may omit paths while its save confirmation still reveals one; review the file and terminal transcript separately before sharing (see [Privacy](privacy.md#saved-artifacts-and-terminal-transcripts)). A saved report is not a passing gate: the command still exits 1 for threshold regressions or 4 for an incomplete or incompatible comparison. Keep the report for review and check the exit code separately.
 
 Shell redirection is controlled by the shell, so its overwrite behavior does not receive the CLI file-output protection. Prefer --output when preserving existing files matters.
 
@@ -175,6 +175,14 @@ Keep JSON for automation and HTML for people without capturing the project again
     veyrost-review compare before.json after.json --fail-on low --format html --output review.html
 
 The format does not change the decision. If a comparison fails its threshold or is provisional, it can still save its report with exit 1 or 4. Run the two commands separately if your shell stops after the first nonzero exit, and keep their exit codes.
+
+### HTML report languages
+
+Use `--format html --locale CODE` when generating a scanner or comparison report. Supported codes are `en` (English, default), `tg` (Tajik), `ru` (Russian), `uz` (Uzbek in Latin script), `tr` (Turkish), `es` (Spanish), `fr` (French), `de` (German) and `pt` (Portuguese).
+
+    veyrost-review compare before.json after.json --format html --locale uz --output review-uz.html
+
+The selected language is embedded in the standalone HTML document (including accessible navigation and color controls). This does not recapture a snapshot or change its contents, the chosen policy, counts, status, score, threshold or exit code. Existing finding titles, messages, recommendations and identifiers are not translated; English generated prose is marked as English and the report explains this distinction. Paths and identifiers are retained literally, with no language assumed for arbitrary file names. Terminal, Markdown, JSON, SVG, badge, snapshot/inspect output and command help remain unchanged/English. Generate a new filename to share a different interface language; the CLI does not overwrite existing reports. No external resources or translation service are used.
 
 ### Read HTML reports with larger text
 

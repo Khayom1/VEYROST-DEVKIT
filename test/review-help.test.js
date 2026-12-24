@@ -54,6 +54,7 @@ test("snapshot help explains capture options and exit codes without compare flag
   assert.match(text, /--output FILE, -o/);
   assert.match(text, /--config FILE/);
   assert.match(text, /outside the scanned directory/i);
+  assert.match(text, /Snapshot evidence is always JSON/);
   assert.match(text, /^  4 .*incomplete/im);
   assert.doesNotMatch(text, /--format|--fail-on|^  1 /m);
 });
@@ -93,6 +94,30 @@ for (const { args, option, command, value } of wrongCommandOptions) {
     assert(!result.stderr.includes(value));
   });
 }
+
+test("snapshot and inspect format mistakes explain the supported local output without echoing values", () => {
+  const cases = [
+    {
+      args: ["snapshot", "--json"],
+      expected: "Snapshot output is already JSON. Omit --json and use snapshot --output FILE."
+    },
+    {
+      args: ["inspect", "--format=json"],
+      expected: "Inspect uses text by default or --json for a compact JSON summary. Run veyrost-review inspect --help."
+    },
+    {
+      args: ["inspect", "--format", "example-format"],
+      expected: "Inspect uses text by default or --json for a compact JSON summary. Run veyrost-review inspect --help."
+    }
+  ];
+  for (const {args, expected} of cases) {
+    const result = run(args);
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout, "");
+    assert.equal(result.stderr, `VEYROST REVIEW: ${expected}\n`);
+    assert(!result.stderr.includes("example-format"));
+  }
+});
 
 test("unknown flags still fail generically without echoing the option or value", () => {
   const result = run(["snapshot", "--unlisted-demo-option=example-value"]);

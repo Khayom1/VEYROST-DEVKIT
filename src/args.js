@@ -1,3 +1,5 @@
+import { isHtmlLocale, HTML_LOCALE_LIST } from "./html-locale.js";
+
 function requireValue(option, value, separated = false) {
   if (!value || (separated && value.startsWith("-"))) {
     throw new Error(option + " requires a value (use = or ./ for dash-prefixed paths)");
@@ -51,6 +53,11 @@ export function parseArgs(argv) {
       result.output = equal < 0 ? requireValue(arg, argv[++i], true) :
         requireValue(arg.slice(0, equal), arg.slice(equal + 1));
     }
+    else if (arg==="--locale" || arg.startsWith("--locale=")) {
+      if (result.locale !== undefined) throw new Error("Specify the HTML report locale only once (--locale).");
+      result.locale = arg === "--locale" ? requireValue(arg, argv[++i], true) : requireValue("--locale", arg.slice(9));
+      if (!isHtmlLocale(result.locale)) throw new Error("HTML report locale must be one of: " + HTML_LOCALE_LIST + ".");
+    }
     else if (arg==="--config" || arg.startsWith("--config=")) {
       if (result.config !== null) throw new Error("Specify the configuration file only once (use --config).");
       result.config = arg === "--config" ? requireValue(arg, argv[++i], true) :
@@ -58,5 +65,6 @@ export function parseArgs(argv) {
     }
     else throw new Error("Unknown option. Use --help for supported options.");
   }
+  if (result.locale !== undefined && result.format !== "html" && !result.help) throw new Error("--locale requires --format html.");
   return result;
 }
