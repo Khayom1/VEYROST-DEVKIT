@@ -17,7 +17,7 @@ const { chromium } = require("playwright");
 const temp = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "devkit-i18n-browser-"));
 const project = path.join(temp,"project"), config = path.join(temp,"budget.json");
 const before = path.join(temp,"before.json"), after = path.join(temp,"after.json");
-let browser, remote=0, pages=0, keyboard=0, scrolls=0, printPages=0, pdfs=0, captionChecks=0, captionScrollChecks=0;
+let browser, remote=0, pages=0, keyboard=0, scrolls=0, printPages=0, pdfs=0, captionChecks=0, captionScrollChecks=0, forcedThemeChecks=0, forcedThemeKeyboard=0, forcedThemePrint=0, minimumForcedNoteContrast=Infinity;
 const files=[];
 const run=(status,bin,args)=>{
   const result=spawnSync(process.execPath,[path.join(repo,"src",bin),...args],{encoding:"utf8",timeout:10000});
@@ -29,6 +29,16 @@ const save=(name,html,locale,comparison,partial)=>{
 const normalize=value=>value.replace(/\s+/g," ").trim();
 // Measure text, not just the caption box: a native table-caption can be wider than
 // its local scrolling viewport even when the whole document has no overflow.
+function forcedNoteContrast(palette) {
+  const luminance = color => {
+    const rgb = color.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*[^)]+)?\)$/);
+    assert.ok(rgb, "a browser-computed RGB color is available");
+    const linear = rgb.slice(1,4).map(value=>{const c=Number(value)/255;return c<=0.04045?c/12.92:((c+0.055)/1.055)**2.4;});
+    return .2126*linear[0]+.7152*linear[1]+.0722*linear[2];
+  };
+  const [dark,light]=[luminance(palette.foreground),luminance(palette.canvas)].sort((a,b)=>a-b);
+  return (light+.05)/(dark+.05);
+}
 function captionFits(region) {
   return region.evaluate(element=>{
     const bounds=element.getBoundingClientRect(),caption=element.querySelector("caption");
@@ -75,6 +85,32 @@ try {
         await theme.getByRole("radio",{name:t("Light"),exact:true}).check();
         await theme.getByRole("radio",{name:t("Dark"),exact:true}).check();
         assert.ok(await theme.getByRole("radio",{name:t("Dark"),exact:true}).isChecked());
+        const forcedNote=page.locator(".report-forced-colors-note");
+        assert.equal(await forcedNote.isVisible(),false,"ordinary themes do not show the system-color explanation");
+        if((width===320&&size===16)||(width===390&&size===32)){
+          for(const palette of ["light","dark"]){
+            await page.emulateMedia({forcedColors:"active",colorScheme:palette});
+            assert.ok(await page.evaluate(()=>matchMedia("(forced-colors:active)").matches));
+            assert.equal(await theme.isVisible(),false,label+" forced colors hide ineffective radios");
+            assert.equal(await page.getByRole("radio").count(),0);
+            assert.ok(await forcedNote.isVisible());
+            assert.equal(await forcedNote.innerText(),t("System high-contrast colors are active; report color choices are unavailable."));
+            const colors=await forcedNote.evaluate(note=>{
+              const main=getComputedStyle(document.querySelector("main")).backgroundColor;
+              return {foreground:getComputedStyle(note).color,canvas:main.endsWith(", 0)")?getComputedStyle(document.body).backgroundColor:main};
+            });
+            const contrast=forcedNoteContrast(colors);minimumForcedNoteContrast=Math.min(minimumForcedNoteContrast,contrast);
+            assert.ok(contrast>=4.5,label+" system note contrast meets the ordinary text threshold");
+            assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+            const last=nav.getByRole("link").last();await last.focus();await page.keyboard.press("Tab");
+            assert.ok(await page.locator(":focus").evaluate(el=>!el.closest(".report-theme")&&el!==document.body),label+" keyboard skips the hidden group");
+            forcedThemeKeyboard++;forcedThemeChecks++;
+            await page.emulateMedia({media:"print"});assert.equal(await forcedNote.isVisible(),false);assert.equal(await theme.isVisible(),false);forcedThemePrint++;
+            await page.emulateMedia({media:"screen",forcedColors:"none",colorScheme:palette});
+            assert.equal(await forcedNote.isVisible(),false);assert.ok(await theme.isVisible());
+            assert.ok(await theme.getByRole("radio",{name:t("Dark"),exact:true}).isChecked(),"manual preference survives forced mode without storage");
+          }
+        }
         const metrics=await page.evaluate(()=>({doc:document.documentElement.scrollWidth,body:document.body.scrollWidth,root:parseFloat(getComputedStyle(document.documentElement).fontSize)}));
         assert.equal(metrics.root,size,label+" uses requested font size");
         assert.ok(metrics.doc<=width+1&&metrics.body<=width+1,label+" reflows without page overflow: "+JSON.stringify(metrics));
@@ -116,12 +152,12 @@ try {
           }
         }
         if(width===320&&size===16){
-          const visibleEvidence=await page.locator("main").evaluate(main=>[...main.children].filter(el=>!el.matches("nav,.report-return,.report-theme,.report-table-hint")).flatMap(el=>el.tagName==="SECTION"?[...el.children].filter(child=>!child.matches(".report-return")).map(child=>child.innerText.replace(/\s+/g," ").trim()):[el.innerText.replace(/\s+/g," ").trim()]));
+          const visibleEvidence=await page.locator("main").evaluate(main=>[...main.children].filter(el=>!el.matches("nav,.report-return,.report-theme,.report-table-hint,.report-forced-colors-note")).flatMap(el=>el.tagName==="SECTION"?[...el.children].filter(child=>!child.matches(".report-return")).map(child=>child.innerText.replace(/\s+/g," ").trim()):[el.innerText.replace(/\s+/g," ").trim()]));
           await page.emulateMedia({media:"print"});
           assert.equal(await theme.isVisible(),false);
           assert.ok(await page.locator(".report-table-scroll").evaluateAll(regions=>regions.every(region=>getComputedStyle(region).display==="contents")));
           assert.ok(await page.locator("caption").evaluateAll(captions=>captions.every(caption=>getComputedStyle(caption).position==="static")),"print keeps the original native caption layout");
-          const printEvidence=await page.locator("main").evaluate(main=>[...main.children].filter(el=>!el.matches("nav,.report-return,.report-theme,.report-table-hint")).flatMap(el=>el.tagName==="SECTION"?[...el.children].filter(child=>!child.matches(".report-return")).map(child=>child.innerText.replace(/\s+/g," ").trim()):[el.innerText.replace(/\s+/g," ").trim()]));
+          const printEvidence=await page.locator("main").evaluate(main=>[...main.children].filter(el=>!el.matches("nav,.report-return,.report-theme,.report-table-hint,.report-forced-colors-note")).flatMap(el=>el.tagName==="SECTION"?[...el.children].filter(child=>!child.matches(".report-return")).map(child=>child.innerText.replace(/\s+/g," ").trim()):[el.innerText.replace(/\s+/g," ").trim()]));
           assert.deepEqual(printEvidence,visibleEvidence,label+" print retains evidence");printPages++;
           if(hasPdfText&&comparison&&partial){
             const pdf=path.join(temp,name+".pdf");await page.pdf({path:pdf,format:"A4",preferCSSPageSize:true});
@@ -136,5 +172,5 @@ try {
     await context.close();
   }
   assert.equal(remote,0,"standalone localized reports make no network requests");
-  console.log(JSON.stringify({status:"passed",locales:HTML_LOCALES,pages,keyboard,scrolls,captionChecks,captionScrollChecks,printPages,pdfs,remote,chromium:browser.version(),limitations:"Linux/Chromium emulated viewports and PDF; not physical devices, native screen readers or other browser engines"}));
+  console.log(JSON.stringify({status:"passed",locales:HTML_LOCALES,pages,keyboard,scrolls,captionChecks,captionScrollChecks,printPages,pdfs,forcedThemeChecks,forcedThemeKeyboard,forcedThemePrint,minimumForcedNoteContrast,remote,chromium:browser.version(),limitations:"Linux/Chromium emulated viewports and PDF; not physical devices, native screen readers or other browser engines"}));
 } finally {if(browser)await browser.close();fs.rmSync(temp,{recursive:true,force:true});}

@@ -70,18 +70,22 @@ function lightThemeCss(root) {
 const SUPPORTS_THEME_CHOICE = "selector(body:has(#report-theme-light:checked))";
 // No script or stored preference: supported browsers use the radio state on this page.
 // Other browsers still follow the system palette and never show inoperative controls.
-export const REPORT_LIGHT_CSS = ".report-theme{display:none}@media screen{body{color-scheme:dark}}" +
+export const REPORT_LIGHT_CSS = ".report-theme,.report-forced-colors-note{display:none}@media screen{body{color-scheme:dark}}" +
   "@supports " + SUPPORTS_THEME_CHOICE + "{@media screen{" +
   ".report-theme{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 12px;padding:6px 8px;border:1px solid currentColor;min-inline-size:0}" +
   ".report-theme label{display:inline-flex;align-items:center;gap:4px}.report-theme input:focus-visible{outline:2px solid currentColor;outline-offset:2px}" +
   lightThemeCss("body:has(#report-theme-light:checked)") +
   "}@media screen and (prefers-color-scheme:light){" + lightThemeCss("body:not(:has(#report-theme-dark:checked))") +
-  "}}@supports not " + SUPPORTS_THEME_CHOICE + "{@media screen and (prefers-color-scheme:light){" + lightThemeCss("body") + "}}";
+  "}}@supports not " + SUPPORTS_THEME_CHOICE + "{@media screen and (prefers-color-scheme:light){" + lightThemeCss("body") + "}}" +
+  // Forced colors override all three authored choices. Do not leave inoperative
+  // radios in the tab order; explain why the user's system palette takes priority.
+  "@media screen and (forced-colors:active){.report-theme{display:none}.report-forced-colors-note{display:block}}";
 export function reportThemeChoice(locale = "en") {
   return '<fieldset class="report-theme"><legend>' + htmlUi(locale, "Report colors") + "</legend>" +
     [["system", "System"], ["light", "Light"], ["dark", "Dark"]].map(([id, label]) =>
       '<label><input type="radio" name="report-theme" id="report-theme-' + id + '"' + (id === "system" ? " checked" : "") +
-      ">" + htmlUi(locale, label) + "</label>").join("") + "</fieldset>";
+      ">" + htmlUi(locale, label) + "</label>").join("") + '</fieldset><p class="report-forced-colors-note">' +
+    htmlUi(locale, "System high-contrast colors are active; report color choices are unavailable.") + "</p>";
 }
 export const REPORT_THEME_CHOICE = reportThemeChoice();
 // Keep printed/PDF evidence readable without background graphics or color ink.

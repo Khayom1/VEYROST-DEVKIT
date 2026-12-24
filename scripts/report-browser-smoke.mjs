@@ -721,7 +721,7 @@ try {
 
         const evidenceText = () => page.locator("main").evaluate((main) => {
           const text = child => child.innerText.replace(/\s+/g, " ").trim();
-          const isEvidence = child => !child.matches("nav,.report-return,.report-theme,.report-table-hint");
+          const isEvidence = child => !child.matches("nav,.report-return,.report-theme,.report-table-hint,.report-forced-colors-note");
           return [...main.children].filter(isEvidence).flatMap(child => child.tagName === "SECTION"
             ? [...child.children].filter(isEvidence).map(text) : [text(child)]);
         });
@@ -794,18 +794,21 @@ try {
               assert.equal(await forcedPage.locator(":focus").getAttribute("href"), await link.getAttribute("href"));
               await checkForcedFocus(forcedPage, await link.innerText());
             }
+            assert.equal(await forcedPage.locator(".report-theme").isVisible(), false, "forced colors omit inoperative choices");
+            assert.equal(await forcedPage.getByRole("radio").count(), 0, "forced colors omit radios from accessibility navigation");
+            const note = forcedPage.locator(".report-forced-colors-note");
+            assert.ok(await note.isVisible());
+            assert.equal(await note.innerText(), "System high-contrast colors are active; report color choices are unavailable.");
             await forcedPage.keyboard.press("Tab");
-            assert.equal(await forcedPage.locator(":focus").getAttribute("id"), "report-theme-system");
-            await checkForcedFocus(forcedPage, "report color choice");
+            assert.ok(await forcedPage.locator(":focus").evaluate(element => !element.closest(".report-theme")));
             const summaryLinks = forcedPage.getByRole("table", { name: "Finding occurrences" }).getByRole("link");
             if (await summaryLinks.count()) {
-              await forcedPage.keyboard.press("Tab");
               assert.equal(await forcedPage.locator(":focus").getAttribute("href"),
                 await summaryLinks.first().getAttribute("href"));
               await checkForcedFocus(forcedPage, "finding summary link");
-              await forcedPage.keyboard.press("Shift+Tab");
             }
             await forcedPage.keyboard.press("Shift+Tab");
+            assert.equal(await forcedPage.locator(":focus").getAttribute("href"), await links.last().getAttribute("href"));
             const fragment = await links.last().getAttribute("href");
             await forcedPage.keyboard.press("Enter");
             await forcedPage.waitForFunction(expected => location.hash === expected, fragment);
