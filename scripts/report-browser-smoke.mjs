@@ -451,6 +451,24 @@ try {
             label + " must still reflow without horizontal scrolling: " + JSON.stringify(sizes));
           if (await page.locator(".score").count()) await checkScanScoreLayout(page, label);
           for (const table of await page.getByRole("table").all()) {
+            const region = table.locator("..");
+            const hint = await region.getAttribute("aria-describedby");
+            const name = await table.locator("caption").innerText();
+            assert.equal(await page.getByRole("region", { name, exact: true }).count(), 1);
+            assert.ok(await table.getByRole("rowheader").count() > 0, "native table headers remain available");
+            if (hint === "report-occurrences-scroll-help") {
+              assert.equal(await region.evaluate(element => getComputedStyle(element).display), "contents");
+              assert.equal(await page.locator("#" + hint).isVisible(), false, "compact overview needs no scroll hint");
+              assert.ok(await table.evaluate(element => {
+                const box = element.getBoundingClientRect();
+                return [...element.querySelectorAll("th,td")].every(cell => {
+                  const range = document.createRange(); range.selectNodeContents(cell);
+                  return [...range.getClientRects()].filter(rect => rect.width > 0)
+                    .every(rect => rect.left >= box.left - 1 && rect.right <= box.right + 1);
+                });
+              }), label + " retains readable paired overview labels and counts");
+              continue;
+            }
             const headers = await table.evaluate(element => [...element.querySelectorAll("thead th")].map(header => {
               const range = document.createRange();
               range.selectNodeContents(header);
@@ -459,14 +477,10 @@ try {
             for (const header of headers) {
               assert.equal(header.lines, 1, label + " must keep column heading " + header.text + " readable");
             }
-            const region = table.locator("..");
-            const name = await table.locator("caption").innerText();
-            assert.equal(await page.getByRole("region", { name, exact: true }).count(), 1);
-            const hint = await region.getAttribute("aria-describedby");
+
             assert.ok(hint && await page.locator("#" + hint).isVisible(), "visible scroll guidance is associated with the region");
             assert.ok(await region.evaluate(element => element.scrollWidth > element.clientWidth),
               "only the table has local horizontal scrolling");
-            assert.ok(await table.getByRole("rowheader").count() > 0, "native table headers remain available");
           }
           await page.locator('nav a[href="#report-checks"]').focus();
           await page.keyboard.press("Enter");

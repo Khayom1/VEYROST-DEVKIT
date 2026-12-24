@@ -18,7 +18,7 @@ const root = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "devkit-tabl
 const project = path.join(root, "project"), config = path.join(root, "budget.json");
 const before = path.join(root, "before.json"), after = path.join(root, "after.json");
 let browser, remote = 0, pages = 0, names = 0, narrowDescriptions = 0, keyboard = 0,
-  hiddenDescriptions = 0, desktopDescriptions = 0, printDescriptions = 0;
+  hiddenDescriptions = 0, desktopDescriptions = 0, printDescriptions = 0, compactDescriptions = 0, compactRegions = 0;
 const wrong = [];
 function run(status, bin, ...args) {
   const result = spawnSync(process.execPath, [path.join(repo, "src", bin), ...args], { encoding: "utf8", timeout: 10000 });
@@ -93,7 +93,8 @@ try {
             const hint = page.locator("#" + hintId);
             assert.equal(await hint.count(), 1, label + " hint reference is valid");
             const metrics = await region.evaluate(el => ({ display: getComputedStyle(el).display, scroll: el.scrollWidth, width: el.clientWidth }));
-            if (mode === "narrow") {
+            const compact = mode === "narrow" && hintId === "report-occurrences-scroll-help";
+            if (mode === "narrow" && !compact) {
               assert.equal(metrics.display, "block");
               assert.ok(metrics.scroll > metrics.width, label + " really needs sideways scrolling");
               assert.ok(await hint.isVisible());
@@ -108,8 +109,11 @@ try {
               assert.equal(metrics.display, "contents");
               assert.equal(await hint.isVisible(), false, label + " no visible scrolling instructions");
               hiddenDescriptions++;
+              if (compact) compactRegions++;
               if (description) {
-                if (mode === "desktop") desktopDescriptions++; else printDescriptions++;
+                if (compact) compactDescriptions++;
+                else if (mode === "desktop") desktopDescriptions++;
+                else printDescriptions++;
                 wrong.push(label + "/region-" + index);
               }
             }
@@ -121,8 +125,8 @@ try {
   }
   assert.equal(remote, 0);
   console.log(JSON.stringify({ locales: HTML_LOCALES, pages, names, narrowDescriptions, keyboard, hiddenDescriptions,
-    desktopDescriptions, printDescriptions, wrong: wrong.slice(0, 4), remote, chromium: browser.version() }));
-  assert.equal(wrong.length, 0, "Hidden scrolling instructions must not be announced for non-scrolling desktop/print tables");
+    desktopDescriptions, printDescriptions, compactRegions, compactDescriptions, wrong: wrong.slice(0, 4), remote, chromium: browser.version() }));
+  assert.equal(wrong.length, 0, "Hidden scrolling instructions must not be announced for non-scrolling desktop/print/compact tables");
 } finally {
   if (browser) await browser.close();
   fs.rmSync(root, { recursive: true, force: true });
