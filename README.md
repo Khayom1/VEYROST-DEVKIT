@@ -165,6 +165,14 @@ comparison or authenticity proof. Default and explicit English output
 remain identical. Use `--json` alone for an unchanged machine-readable
 inspection summary; locale and JSON cannot be combined.
 
+Saving `inspect` text, `summary` or `summary-md` with an explicit non-English
+locale prints a localized file-saved acknowledgment and the actual exit
+code, without revealing the local destination path. It writes the same
+summary bytes to the requested file and does not turn a failing or
+incomplete gate into a pass. Default/English and other formats retain their
+existing confirmations. Still review the terminal transcript and file
+before sharing either.
+
 ## Configuration and interpretation
 
 Create a bounded JSON configuration in the target project or pass an explicit file. See [CLI reference](docs/cli-reference.md) for every limit, default, hard cap and exit code, and [the example configuration](examples/veyrost.config.json).

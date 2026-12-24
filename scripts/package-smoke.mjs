@@ -313,6 +313,15 @@ try {
         assert.ok(result.stdout.includes("(PASS)"));
         assert.ok(result.stdout.includes("(high)"));
       }
+      const destination=path.join(evidence,`compact-confirm-${locale}.txt`);
+      const confirmation=run(reviewBin,[...args,"--locale",locale,"--output",destination]);
+      assert.equal(fs.readFileSync(destination,"utf8"),result.stdout);
+      if(locale==="en") assert.equal(confirmation.stdout,"Review written to "+destination+"\n");
+      else {
+        assert.ok(confirmation.stdout.endsWith("0.\n"));
+        assert.ok(!confirmation.stdout.includes(destination));
+        assert.doesNotMatch(confirmation.stdout,/Review written to/);
+      }
     }
     const tj = run(reviewBin, [...args, "--locale", "tg"]).stdout;
     const saved = path.join(evidence, "localized-compact-tg.txt");
@@ -517,6 +526,15 @@ try {
         assert.equal(result.stdout.includes("[PROVISIONAL]"), code === 4);
         assert.ok(result.stdout.includes(capture.document.report.generatedAt));
         assert.ok(!result.stdout.includes(capture.file));
+        const destination=path.join(evidence,`inspect-confirm-${code}-${locale}.txt`);
+        const confirmation=run(reviewBin,[...args,"--locale",locale,"--output",destination],code,consumer);
+        assert.equal(fs.readFileSync(destination,"utf8"),result.stdout);
+        if(locale==="en") assert.equal(confirmation.stdout,"Inspection written to "+destination+"\n");
+        else {
+          assert.ok(confirmation.stdout.endsWith(code+".\n"));
+          assert.ok(!confirmation.stdout.includes(destination));
+          assert.doesNotMatch(confirmation.stdout,/Inspection written to/);
+        }
       }
       const localized = run(reviewBin, [...args, "--locale", "tg"], code, consumer);
       const saved = path.join(evidence, `localized-inspect-${code}.txt`);
@@ -550,6 +568,15 @@ try {
         assert.ok(!result.stdout.includes(cleanEvidence.file));
         if(locale==="en") assert.equal(result.stdout,plain);
         else assert.notEqual(result.stdout,plain);
+        const destination=path.join(evidence,`markdown-confirm-${code}-${locale}.md`);
+        const confirmation=run(reviewBin,[...args,"--format","summary-md","--locale",locale,"--output",destination],code,consumer);
+        assert.equal(fs.readFileSync(destination,"utf8"),result.stdout);
+        if(locale==="en") assert.equal(confirmation.stdout,"Review written to "+destination+"\n");
+        else {
+          assert.ok(confirmation.stdout.endsWith(code+".\n"));
+          assert.ok(!confirmation.stdout.includes(destination));
+          assert.doesNotMatch(confirmation.stdout,/Review written to/);
+        }
       }
       const localized=run(reviewBin,[...args,"--format","summary-md","--locale","tg"],code,consumer);
       const saved=path.join(evidence,`localized-summary-${code}.md`);

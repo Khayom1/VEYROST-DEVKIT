@@ -81,8 +81,11 @@ A valid but incomplete snapshot displays a provisional score and returns 4; unre
 Select `veyrost-review inspect ./before.json --locale tg` for human-readable text in any of the
 12 review text languages. UTC capture time, tool version, values, grades, canonical coverage codes
 and exit behavior stay unchanged. Omitted locale and `--locale en` produce identical English text.
-`--locale` is incompatible with `--json`; command help, errors and the terminal save confirmation
-remain English.
+`--locale` is incompatible with `--json`; command help and errors remain English.
+When saving text with an explicit non-English locale, inspect confirms the
+requested file was saved and prints the actual exit code, without printing
+the destination path. Default and explicit English confirmations retain
+their original path text.
 Use `veyrost-review inspect ./before.json --json` for one JSON document with the same summary
 fields and exit codes, not the full snapshot or a comparison. For example, `coverage.complete` and
 `score.provisional` describe the evidence in that one file. Add `--output FILE` (or `-o FILE`) to save
@@ -114,8 +117,13 @@ The standalone --version option prints the package/tool version. The review CLI 
 Use `--config` with `snapshot`; it sets the capture policy. Use `--format` and `--fail-on` with `compare` to select how the saved evidence is reviewed. If an option belongs to the other command, the CLI points to that command’s help without printing the option value.
 
 Use `summary` to skim the outcome without printing every finding. It still shows why an incomplete or incompatible comparison could not pass and preserves the same exit code as the full report. Add `--locale tg` (or another supported code) for translated summary labels, status and gate explanation. Numeric fields and canonical comparison codes remain unchanged; English/default summaries remain identical. `summary-md` presents the same compact human information in Markdown (with
-literal syntax escaped) and also accepts all 12 review text locale codes. Default and
-explicit English Markdown are identical. A disabled threshold is explained
+literal syntax escaped) and also accepts all 12 review text locale codes.
+For `summary` and `summary-md`, a successful file write with an explicit
+non-English locale prints a localized acknowledgment with the original exit
+code and no destination path. It does not replace the saved body or indicate
+that a comparison passed. English/default and other formats retain legacy
+save confirmations.
+Default and explicit English Markdown are identical. A disabled threshold is explained
 without changing coverage or compatibility. Full Markdown and JSON remain
 unchanged; `--locale` is not available for full Markdown, `summary-json`
 or full JSON. To inspect individual findings, coverage issues and checks, rerun the comparison on the same snapshots with `--format text`. Use `--format summary-json` for scripts that need only aggregate decision, score, counts, and coverage. Use `--format json` (or `--json`) for the complete structured comparison. Both formats preserve the comparison exit code.

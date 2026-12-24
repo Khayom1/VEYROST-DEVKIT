@@ -163,7 +163,7 @@ The output filename does not select the report format. Both the scanner and `com
 
 File output requests mode 0600 for its temporary file, then publishes it with an atomic hard link. Unix permission bits depend on filesystem support; existing Windows directory ACLs still apply. Existing destinations, including dangling symbolic links, cannot be overwritten. Parent symlinks are refused; parent identity is checked during writing. Parents must already exist, and the filesystem must support hard links. On unsupported/network filesystems choose another existing local artifact directory. Output is limited to 64 MiB. This is not a transaction against arbitrary concurrent directory mutation; use a stable artifact directory.
 
-With `--output`, compare writes the same report it would print. The terminal shows the absolute destination path, even when you supplied a relative filename. Snapshot and inspect also print the local destination when saving. A compact inspection summary may omit paths while its save confirmation still reveals one; review the file and terminal transcript separately before sharing (see [Privacy](privacy.md#saved-artifacts-and-terminal-transcripts)). A saved report is not a passing gate: the command still exits 1 for threshold regressions or 4 for an incomplete or incompatible comparison. Keep the report for review and check the exit code separately.
+With `--output`, compare writes the same report it would print. Default and English confirmations, snapshot, and detailed or machine-readable formats still print the absolute destination path, even when you supplied a relative filename. An explicit non-English locale on compact inspection text, `summary` or `summary-md` instead prints a localized file-saved acknowledgment and the actual exit code without the destination path. This does not make a whole terminal transcript private: inspect it and the saved file separately before sharing (see [Privacy](privacy.md#saved-artifacts-and-terminal-transcripts)). A saved report is not a passing gate: the command still exits 1 for threshold regressions or 4 for an incomplete or incompatible comparison. Failed writes do not print a successful acknowledgment.
 
 Shell redirection is controlled by the shell, so its overwrite behavior does not receive the CLI file-output protection. Prefer --output when preserving existing files matters.
 
@@ -268,8 +268,10 @@ codes stay unchanged. Incomplete evidence retains the PROVISIONAL marker and
 exit 4. The result contains no filenames, individual findings or raw evidence,
 but its time, score and counts can still be sensitive. It is not a comparison,
 a new scan, or proof that the snapshot is authentic. Saving writes that same
-localized text; the separate English confirmation can reveal its local path.
-Use a new filename for each export. Default text and explicit English are
+localized text. Explicit non-English locale saves use the localized,
+path-free acknowledgment with the actual exit code. English/default
+confirmations retain the local destination path. Use a new filename for
+each export. Default text and explicit English are
 byte-identical, and the existing `inspect --json` summary is not localized;
 combining `--json` with `--locale` returns exit 2.
 

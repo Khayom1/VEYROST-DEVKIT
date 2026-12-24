@@ -10,6 +10,7 @@ import { createSnapshot, readSnapshot, serializeSnapshot, SnapshotError } from "
 import { compareSnapshots } from "./review-compare.js";
 import { renderSnapshotInspection } from "./review-inspect.js";
 import { renderReviewGuide } from "./review-guide.js";
+import { localizedReviewSaveNotice } from "./review-save-notice.js";
 import { renderComparison, safeTerminal } from "./review-render.js";
 import { isHtmlLocale, HTML_LOCALES, HTML_LOCALE_LIST } from "./html-locale.js";
 import { isReviewLocale, REVIEW_LOCALES, REVIEW_LOCALE_LIST } from "./review-locale.js";
@@ -182,6 +183,7 @@ export function reviewHelp(command) {
       "Use --json for one compact JSON summary, not the full snapshot.",
       "Use --locale CODE for text only: " + REVIEW_LOCALE_LIST + " (default en; not with --json).",
       "Use --output FILE or -o FILE to save the summary to a new file instead of stdout.",
+      "Explicit non-English text locales acknowledge saving with the exit code, without the destination path.",
       "The summary never contains file paths. No project files are read, and no gate is run.",
       "Use -- before a dash-prefixed filename; --help or -h displays this help.",
       "",
@@ -209,6 +211,7 @@ export function reviewHelp(command) {
       "                       summary/summary-md: " + REVIEW_LOCALE_LIST + " (explicit format required)",
       "  --json              Shortcut for --format json; specify the format only once",
       "  --output FILE, -o   Save to a new file instead of stdout; its parent must exist",
+      "                       Non-English summary/summary-md: localized acknowledgment with exit code, no destination path",
       "  --fail-on LEVEL    critical, high (default), medium, low, info, none",
       "  --help, -h          Show compare help",
       "",
@@ -282,6 +285,17 @@ function readLabeledSnapshot(filename, label) {
     throw new SnapshotError(label + ": " + error.message);
   }
 }
+// Keep the same guarded writer and legacy English/default confirmation.
+function saveReviewResult(options, output, exitCode) {
+  const target = writeOutput(options.output,output);
+  const compact = options.command === "inspect" ? options.format === "text" :
+    ["summary","summary-md"].includes(options.format);
+  if (compact && options.locale !== undefined && options.locale !== "en") {
+    return localizedReviewSaveNotice(options.locale,options.command,exitCode);
+  }
+  return (options.command === "inspect" ? "Inspection written to " : "Review written to ") +
+    safeTerminal(target) + "\n";
+}
 export function runReview(argv = process.argv.slice(2), io = process) {
   try {
     const options = parseReviewArgs(argv);
@@ -309,15 +323,16 @@ export function runReview(argv = process.argv.slice(2), io = process) {
     if (options.command === "inspect") {
       const snapshot = readLabeledSnapshot(options.input, "SNAPSHOT.json");
       const output = renderSnapshotInspection(snapshot, options.format === "json", options.locale);
-      if (options.output) io.stdout.write("Inspection written to " + safeTerminal(writeOutput(options.output,output)) + "\n");
+      const exitCode = snapshot.report.coverage.complete ? 0 : 4;
+      if (options.output) io.stdout.write(saveReviewResult(options,output,exitCode));
       else io.stdout.write(output);
-      return snapshot.report.coverage.complete ? 0 : 4;
+      return exitCode;
     }
     const before = readLabeledSnapshot(options.before, "BEFORE.json");
     const after = readLabeledSnapshot(options.after, "AFTER.json");
     const result = compareSnapshots(before,after,{failOn:options.failOn});
     const output = validateOutputSize(renderComparison(result,options.format,options.locale));
-    if (options.output) io.stdout.write("Review written to " + safeTerminal(writeOutput(options.output,output)) + "\n");
+    if (options.output) io.stdout.write(saveReviewResult(options,output,result.exitCode));
     else io.stdout.write(output);
     return result.exitCode;
   } catch (error) {

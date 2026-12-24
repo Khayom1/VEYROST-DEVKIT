@@ -22,10 +22,14 @@ The operator controls output destinations and sharing. The CLI requires snapshot
 
 A portable snapshot or comparison can omit the absolute project directory
 from its contents while the terminal confirmation still includes an absolute
-local output path. The scanner's report-save, snapshot, compare, and inspect
-commands print the destination when saving with `--output`, even if you
-supplied a relative filename. The terminal path is not part of the saved
-portable evidence or compact inspection summary.
+local output path. The scanner's report-save and snapshot commands, default
+or English compare/inspect, and detailed and machine-readable formats retain
+these save confirmations, even if you supplied a relative filename.
+Explicit non-English compact inspection text, `summary` and `summary-md`
+saves instead acknowledge the requested file write and actual exit code
+without echoing the destination. The saved artifact is unchanged. This is
+not a redacted terminal transcript: the original command and other messages
+may still reveal paths or private data.
 
 When sharing evidence, review the intended file rather than copying the
 whole terminal transcript or screenshot. Check the transcript separately for
