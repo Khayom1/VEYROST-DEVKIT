@@ -127,7 +127,24 @@ The compact human-readable comparison summary also supports the same languages:
 
     veyrost-review compare ./before.json ./after.json --format summary --locale tg
 
-Its labels and gate explanation are localized while scores, counts, exit status and canonical gate/reason codes remain unchanged. It omits individual evidence just like the English summary. English is still the default, and full terminal reports, JSON (including `summary-json`), Markdown, SVG, badges and command help are not localized.
+Its labels and gate explanation are localized while scores, counts, exit status and canonical gate/reason codes remain unchanged. It omits individual evidence just like the English summary. English is still the default, and full terminal reports, JSON (including `summary-json`), full Markdown, SVG, badges and command help are not localized.
+
+### Compact Markdown review
+
+For a human-readable aggregate handoff as Markdown rather than raw
+terminal text, choose the explicit compact format:
+
+    veyrost-review compare ./before.json ./after.json --format summary-md --locale tg --output ./review-tg.md
+
+It presents the existing short summary as a heading, list and before/after
+coverage section in any of the nine report languages. Individual findings,
+paths, timestamps, fingerprints and check identifiers are not included.
+This is not a redacted full report or a machine-readable schema; aggregate
+scores and counts can still be private. The selected threshold, provisional
+status, coverage and actual exit code are unchanged. Markdown syntax is
+escaped for readable display; use `summary-json` for canonical machine
+fields. Full detailed `--format markdown` (or `md`) remains unchanged and
+can contain individual evidence. Use a new output filename.
 
 ### Saved snapshot summary language
 

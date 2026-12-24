@@ -311,11 +311,30 @@ function renderHtml(result, locale = "en") {
     "<th scope=\"col\">" + t("Before") + "</th><th scope=\"col\">" + t("After") + "</th><th scope=\"col\">" + t("Change") + "</th></tr></thead><tbody>" + checks +
     "</tbody></table>", locale) + back + "<p><small>" + t("Generated locally. Evidence digests detect accidental changes; they do not authenticate a scan. Scores are advisory.") + "</small></p></main></body></html>\n";
 }
+// Render the already allowlisted compact human summary, not detailed
+// comparison records. Markdown structure only; keep the same gate/counts.
+function renderCompactMarkdown(result, locale) {
+  const interpretation = result.comparable && result.failOn === "none"
+    ? htmlText("en", "Finding threshold is disabled ({threshold}). Existing debt remains visible. Completeness and compatibility still apply.", {threshold:"none"})
+    : decision(result);
+  const [title, explanation, ...fields] = renderTextSummary(result,interpretation,locale).trimEnd().split("\n");
+  const guidance = fields.pop();
+  const coverage = fields.splice(-2);
+  return [
+    "# " + safeMarkdown(title), "",
+    safeMarkdown(explanation), "",
+    ...fields.map(field => "- " + safeMarkdown(field)), "",
+    "## " + safeMarkdown(htmlText(locale,"Coverage")), "",
+    ...coverage.map(field => "- " + safeMarkdown(field)), "",
+    safeMarkdown(guidance), ""
+  ].join("\n");
+}
 export function renderComparison(result, format = "text", locale = "en") {
   if (format === "json") return JSON.stringify(result,null,2) + "\n";
   if (format === "markdown" || format === "md") return renderMarkdown(result);
   if (format === "html") return renderHtml(result, locale);
   if (format === "summary") return renderTextSummary(result, decision(result), locale);
+  if (format === "summary-md") return renderCompactMarkdown(result,locale);
   if (format === "summary-json") return renderJsonSummary(result);
   if (format === "text" || format === "terminal") return renderText(result);
   throw new TypeError("Unsupported comparison format.");

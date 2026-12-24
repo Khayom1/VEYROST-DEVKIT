@@ -84,7 +84,7 @@ export function parseReviewArgs(argv) {
       }
       const inspectPresentation = result.command === "inspect" && (wantsJson || field === "locale");
       if (field === "locale" && result.command === "snapshot") {
-        throw new UsageError("--locale is available with inspect text or compare HTML/summary only.");
+        throw new UsageError("--locale is available with inspect text or compare HTML, summary or summary-md only.");
       }
       const requiredCommand = inspectPresentation ? null : {config:"snapshot",format:"compare",failOn:"compare",locale:"compare"}[field];
       if (requiredCommand && result.command !== requiredCommand) {
@@ -114,8 +114,8 @@ export function parseReviewArgs(argv) {
     [result.before,result.after] = positional;
     if (result.before === "") throw new UsageError("BEFORE.json path cannot be empty.");
     if (result.after === "") throw new UsageError("AFTER.json path cannot be empty.");
-    if (!["text","terminal","summary","summary-json","json","markdown","md","html"].includes(result.format)) throw new UsageError("Comparison format must be text, summary, summary-json, json, markdown or html.");
-    if (result.locale !== undefined && !["html","summary"].includes(result.format)) throw new UsageError("--locale requires --format html or summary.");
+    if (!["text","terminal","summary","summary-md","summary-json","json","markdown","md","html"].includes(result.format)) throw new UsageError("Comparison format must be text, summary, summary-md, summary-json, json, markdown or html.");
+    if (result.locale !== undefined && !["html","summary","summary-md"].includes(result.format)) throw new UsageError("--locale requires --format html or summary (or summary-md).");
     if (!["critical","high","medium","low","info","none"].includes(result.failOn)) throw new UsageError("fail-on must be critical, high, medium, low, info or none.");
   }
   return result;
@@ -192,10 +192,11 @@ export function reviewHelp(command) {
       "  veyrost-review compare BEFORE.json AFTER.json [options]",
       "",
       "Options:",
-      "  --format TYPE       text (default; terminal alias), summary, summary-json, json, markdown (md alias), html",
+      "  --format TYPE       text (default; terminal alias), summary, summary-md, summary-json, json, markdown (md alias), html",
       "                       summary: compact status, counts and coverage",
+      "                       summary-md: compact Markdown status, counts and coverage",
       "                       summary-json: machine-readable aggregate outcome; no individual evidence",
-      "  --locale CODE      HTML or summary: " + HTML_LOCALE_LIST + " (default en; --format html or summary required)",
+      "  --locale CODE      HTML, summary or summary-md: " + HTML_LOCALE_LIST + " (default en; --format html, summary or summary-md required)",
       "  --json              Shortcut for --format json; specify the format only once",
       "  --output FILE, -o   Save to a new file instead of stdout; its parent must exist",
       "  --fail-on LEVEL    critical, high (default), medium, low, info, none",
@@ -233,8 +234,8 @@ export function reviewHelp(command) {
     "Config paths are relative to DIRECTORY, unless absolute.",
     "",
     "Compare options:",
-    "  --format TYPE       text (default), summary, summary-json, json, markdown, html",
-    "  --locale CODE       HTML or summary: " + HTML_LOCALE_LIST + " (default en; --format html or summary required)",
+    "  --format TYPE       text (default), summary, summary-md, summary-json, json, markdown, html",
+    "  --locale CODE       HTML, summary or summary-md: " + HTML_LOCALE_LIST + " (default en; --format html, summary or summary-md required)",
     "  --json              Shortcut for --format json; specify the format only once",
     "  --output FILE, -o   Save a new report file instead of stdout",
     "  --fail-on LEVEL    critical, high (default), medium, low, info, none",

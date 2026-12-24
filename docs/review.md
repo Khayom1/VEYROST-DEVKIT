@@ -155,7 +155,7 @@ The JSON comparison has stable top-level status, exitCode, comparable, reasons, 
 
 ## Reports and output files
 
-Comparison supports terminal text, compact text (`--format summary`), aggregate JSON (`--format summary-json`), full JSON, Markdown and standalone HTML. The original scanner also retains SVG and badge formats. Text escapes control characters, Markdown escapes active syntax, and HTML escapes untrusted text and needs no external scripts, styles or network resources. Incomplete scanner SVG/badges display INCOMPLETE rather than a green grade. SVG identity remains animated when motion is allowed and static when reduced motion is requested.
+Comparison supports terminal text, compact text (`--format summary`), compact Markdown (`--format summary-md`), aggregate JSON (`--format summary-json`), full JSON, detailed Markdown and standalone HTML. The original scanner also retains SVG and badge formats. Text escapes control characters, Markdown escapes active syntax, and HTML escapes untrusted text and needs no external scripts, styles or network resources. Incomplete scanner SVG/badges display INCOMPLETE rather than a green grade. SVG identity remains animated when motion is allowed and static when reduced motion is requested.
 
 **Sharing visual summaries:** The scanner's SVG scorecard and badge are compact visual summaries rather than complete review evidence. An incomplete result prominently displays INCOMPLETE instead of a normal grade, but the saved SVG's accessible description or label still includes the provisional observed score. Hiding the score in the visible artwork is not redaction. Review the underlying file before sharing; keep the artifact private if its embedded score or other metadata is sensitive.
 
@@ -211,7 +211,7 @@ Use `--format html --locale CODE` when generating a scanner or comparison report
 
     veyrost-review compare before.json after.json --format html --locale uz --output review-uz.html
 
-The selected language is embedded in the standalone HTML document (including accessible navigation and color controls). This does not recapture a snapshot or change its contents, the chosen policy, counts, status, score, threshold or exit code. Existing finding titles, messages, recommendations and identifiers are not translated; English generated prose is marked as English and the report explains this distinction. Paths and identifiers are retained literally, with no language assumed for arbitrary file names. Full terminal reports, Markdown, JSON, SVG, badge, snapshot capture output and command help remain unchanged/English. Generate a new filename to share a different interface language; the CLI does not overwrite existing reports. No external resources or translation service are used.
+The selected language is embedded in the standalone HTML document (including accessible navigation and color controls). This does not recapture a snapshot or change its contents, the chosen policy, counts, status, score, threshold or exit code. Existing finding titles, messages, recommendations and identifiers are not translated; English generated prose is marked as English and the report explains this distinction. Paths and identifiers are retained literally, with no language assumed for arbitrary file names. Full terminal reports, detailed Markdown, JSON, SVG, badge, snapshot capture output and command help remain unchanged/English. Generate a new filename to share a different interface language; the CLI does not overwrite existing reports. No external resources or translation service are used.
 
 ### Localized compact terminal summary
 
@@ -230,6 +230,28 @@ not shown by this format. Existing English or omitted-locale output is
 unchanged. To retain full machine-readable results use `--format json`;
 to retain only the machine-readable aggregate use `--format summary-json`.
 Neither accepts `--locale`.
+
+### Compact human-readable Markdown
+
+For a human handoff, rather than the full evidence-bearing Markdown report:
+
+    veyrost-review compare before.json after.json --format summary-md --locale tg --output summary-tg.md
+
+This format wraps the existing compact human summary in a Markdown heading,
+list and before/after coverage section. It has the same nine language codes
+as `summary`: omit `--locale` or use `en` for identical English bytes.
+Scores, counts, comparison threshold, reason/status codes, provisional
+warnings and exit codes remain the computed result. Incomplete or
+incompatible evidence is still not a passing review (exit 4), including
+with `--fail-on none`. Markdown syntax in displayed values is escaped;
+the rendered text retains the codes, but it is not a JSON schema.
+Choose `--format summary-json` for canonical machine-readable aggregate
+fields instead. This compact Markdown contains no individual findings,
+timestamps, paths, fingerprints or check identifiers. Aggregate values
+can still be sensitive and are not a privacy or quality certification.
+The detailed `--format markdown` or `md` output is unchanged and does
+include individual evidence; selecting a filename ending in `.md` alone
+does not select the compact format. Use a fresh output filename.
 
 ### Localized inspection of one snapshot
 

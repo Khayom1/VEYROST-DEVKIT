@@ -525,6 +525,34 @@ try {
       assert.deepEqual(fs.readFileSync(capture.file), before);
     }
   });
+  check("installed compact Markdown localizes aggregate summaries without changing complete/incomplete gates", () => {
+    const headings = {
+      en:"VEYROST REVIEW", tg:"Баррасии VEYROST", ru:"Сравнение VEYROST",
+      uz:"VEYROST taqqoslash", tr:"VEYROST inceleme", es:"Revisión VEYROST",
+      fr:"Comparaison VEYROST", de:"VEYROST-Vergleich", pt:"Revisão VEYROST"
+    };
+    for (const [after,code] of [[cleanEvidence,0],[incompleteEvidence,4]]) {
+      const args=["compare",cleanEvidence.file,after.file,"--fail-on","none"];
+      const json=run(reviewBin,[...args,"--format","summary-json"],code,consumer).stdout;
+      const plain=run(reviewBin,[...args,"--format","summary-md"],code,consumer).stdout;
+      for (const [locale,heading] of Object.entries(headings)) {
+        const result=run(reviewBin,[...args,"--format","summary-md","--locale",locale],code,consumer);
+        assert.equal(result.stderr,"");
+        assert.ok(result.stdout.startsWith("# "+heading+" — "));
+        assert.match(result.stdout,/^## /m);
+        assert.equal(result.stdout.includes("\\[PROVISIONAL\\]"),code===4);
+        assert.doesNotMatch(result.stdout,/fingerprint|policyFingerprint|generatedAt|ruleId|digest|\.json:/i);
+        assert.ok(!result.stdout.includes(cleanEvidence.file));
+        if(locale==="en") assert.equal(result.stdout,plain);
+        else assert.notEqual(result.stdout,plain);
+      }
+      const localized=run(reviewBin,[...args,"--format","summary-md","--locale","tg"],code,consumer);
+      const saved=path.join(evidence,`localized-summary-${code}.md`);
+      run(reviewBin,[...args,"--format","summary-md","--locale","tg","--output",saved],code,consumer);
+      assert.equal(fs.readFileSync(saved,"utf8"),localized.stdout);
+      assert.equal(run(reviewBin,[...args,"--format","summary-json"],code,consumer).stdout,json);
+    }
+  });
   check("incomplete comparisons are never clean and do not invent resolutions", () => {
     const diff = compare(before, incompleteEvidence, 4, ["--fail-on", "none"]);
     assert.equal(diff.comparable, false);

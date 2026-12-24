@@ -27,7 +27,7 @@ For both the scanner and snapshot, a missing target returns exit 2. If the files
 
 The terminal report previews at most ten recommended next steps and labels the preview when there are more. This display limit does not change the report result or exit code.
 
-Select one report locale at generation time; `--locale tg` and `--locale=tg` are equivalent. Omit the option for English. For the scanner, `--locale` requires `--format html`; `compare` also accepts it with the compact human `--format summary`, and `inspect` accepts it for text output only (not with `--json`). Unsupported or repeated locale values return exit 2 before writing a report. Raw evidence is not translated or changed. See [report languages](review.md#html-report-languages).
+Select one report locale at generation time; `--locale tg` and `--locale=tg` are equivalent. Omit the option for English. For the scanner, `--locale` requires `--format html`; `compare` also accepts it with compact human `--format summary` or `--format summary-md`, and `inspect` accepts it for text output only (not with `--json`). Unsupported or repeated locale values return exit 2 before writing a report. Raw evidence is not translated or changed. See [report languages](review.md#html-report-languages).
 
 Choose one report format. Conflicting `--format` and `--json` selections exit 2 without writing a report; equivalent spellings such as `--json --format=json` still work.
 
@@ -92,11 +92,12 @@ file. It still exits 4 after saving a summary for a valid but incomplete snapsho
 |---|---|
 | --format text | Terminal output; default (terminal alias supported) |
 | --format summary | Compact terminal output with the decision, finding totals and before/after coverage |
+| --format summary-md | Compact human Markdown with heading/list and aggregate coverage; no individual findings, paths, IDs or raw details |
 | --format summary-json | Compact machine-readable comparison outcome; no individual findings, paths or fingerprints |
 | --format json | Structured comparison with counts, buckets, evidence and gate |
 | --format markdown | Markdown review (md alias supported) |
 | --format html | Standalone offline HTML |
-| --locale CODE | HTML or compact text summary language (same codes as scanner, requires --format html or summary) |
+| --locale CODE | HTML or compact human text/Markdown language (same codes as scanner, requires --format html, summary or summary-md) |
 | --output FILE, -o FILE | Write a new report instead of stdout |
 | --fail-on LEVEL | critical, high (default), medium, low, info, none |
 | --help, -h | Usage and examples |
@@ -111,7 +112,12 @@ The standalone --version option prints the package/tool version. The review CLI 
 
 Use `--config` with `snapshot`; it sets the capture policy. Use `--format` and `--fail-on` with `compare` to select how the saved evidence is reviewed. If an option belongs to the other command, the CLI points to that command’s help without printing the option value.
 
-Use `summary` to skim the outcome without printing every finding. It still shows why an incomplete or incompatible comparison could not pass and preserves the same exit code as the full report. Add `--locale tg` (or another supported code) for translated summary labels, status and gate explanation. Numeric fields and canonical comparison codes remain unchanged; English/default summaries remain identical. `--locale` is not available for `summary-json` or full JSON. To inspect individual findings, coverage issues and checks, rerun the comparison on the same snapshots with `--format text`. Use `--format summary-json` for scripts that need only aggregate decision, score, counts, and coverage. Use `--format json` (or `--json`) for the complete structured comparison. Both formats preserve the comparison exit code.
+Use `summary` to skim the outcome without printing every finding. It still shows why an incomplete or incompatible comparison could not pass and preserves the same exit code as the full report. Add `--locale tg` (or another supported code) for translated summary labels, status and gate explanation. Numeric fields and canonical comparison codes remain unchanged; English/default summaries remain identical. `summary-md` presents the same compact human information in Markdown (with
+literal syntax escaped) and also accepts all nine locale codes. Default and
+explicit English Markdown are identical. A disabled threshold is explained
+without changing coverage or compatibility. Full Markdown and JSON remain
+unchanged; `--locale` is not available for full Markdown, `summary-json`
+or full JSON. To inspect individual findings, coverage issues and checks, rerun the comparison on the same snapshots with `--format text`. Use `--format summary-json` for scripts that need only aggregate decision, score, counts, and coverage. Use `--format json` (or `--json`) for the complete structured comparison. Both formats preserve the comparison exit code.
 
 When given an explicit `--output`, compare checks that the filename is available before reading either snapshot. The destination is checked again when publishing the report.
 
