@@ -52,6 +52,16 @@ function pinnedCheckColumnCss(prefix = "", enlarged = false) {
 // is not offered. aria-describedby includes directly referenced hidden text;
 // hiding the child instead avoids false directions on desktop and in print.
 export const REPORT_NARROW_CSS = ".report-table-scroll{display:contents}.report-table-hint > p{display:none;margin:0}" +
+  // Long translated headings, standalone return links and color controls
+  // should wrap inside the page instead of forcing horizontal page scrolling.
+  // Keep the reader's chosen font sizes and the radio's intrinsic dimensions.
+  "@media screen{h1,h2,h3,.report-return,.report-theme legend,.report-theme label{overflow-wrap:anywhere}" +
+  ".report-theme legend{max-inline-size:100%}.report-theme label{min-inline-size:0;max-inline-size:100%}.report-theme input{flex:none}}" +
+  // CJK fullwidth parentheses around an ASCII gate label can remain
+  // unbreakable even with emergency wrapping. Offer explicit break
+  // opportunities only in constrained enlarged-text screens, not print.
+  ".report-title-break{display:none}" +
+  "@media screen and (max-width:calc(10em - 50px)),screen and (min-width:481px) and (max-width:calc(13em - 98px)){.report-title-break{display:inline}}" +
   // A fragment navigation aligns a focused heading with the viewport edge.
   // Leave its entire outline visible at ordinary text sizes too; print is
   // unaffected and the existing enlarged-heading hierarchy stays intact.
@@ -330,6 +340,15 @@ const COMPARISON_ADVISORY_PRINT_CSS = "@media print{main > p:last-child{break-be
 function renderHtml(result, locale = "en") {
   const t = (key, values) => htmlUi(locale, key, values);
   const displayStatus = locale === "en" ? result.status.toUpperCase() : htmlText(locale, result.status.toUpperCase());
+  const title = t("VEYROST review — {status}", { status: displayStatus });
+  // The original localized title is already escaped. Add only invisible
+  // line-break opportunities around canonical CJK status punctuation; keep
+  // the exact accessible name because some browsers insert spaces at wbr.
+  const titleBreak = '<wbr class="report-title-break">';
+  const titleMarkup = ["zh", "ja"].includes(locale)
+    ? title.replace(/（([A-Z]+)）$/u, titleBreak + "（" + titleBreak + "$1" + titleBreak + "）")
+    : title;
+  const titleName = titleMarkup === title ? "" : ' aria-label="' + title + '"';
   const summary = GROUPS.map(([key,title]) => {
     const label = t(title);
     const count = result[key].length;
@@ -358,7 +377,7 @@ function renderHtml(result, locale = "en") {
     ".comparison-finding{margin-block:0 16px}.comparison-finding p{margin:0 0 4px}" +
     "nav ul{display:flex;flex-wrap:wrap;gap:8px 20px;padding:0;list-style:none}nav a,.report-return,.comparison-jump{color:#9de6ff;text-underline-offset:.18em}" +
     "nav a:focus-visible,.report-return:focus-visible,.comparison-jump:focus-visible,h2:focus-visible{outline:2px solid #ffcb76;outline-offset:3px}@media(prefers-reduced-motion:reduce){*{animation:none}}" +
-    REPORT_NARROW_CSS + COMPARISON_TITLE_CSS + COMPARISON_OVERVIEW_CSS + REPORT_LIGHT_CSS + REPORT_PRINT_CSS + COMPARISON_ADVISORY_PRINT_CSS + "@media print{.snapshot-coverage h3{break-after:avoid}.comparison-jump{color:inherit;text-decoration:none}}" + htmlLocaleFontCss(locale) + "</style></head><body><main><h1>" + t("VEYROST review — {status}", { status: displayStatus }) + "</h1>" +
+    REPORT_NARROW_CSS + COMPARISON_TITLE_CSS + COMPARISON_OVERVIEW_CSS + REPORT_LIGHT_CSS + REPORT_PRINT_CSS + COMPARISON_ADVISORY_PRINT_CSS + "@media print{.snapshot-coverage h3{break-after:avoid}.comparison-jump{color:inherit;text-decoration:none}}" + htmlLocaleFontCss(locale) + "</style></head><body><main><h1" + titleName + ">" + titleMarkup + "</h1>" +
     "<p class=\"status\">" + htmlDecision(result, locale) + "</p><p>" + t("Exit {exit} · threshold {threshold}", { exit: result.exitCode, threshold: htmlThreshold(locale, result.failOn) }) +
     "</p>" + htmlScoreSummary(result.score, locale) +
     htmlReasons(result.reasons, locale) + (locale === "en" ? "" : '<p class="report-source-language">' + t("Raw findings, messages and identifiers remain in their original language.") + "</p>") +
