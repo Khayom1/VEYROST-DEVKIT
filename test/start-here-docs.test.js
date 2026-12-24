@@ -39,6 +39,12 @@ test("multilingual start-here navigation reaches existing local setup, review an
   assert.match(selection,/^## Repeat the documentation check offline$/m);
   assert.ok(read("docs/privacy.md").includes("## Data processed and retained"));
   assert.ok(read("docs/benchmark.md").length);
+  assert.ok(readme.includes("docs/package-portability.md"));
+  assert.ok(onboarding.includes("package-portability.md"));
+  const portability=read("docs/package-portability.md");
+  assert.ok(portability.includes("node scripts/package-stored-path-smoke.mjs"));
+  assert.ok(portability.includes("(review.md#reports-and-output-files)"));
+  assert.match(read("docs/review.md"),/^## Reports and output files$/m);
   assert.ok(read("CONTRIBUTING.md").includes("docs/start-here.md"));
   assert.ok(read("CONTRIBUTING.md").includes("report-selection.md#repeat-the-documentation-check-offline"));
 });

@@ -125,6 +125,7 @@ The public health score is normalized to 0–100 across nine checks worth 105 po
 - [CLI and configuration reference](docs/cli-reference.md)
 - [Security model](docs/security-model.md), [privacy](docs/privacy.md), [architecture](docs/architecture.md)
 - [Peer comparison](docs/comparison.md) and [reproducible benchmark](docs/benchmark.md)
+- [Local package and Unicode-path verification](docs/package-portability.md) (actual offline install, saved artifacts, platform limits)
 - [Contribution guide](CONTRIBUTING.md) and [changelog](CHANGELOG.md)
 
 The [source-install workflow](.github/workflows/source-install.yml) also downloads the public archive of the exact commit, validates its extraction, and tests a real offline installation and review. This verifies the source distribution path as well as the locally packed package. Exact commits and actual CI results belong to the pull request and benchmark records. A passing scanner score is not evidence that a repository's tests ran. Verified runtime platforms for this version are Linux x64 and offline Chromium. Physical Termux/Android devices, Windows/macOS, Firefox/WebKit and screen readers have not been validated by these runs.

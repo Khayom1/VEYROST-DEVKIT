@@ -163,5 +163,7 @@ Before relying on a new example, check its subcommand's installed help.
 The repository documents a Node.js 18 compatibility floor and validated
 Linux x64 and offline Chromium runs; these checks do not certify every
 platform or browser. Read [the dated acceptance record](benchmark.md) for
-specific observed revisions, platforms and limitations, and
+specific observed revisions, platforms and limitations. For a
+local package with spaces or Cyrillic filenames, see
+[the offline package portability check](package-portability.md). Then refer to
 [the main README](../README.md) for the current source instructions.
