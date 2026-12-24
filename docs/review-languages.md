@@ -2,6 +2,8 @@
 
 [English](#en) · [Тоҷикӣ](#tg) · [Русский](#ru) · [O‘zbekcha](#uz) · [Türkçe](#tr) · [Español](#es) · [Français](#fr) · [Deutsch](#de) · [Português](#pt)
 
+[Choose which artifact to share and read the gate first](report-selection.md#the-decision-in-your-language) — concise guidance in the same nine languages.
+
 ## en
 
 **English**

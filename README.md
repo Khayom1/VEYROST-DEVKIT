@@ -119,6 +119,7 @@ The public health score is normalized to 0–100 across nine checks worth 105 po
 ## Verification, comparisons and maintenance
 
 - [Review workflow and limitations](docs/review.md)
+- [Choose the right review artifact](docs/report-selection.md) (aggregate vs detailed, coverage and nine-language decision guidance)
 - [CLI and configuration reference](docs/cli-reference.md)
 - [Security model](docs/security-model.md), [privacy](docs/privacy.md), [architecture](docs/architecture.md)
 - [Peer comparison](docs/comparison.md) and [reproducible benchmark](docs/benchmark.md)
