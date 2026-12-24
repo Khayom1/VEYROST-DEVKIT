@@ -51,7 +51,11 @@ export const REPORT_NARROW_CSS = ".report-table-scroll{display:contents}.report-
   "@media screen and (max-width:480px){html:not([lang=en]) .report-table-scroll{display:block;max-width:100%;overflow-x:auto}" +
   "html:not([lang=en]) .report-table-scroll:focus-visible{outline:2px solid currentColor;outline-offset:3px}" +
   "html:not([lang=en]) .report-table-hint{display:block;margin-block:8px}" +
-  "html:not([lang=en]) .report-table-scroll td,html:not([lang=en]) .report-table-scroll th{overflow-wrap:normal}" + scrollCaptionCss("html:not([lang=en]) ") + "}";
+  "html:not([lang=en]) .report-table-scroll td,html:not([lang=en]) .report-table-scroll th{overflow-wrap:normal}" + scrollCaptionCss("html:not([lang=en]) ") + "}" +
+  // At enlarged default text, a long translated section heading can consume an
+  // entire short screen. Keep its hierarchy relative to the reader's text size,
+  // leave the early return reachable, and avoid clipping the focused outline.
+  "@media screen and (max-width:480px) and (max-width:calc(24em - 80px)){h2{font-size:1.25rem;line-height:1.25;margin-block:.75em .35em;scroll-margin-block-start:8px}}";
 function lightThemeCss(root) {
   const within = (...selectors) => selectors.map(selector => root + " " + selector).join(",");
   return root + "{color-scheme:light;background:#f4f7fb;color:#172335}" +
