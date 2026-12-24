@@ -141,14 +141,15 @@ test("inspect saves the same summary to a new file and does not overwrite an exi
   }
 });
 
-test("inspect text locale is explicit, with the same saved aggregate values and exit for all 12 languages", (t) => {
+test("inspect text locale is explicit, with the same saved aggregate values and exit for all 15 languages", (t) => {
   const { root, project } = fixture(t);
   fs.writeFileSync(path.join(project, "private-local-fixture.txt"), "Ordinary content\n");
   const headings = {
     en:"VEYROST REVIEW SNAPSHOT", tg:"Сабти ҳолати VEYROST", ru:"Снимок VEYROST",
     uz:"VEYROST holat nusxasi", tr:"VEYROST anlık görüntüsü", es:"Instantánea VEYROST",
     fr:"Instantané VEYROST", de:"VEYROST-Momentaufnahme", pt:"Instantâneo VEYROST",
-    it:"Istantanea VEYROST", id:"Snapshot VEYROST", az:"VEYROST vəziyyət qeydi"
+    it:"Istantanea VEYROST", id:"Snapshot VEYROST", az:"VEYROST vəziyyət qeydi",
+      zh:"VEYROST 快照", hi:"VEYROST स्नैपशॉट", ja:"VEYROST スナップショット"
   };
   for (const expected of [0, 4]) {
     if (expected === 4) fs.writeFileSync(path.join(project, "veyrost.config.json"), '{"maxFiles":1}\n');

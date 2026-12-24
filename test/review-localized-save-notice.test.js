@@ -41,6 +41,9 @@ const prefixes={
   it:["Riepilogo dell’istantanea","Riepilogo del confronto","Codice di uscita: "],
   id:["Ringkasan snapshot","Ringkasan perbandingan","Kode keluar: "],
   az:["Vəziyyət qeydinin xülasəsi","Müqayisə xülasəsi","Çıxış kodu: "],
+  zh:["快照摘要","比较摘要","退出码：","。"],
+  hi:["स्नैपशॉट सारांश","तुलना सारांश","निकास कोड: ","।"],
+  ja:["スナップショットの概要","比較の概要","終了コード: ","。"],
 };
 function fixture(t){
   const root=fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()),"veyrost-localized-save-"));
@@ -91,9 +94,9 @@ test("localized compact save notices are path-free, keep exit status and report 
       if(locale==="en") {
         assert.equal(saved,(kind==="inspect"?"Inspection":"Review")+" written to "+file+"\n");
       } else {
-        const [inspect,compare,code]=prefixes[locale];
+        const [inspect,compare,code,end="."]=prefixes[locale];
         assert.ok(saved.startsWith(kind==="inspect"?inspect:compare));
-        assert.ok(saved.endsWith(code+status+".\n"));
+        assert.ok(saved.endsWith(code+status+end+"\n"));
         assert.ok(!saved.includes(root) && !saved.includes(path.basename(outputDir)) && !saved.includes(path.basename(file)));
         assert.doesNotMatch(saved,/written to|<span|fingerprint|digest/);
         assert.equal(saved.trimEnd().split("\n").length,1);
@@ -263,7 +266,7 @@ test("compact inspection Markdown presents only existing localized summary field
       assert.equal(fs.readFileSync(file,"utf8"),markdown);
       if(locale===undefined||locale==="en")assert.equal(saved.stdout,"Inspection written to "+file+"\n");
       else {
-        assert.ok(saved.stdout.endsWith(prefixes[locale][2]+code+".\n"));
+        assert.ok(saved.stdout.endsWith(prefixes[locale][2]+code+(prefixes[locale][3] ?? ".")+"\n"));
         assert.ok(!saved.stdout.includes(file));
       }
       const quiet=path.join(outputDir,`markdown-quiet-${code}-${locale??"default"}.md`);

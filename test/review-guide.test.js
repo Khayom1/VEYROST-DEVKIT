@@ -17,7 +17,8 @@ const headings = {
   fr:"VEYROST REVIEW — guide des commandes locales", de:"VEYROST REVIEW — Anleitung für lokale Befehle",
   pt:"VEYROST REVIEW — guia de comandos locais",
   it:"VEYROST REVIEW — guida ai comandi locali", id:"VEYROST REVIEW — panduan perintah lokal",
-  az:"VEYROST REVIEW — yerli əmrlər bələdçisi"
+  az:"VEYROST REVIEW — yerli əmrlər bələdçisi",
+      zh:"VEYROST REVIEW — 本地命令指南", hi:"VEYROST REVIEW — स्थानीय कमांड मार्गदर्शिका", ja:"VEYROST REVIEW — ローカルコマンドガイド"
 };
 function run(cwd,...args) {
   const result = spawnSync(process.execPath,[entry,...args],{ encoding:"utf8",cwd,timeout:10000 });
@@ -33,7 +34,7 @@ function fixture(t) {
   return root;
 }
 
-test("static guide emits 12 localized command guides with explicit saved-artifact examples only", t => {
+test("static guide emits 15 localized command guides with explicit saved-artifact examples only", t => {
   const root = fixture(t);
   const before = fs.readFileSync(path.join(root,"BEFORE.json"));
   const config = fs.readFileSync(path.join(root,"veyrost.config.json"));
@@ -56,7 +57,10 @@ test("static guide emits 12 localized command guides with explicit saved-artifac
       `veyrost-review compare BEFORE.json AFTER.json --format html --locale ${isHtmlLocale(locale) ? locale : "en"}`,
       "veyrost-review compare --help"
     ]) assert.ok(result.stdout.includes(command),command);
-    if (["it","id","az"].includes(locale)) assert.ok(result.stdout.includes(`veyrost-review compare BEFORE.json AFTER.json --format summary-md --locale ${locale}`));
+    if (["it","id","az","zh","hi","ja"].includes(locale)) assert.ok(result.stdout.includes(`veyrost-review compare BEFORE.json AFTER.json --format summary-md --locale ${locale}`));
+    if (["zh","hi","ja"].includes(locale)) {
+      assert.ok(result.stdout.includes(`veyrost-review inspect SNAPSHOT.json --format markdown --locale ${locale}`));
+    }
     // Parse the fixed examples to detect stale option combinations without executing them.
     for (const line of result.stdout.split("\n").filter(line=>line.startsWith("  veyrost-review "))) {
       const parsed=parseReviewArgs(line.trim().split(" ").slice(1));

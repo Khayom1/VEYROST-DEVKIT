@@ -61,9 +61,9 @@ checkout itself. Use `--silent` for JSON or SVG on stdout without the npm banner
 
 The explicit `guide` command prints a deterministic local command guide, with
 examples of **existing saved-artifact** inspect and compare commands. It accepts
-only `--locale CODE` (or `--locale=CODE`) and help. The 12 local review text codes are
+only `--locale CODE` (or `--locale=CODE`) and help. The 15 local review text codes are
 `en` (default), `tg`, `ru`, `uz`, `tr`, `es`, `fr`, `de`, `pt`, `it`, `id`,
-`az` (Italian, Indonesian and Azerbaijani Latin are the three additions).
+`az`, `zh`, `hi`, `ja` (the latest additions are Simplified Chinese, Hindi and Japanese).
 No path or output option is accepted and no examples, scans or comparisons
 are executed. Output is text on stdout; invalid/repeated locale or unexpected
 arguments return exit 2. `guide --help` and `help guide` show the same English
@@ -79,7 +79,7 @@ It does not rescan the project, change the input or include file paths in the su
 returns 0 even if it contains findings; this is not a comparison decision or a guarantee of authenticity.
 A valid but incomplete snapshot displays a provisional score and returns 4; unreadable or invalid inputs return 2.
 Select `veyrost-review inspect ./before.json --locale tg` for human-readable text in any of the
-12 review text languages. UTC capture time, tool version, values, grades, canonical coverage codes
+15 review text languages. UTC capture time, tool version, values, grades, canonical coverage codes
 and exit behavior stay unchanged. Omitted locale and `--locale en` produce identical English text.
 `--locale` is incompatible with `--json`; command help and errors remain English.
 For a shareable human-readable document, choose explicit compact Markdown:
@@ -133,7 +133,7 @@ The standalone --version option prints the package/tool version. The review CLI 
 Use `--config` with `snapshot`; it sets the capture policy. Use `--format` and `--fail-on` with `compare` to select how the saved evidence is reviewed. If an option belongs to the other command, the CLI points to that command’s help without printing the option value.
 
 Use `summary` to skim the outcome without printing every finding. It still shows why an incomplete or incompatible comparison could not pass and preserves the same exit code as the full report. Add `--locale tg` (or another supported code) for translated summary labels, status and gate explanation. Numeric fields and canonical comparison codes remain unchanged; English/default summaries remain identical. `summary-md` presents the same compact human information in Markdown (with
-literal syntax escaped) and also accepts all 12 review text locale codes.
+literal syntax escaped) and also accepts all 15 review text locale codes.
 For `summary` and `summary-md`, a successful file write with an explicit
 non-English locale prints a localized acknowledgment with the original exit
 code and no destination path. It does not replace the saved body or indicate

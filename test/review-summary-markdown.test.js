@@ -35,7 +35,7 @@ function fixture(t) {
   return {cwd,run};
 }
 
-test("compact Markdown retains only existing human aggregate outcome in all 12 locales", t=>{
+test("compact Markdown retains only existing human aggregate outcome in all 15 locales", t=>{
   const {cwd,run}=fixture(t);
   const originals=Object.fromEntries(["before.json","after.json","partial.json","different.json"].map(name=>[name,fs.readFileSync(path.join(cwd,name))]));
   for (const [status,second,threshold] of [

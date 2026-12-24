@@ -14,7 +14,10 @@ const inspectionLabels = {
   pt: ["Instantâneo VEYROST", "Captura (UTC)", "Ferramenta", "segundo a política declarada", "Arquivos lidos", "bytes", "Pontuação", "PROVISÓRIA", "Constatações registradas", "Problemas de cobertura registrados", "A estrutura e a integridade do instantâneo são válidas. Isso não verifica sua autenticidade nem executa uma comparação."],
   it: ["Istantanea VEYROST", "Acquisizione (UTC)", "Strumento", "secondo la politica dichiarata", "File letti", "byte", "Punteggio", "PROVVISORIO", "Rilievi registrati", "Problemi di copertura registrati", "La struttura e l’integrità dell’istantanea sono valide. Questo non ne verifica l’autenticità né esegue un confronto."],
   id: ["Snapshot VEYROST", "Waktu pengambilan (UTC)", "Alat", "sesuai kebijakan yang dinyatakan", "Berkas dibaca", "byte", "Skor", "SEMENTARA", "Temuan tercatat", "Masalah cakupan tercatat", "Struktur dan integritas snapshot valid. Ini tidak membuktikan keasliannya atau menjalankan perbandingan."],
-  az: ["VEYROST vəziyyət qeydi", "Qeyd vaxtı (UTC)", "Alət", "elan edilmiş qaydaya uyğun", "Oxunmuş fayllar", "bayt", "Bal", "İLKİN", "Qeydə alınmış tapıntılar", "Qeydə alınmış əhatə problemləri", "Vəziyyət qeydinin quruluşu və bütövlüyü etibarlıdır. Bu, onun həqiqiliyini təsdiqləmir və müqayisə aparmır."]
+  az: ["VEYROST vəziyyət qeydi", "Qeyd vaxtı (UTC)", "Alət", "elan edilmiş qaydaya uyğun", "Oxunmuş fayllar", "bayt", "Bal", "İLKİN", "Qeydə alınmış tapıntılar", "Qeydə alınmış əhatə problemləri", "Vəziyyət qeydinin quruluşu və bütövlüyü etibarlıdır. Bu, onun həqiqiliyini təsdiqləmir və müqayisə aparmır."],
+  zh: ["VEYROST 快照", "捕获时间 (UTC)", "工具", "符合声明的策略", "已读取文件", "字节", "评分", "暂定", "已记录的发现", "已记录的覆盖范围问题", "快照结构和完整性有效。这并不验证其真实性，也没有执行比较。"],
+  hi: ["VEYROST स्नैपशॉट", "कैप्चर समय (UTC)", "टूल", "घोषित नीति के अनुसार", "पढ़ी गई फ़ाइलें", "बाइट", "स्कोर", "अस्थायी", "दर्ज निष्कर्ष", "दर्ज कवरेज समस्याएँ", "स्नैपशॉट की संरचना और अखंडता मान्य हैं। इससे उसकी प्रामाणिकता सत्यापित नहीं होती और कोई तुलना नहीं की जाती।"],
+  ja: ["VEYROST スナップショット", "取得時刻 (UTC)", "ツール", "宣言されたポリシーに基づく", "読み込んだファイル", "バイト", "スコア", "暫定", "記録済みの指摘", "記録済みの対象範囲の問題", "スナップショットの構造と整合性は有効です。真正性を確認するものではなく、比較も実行しません。"]
 };
 
 function renderLocalizedInspection(report, locale) {

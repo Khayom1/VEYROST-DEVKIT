@@ -12,7 +12,8 @@ const headings = {
   en: "VEYROST REVIEW", tg: "Баррасии VEYROST", ru: "Сравнение VEYROST",
   uz: "VEYROST taqqoslash", tr: "VEYROST inceleme", es: "Revisión VEYROST",
   fr: "Comparaison VEYROST", de: "VEYROST-Vergleich", pt: "Revisão VEYROST",
-  it: "Revisione VEYROST", id: "Tinjauan VEYROST", az: "VEYROST baxışı"
+  it: "Revisione VEYROST", id: "Tinjauan VEYROST", az: "VEYROST baxışı",
+      zh:"VEYROST 审查", hi:"VEYROST समीक्षा", ja:"VEYROST レビュー"
 };
 
 function originalEnglish(result) {
@@ -36,7 +37,7 @@ function originalEnglish(result) {
   ].join("\n");
 }
 
-test("localized compact text is opt-in and retains aggregate outcome across all 12 locales", (t) => {
+test("localized compact text is opt-in and retains aggregate outcome across all 15 locales", (t) => {
   const cwd = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "veyrost-summary-locale-"));
   t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
   const project = path.join(cwd, "project");

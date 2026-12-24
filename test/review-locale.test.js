@@ -6,14 +6,14 @@ import { REVIEW_LOCALES, REVIEW_LOCALE_LIST, reviewText } from "../src/review-lo
 import { HTML_LOCALES, HTML_LOCALE_LIST, htmlText, isHtmlLocale } from "../src/html-locale.js";
 
 test("local human-review locale registry is separate from HTML and preserves existing labels", () => {
-  assert.deepEqual(REVIEW_LOCALES, ["en","tg","ru","uz","tr","es","fr","de","pt","it","id","az"]);
+  assert.deepEqual(REVIEW_LOCALES, ["en","tg","ru","uz","tr","es","fr","de","pt","it","id","az","zh","hi","ja"]);
   // The old nine continue to use the same original wording.
   for (const locale of REVIEW_LOCALES.slice(0,9)) {
     for (const key of ["Coverage","COMPLETE","INCOMPLETE","PASS","FAIL","INCOMPATIBLE","Observed scores (provisional)"]) {
       assert.equal(reviewText(locale,key),htmlText(locale,key));
     }
   }
-  const titles = {it:"Revisione VEYROST",id:"Tinjauan VEYROST",az:"VEYROST baxışı"};
+  const titles = {it:"Revisione VEYROST",id:"Tinjauan VEYROST",az:"VEYROST baxışı",zh:"VEYROST 审查",hi:"VEYROST समीक्षा",ja:"VEYROST レビュー"};
   for (const locale of REVIEW_LOCALES.slice(9)) {
     for (const code of ["PASS","FAIL","COMPLETE","INCOMPLETE","INCOMPATIBLE"]) {
       assert.ok(reviewText(locale,"VEYROST review — {status}",{status:reviewText(locale,code)}).startsWith(titles[locale]));

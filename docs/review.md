@@ -221,7 +221,7 @@ The selected language is embedded in the standalone HTML document (including acc
 ### Localized compact terminal summary
 
 The local review text registry supports the original nine language codes plus
-Italian (`it`), Indonesian (`id`) and Azerbaijani Latin (`az`) for the human-readable
+Italian (`it`), Indonesian (`id`), Azerbaijani Latin (`az`), Simplified Chinese (`zh`), Hindi (`hi`) and Japanese (`ja`) for the human-readable
 comparison summary:
 
     veyrost-review compare before.json after.json --format summary --locale tg
@@ -244,7 +244,7 @@ For a human handoff, rather than the full evidence-bearing Markdown report:
     veyrost-review compare before.json after.json --format summary-md --locale tg --output summary-tg.md
 
 This format wraps the existing compact human summary in a Markdown heading,
-list and before/after coverage section. It has the same 12 review text language codes
+list and before/after coverage section. It has the same 15 review text language codes
 as `summary`: omit `--locale` or use `en` for identical English bytes.
 Scores, counts, comparison threshold, reason/status codes, provisional
 warnings and exit codes remain the computed result. Incomplete or
@@ -266,7 +266,7 @@ For the same compact snapshot inspection in a preferred language:
     veyrost-review inspect before.json --locale tg
     veyrost-review inspect before.json --locale tg --output before-summary-tg.txt
 
-All 12 review text locales are accepted for human-readable inspection text
+All 15 review text locales are accepted for human-readable inspection text
 and explicit compact Markdown:
 
     veyrost-review inspect before.json --format markdown --locale tg --output before-summary-tg.md

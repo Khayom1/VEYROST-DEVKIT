@@ -118,7 +118,7 @@ try {
     assert.match(help, /compare/);
   });
 
-  check("installed static guide prints all 12 localized saved-artifact instructions without project access", () => {
+  check("installed static guide prints all 15 localized saved-artifact instructions without project access", () => {
     const headings = {
       en:"VEYROST REVIEW — local command guide", tg:"VEYROST REVIEW — роҳнамои фармонҳои маҳаллӣ",
       ru:"VEYROST REVIEW — справочник локальных команд", uz:"VEYROST REVIEW — mahalliy buyruqlar qo‘llanmasi",
@@ -126,7 +126,8 @@ try {
       fr:"VEYROST REVIEW — guide des commandes locales", de:"VEYROST REVIEW — Anleitung für lokale Befehle",
       pt:"VEYROST REVIEW — guia de comandos locais",
       it:"VEYROST REVIEW — guida ai comandi locali", id:"VEYROST REVIEW — panduan perintah lokal",
-      az:"VEYROST REVIEW — yerli əmrlər bələdçisi"
+      az:"VEYROST REVIEW — yerli əmrlər bələdçisi",
+      zh:"VEYROST REVIEW — 本地命令指南", hi:"VEYROST REVIEW — स्थानीय कमांड मार्गदर्शिका", ja:"VEYROST REVIEW — ローカルコマンドガイド"
     };
     const before = fs.readdirSync(consumer).sort();
     const ordinary = run(reviewBin, ["guide"], 0, consumer);
@@ -294,14 +295,15 @@ try {
     assert.match(result.stdout, /After coverage: COMPLETE/);
     assert.doesNotMatch(result.stdout, /^Checks:\s*$/m);
   });
-  check("installed compact comparison summaries localize all 12 locales without changing the gate", () => {
+  check("installed compact comparison summaries localize all 15 locales without changing the gate", () => {
     const args = ["compare", cleanEvidence.file, cleanEvidence.file, "--format", "summary"];
     const plain = run(reviewBin, args).stdout;
     const headings = {
       en: "VEYROST REVIEW", tg: "Баррасии VEYROST", ru: "Сравнение VEYROST",
       uz: "VEYROST taqqoslash", tr: "VEYROST inceleme", es: "Revisión VEYROST",
       fr: "Comparaison VEYROST", de: "VEYROST-Vergleich", pt: "Revisão VEYROST",
-      it: "Revisione VEYROST", id: "Tinjauan VEYROST", az: "VEYROST baxışı"
+      it: "Revisione VEYROST", id: "Tinjauan VEYROST", az: "VEYROST baxışı",
+      zh:"VEYROST 审查", hi:"VEYROST समीक्षा", ja:"VEYROST レビュー"
     };
     for (const [locale, heading] of Object.entries(headings)) {
       const result = run(reviewBin, [...args, "--locale", locale]);
@@ -318,7 +320,7 @@ try {
       assert.equal(fs.readFileSync(destination,"utf8"),result.stdout);
       if(locale==="en") assert.equal(confirmation.stdout,"Review written to "+destination+"\n");
       else {
-        assert.ok(confirmation.stdout.endsWith("0.\n"));
+        assert.ok(confirmation.stdout.endsWith("0" + ({zh:"。",hi:"।",ja:"。"}[locale] ?? ".") + "\n"));
         assert.ok(!confirmation.stdout.includes(destination));
         assert.doesNotMatch(confirmation.stdout,/Review written to/);
       }
@@ -505,12 +507,13 @@ try {
       if (limit === "maxFiles") incompleteEvidence = snapshot(limited, "incomplete", 4);
     });
   }
-  check("installed inspect localizes all 12 human summaries while retaining complete/incomplete exits", () => {
+  check("installed inspect localizes all 15 human summaries while retaining complete/incomplete exits", () => {
     const headings = {
       en:"VEYROST REVIEW SNAPSHOT", tg:"Сабти ҳолати VEYROST", ru:"Снимок VEYROST",
       uz:"VEYROST holat nusxasi", tr:"VEYROST anlık görüntüsü", es:"Instantánea VEYROST",
       fr:"Instantané VEYROST", de:"VEYROST-Momentaufnahme", pt:"Instantâneo VEYROST",
-      it:"Istantanea VEYROST", id:"Snapshot VEYROST", az:"VEYROST vəziyyət qeydi"
+      it:"Istantanea VEYROST", id:"Snapshot VEYROST", az:"VEYROST vəziyyət qeydi",
+      zh:"VEYROST 快照", hi:"VEYROST स्नैपशॉट", ja:"VEYROST スナップショット"
     };
     for (const [capture, code] of [[cleanEvidence, 0], [incompleteEvidence, 4]]) {
       const before = fs.readFileSync(capture.file);
@@ -531,7 +534,7 @@ try {
         assert.equal(fs.readFileSync(destination,"utf8"),result.stdout);
         if(locale==="en") assert.equal(confirmation.stdout,"Inspection written to "+destination+"\n");
         else {
-          assert.ok(confirmation.stdout.endsWith(code+".\n"));
+          assert.ok(confirmation.stdout.endsWith(code + ({zh:"。",hi:"।",ja:"。"}[locale] ?? ".") + "\n"));
           assert.ok(!confirmation.stdout.includes(destination));
           assert.doesNotMatch(confirmation.stdout,/Inspection written to/);
         }
@@ -552,7 +555,8 @@ try {
       en:"VEYROST REVIEW", tg:"Баррасии VEYROST", ru:"Сравнение VEYROST",
       uz:"VEYROST taqqoslash", tr:"VEYROST inceleme", es:"Revisión VEYROST",
       fr:"Comparaison VEYROST", de:"VEYROST-Vergleich", pt:"Revisão VEYROST",
-      it:"Revisione VEYROST", id:"Tinjauan VEYROST", az:"VEYROST baxışı"
+      it:"Revisione VEYROST", id:"Tinjauan VEYROST", az:"VEYROST baxışı",
+      zh:"VEYROST 审查", hi:"VEYROST समीक्षा", ja:"VEYROST レビュー"
     };
     for (const [after,code] of [[cleanEvidence,0],[incompleteEvidence,4]]) {
       const args=["compare",cleanEvidence.file,after.file,"--fail-on","none"];
@@ -573,7 +577,7 @@ try {
         assert.equal(fs.readFileSync(destination,"utf8"),result.stdout);
         if(locale==="en") assert.equal(confirmation.stdout,"Review written to "+destination+"\n");
         else {
-          assert.ok(confirmation.stdout.endsWith(code+".\n"));
+          assert.ok(confirmation.stdout.endsWith(code + ({zh:"。",hi:"।",ja:"。"}[locale] ?? ".") + "\n"));
           assert.ok(!confirmation.stdout.includes(destination));
           assert.doesNotMatch(confirmation.stdout,/Review written to/);
         }
@@ -589,7 +593,7 @@ try {
     for(const [capture,code] of [[cleanEvidence,0],[incompleteEvidence,4]]) {
       const input=fs.readFileSync(capture.file),base=["inspect",capture.file];
       const machine=run(reviewBin,[...base,"--json"],code,consumer).stdout;
-      for(const locale of [undefined,"en","tg","ru","uz","tr","es","fr","de","pt","it","id","az"]){
+      for(const locale of [undefined,"en","tg","ru","uz","tr","es","fr","de","pt","it","id","az","zh","hi","ja"]){
         const args=locale===undefined?base:[...base,"--locale",locale];
         const plain=run(reviewBin,args,code,consumer).stdout;
         const result=run(reviewBin,[...args,"--format","markdown"],code,consumer);
@@ -620,7 +624,7 @@ try {
         ["compare",cleanEvidence.file,capture.file,"--format","summary","--fail-on","none"],
         ["compare",cleanEvidence.file,capture.file,"--format","summary-md","--fail-on","none"],
       ]){
-        for(const locale of [undefined,"tg","az"]){
+        for(const locale of [undefined,"tg","az","zh","hi","ja"]){
           const opts=locale===undefined?args:[...args,"--locale",locale];
           const body=run(reviewBin,opts,code,consumer).stdout;
           const format=args.includes("summary-md")?"markdown":args.includes("summary")?"summary":"inspect";

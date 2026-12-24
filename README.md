@@ -103,7 +103,7 @@ In these examples the output is beside, not inside, the scanned project director
 
     veyrost-review guide --locale tg
 
-The static guide supports the 12 local review text languages listed below. It explains
+The static guide supports the 15 local review text languages listed below. It explains
 which saved-snapshot inspection or comparison format to select, how to
 read actual exit codes and coverage, and which details to keep private.
 It prints only instructions to stdout: no project or snapshot is read,
@@ -125,7 +125,7 @@ The language choice translates interface headings, labels, navigation, status ex
 
 The local human-facing `guide`, compact `inspect` text/Markdown, `compare --format summary`
 and `compare --format summary-md` support the original nine locales plus
-Italian (`it`), Indonesian (`id`) and Azerbaijani Latin (`az`).
+Italian (`it`), Indonesian (`id`), Azerbaijani Latin (`az`), Simplified Chinese (`zh`), Hindi (`hi`) and Japanese (`ja`).
 The HTML interface's locale list is separate; check `compare --help` or
 the scanner's help for the HTML codes supported by your installed revision.
 To read a compact comparison in Italian:
@@ -142,7 +142,7 @@ terminal text, choose the explicit compact format:
     veyrost-review compare ./before.json ./after.json --format summary-md --locale tg --output ./review-tg.md
 
 It presents the existing short summary as a heading, list and before/after
-coverage section in any of the 12 local review text languages. Individual findings,
+coverage section in any of the 15 local review text languages. Individual findings,
 paths, timestamps, fingerprints and check identifiers are not included.
 This is not a redacted full report or a machine-readable schema; aggregate
 scores and counts can still be private. The selected threshold, provisional
@@ -153,7 +153,7 @@ can contain individual evidence. Use a new output filename.
 
 ### Saved snapshot summary language
 
-Use the same 12 review text locales for the compact text inspection of one existing
+Use the same 15 review text locales for the compact text inspection of one existing
 snapshot, without accessing the original project:
 
     veyrost-review inspect ./before.json --locale tg

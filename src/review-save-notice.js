@@ -14,6 +14,9 @@ const notices = {
   it: ["Riepilogo dell’istantanea salvato nel file richiesto. Codice di uscita: {exit}.", "Riepilogo del confronto salvato nel file richiesto. Codice di uscita: {exit}."],
   id: ["Ringkasan snapshot disimpan ke berkas yang diminta. Kode keluar: {exit}.", "Ringkasan perbandingan disimpan ke berkas yang diminta. Kode keluar: {exit}."],
   az: ["Vəziyyət qeydinin xülasəsi istənilən faylda saxlanıldı. Çıxış kodu: {exit}.", "Müqayisə xülasəsi istənilən faylda saxlanıldı. Çıxış kodu: {exit}."],
+  zh: ["快照摘要已保存到指定文件。退出码：{exit}。", "比较摘要已保存到指定文件。退出码：{exit}。"],
+  hi: ["स्नैपशॉट सारांश अनुरोधित फ़ाइल में सहेजा गया। निकास कोड: {exit}।", "तुलना सारांश अनुरोधित फ़ाइल में सहेजा गया। निकास कोड: {exit}।"],
+  ja: ["スナップショットの概要を指定したファイルに保存しました。終了コード: {exit}。", "比較の概要を指定したファイルに保存しました。終了コード: {exit}。"],
 };
 
 if (Object.keys(notices).join(",") !== REVIEW_LOCALES.filter(locale => locale !== "en").join(",") ||
