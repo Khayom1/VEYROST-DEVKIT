@@ -287,6 +287,10 @@ function htmlReasons(reasons, locale) {
 // Retain hierarchy above both the chosen body size and the compact h2; leave
 // normal-width text, print, source reports and every status string unchanged.
 const COMPARISON_TITLE_CSS = "@media screen and (max-width:480px) and (max-width:calc(24em - 80px)){h1{font-size:max(32px,1.4rem);line-height:1.2;margin-block:.4em .25em}}";
+// Both the advisory and the final evidence must stay readable in print. Ask
+// the browser to keep the closing note together with the preceding table row
+// rather than leaving the note alone on an otherwise empty final page.
+const COMPARISON_ADVISORY_PRINT_CSS = "@media print{main > p:last-child{break-before:avoid;break-inside:avoid}}";
 function renderHtml(result, locale = "en") {
   const t = (key, values) => htmlUi(locale, key, values);
   const displayStatus = locale === "en" ? result.status.toUpperCase() : htmlText(locale, result.status.toUpperCase());
@@ -318,7 +322,7 @@ function renderHtml(result, locale = "en") {
     ".comparison-finding{margin-block:0 16px}.comparison-finding p{margin:0 0 4px}" +
     "nav ul{display:flex;flex-wrap:wrap;gap:8px 20px;padding:0;list-style:none}nav a,.report-return,.comparison-jump{color:#9de6ff;text-underline-offset:.18em}" +
     "nav a:focus-visible,.report-return:focus-visible,.comparison-jump:focus-visible,h2:focus-visible{outline:2px solid #ffcb76;outline-offset:3px}@media(prefers-reduced-motion:reduce){*{animation:none}}" +
-    REPORT_NARROW_CSS + COMPARISON_TITLE_CSS + REPORT_LIGHT_CSS + REPORT_PRINT_CSS + "@media print{.snapshot-coverage h3{break-after:avoid}.comparison-jump{color:inherit;text-decoration:none}}" + "</style></head><body><main><h1>" + t("VEYROST review — {status}", { status: displayStatus }) + "</h1>" +
+    REPORT_NARROW_CSS + COMPARISON_TITLE_CSS + REPORT_LIGHT_CSS + REPORT_PRINT_CSS + COMPARISON_ADVISORY_PRINT_CSS + "@media print{.snapshot-coverage h3{break-after:avoid}.comparison-jump{color:inherit;text-decoration:none}}" + "</style></head><body><main><h1>" + t("VEYROST review — {status}", { status: displayStatus }) + "</h1>" +
     "<p class=\"status\">" + htmlDecision(result, locale) + "</p><p>" + t("Exit {exit} · threshold {threshold}", { exit: result.exitCode, threshold: htmlThreshold(locale, result.failOn) }) +
     "</p>" + htmlScoreSummary(result.score, locale) +
     htmlReasons(result.reasons, locale) + (locale === "en" ? "" : '<p class="report-source-language">' + t("Raw findings, messages and identifiers remain in their original language.") + "</p>") +
