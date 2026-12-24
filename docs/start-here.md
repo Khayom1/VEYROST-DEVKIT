@@ -9,6 +9,7 @@ Documentation covers 15 languages; available HTML and human CLI display
 locales may differ by installed revision. Check command help before using
 localized report options. The new guides include an English fallback.
 [Choose an installed output language](language-choice.md) before using localized commands.
+[Choose explicit inspection formats](report-selection.md#explicit-one-snapshot-output-choices) when your installed help advertises them.
 
 Retain the result when handing off a saved review:
 [POSIX and PowerShell exit-status guide](exit-status-handoff.md).

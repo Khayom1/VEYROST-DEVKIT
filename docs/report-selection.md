@@ -9,7 +9,7 @@ For the exact installed options, use `veyrost-review inspect --help` and
 `veyrost-review compare --help`. If optional compact Markdown for one snapshot (`inspect --format markdown`)
 or two snapshots (`compare --format summary-md`) or a preferred
 human-readable locale is not listed by **that command's** actual help,
-use its existing compact text or canonical JSON instead. Translated documentation is not a claim
+use its existing compact text or canonical JSON instead. See [explicit one-snapshot output choices](#explicit-one-snapshot-output-choices) for help that lists several format values. Translated documentation is not a claim
 that every installed version has all 15 display locales.
 
 ## What question are you answering?
@@ -114,6 +114,47 @@ sending it; use a fresh output filename. A localized HTML report remains
 detailed. Changing interface language does not translate individual
 findings or change counts, evidence, threshold or exit status.
 
+### Explicit one-snapshot output choices
+
+Inspect reads one existing snapshot and always returns a compact
+summary rather than the original portable evidence. If your installed
+`veyrost-review inspect --help` advertises all three values for
+`--format` (text, json and markdown), use an explicit value when you
+need to select a presentation consistently. Older help may list only
+the Markdown format; some earlier versions support neither optional
+format nor human CLI locales. The original default text and `--json`
+shortcut remain the portable fallback.
+
+Choose one command per requested output:
+
+```sh
+veyrost-review inspect before.json --format text
+veyrost-review inspect before.json --format json
+```
+
+On a revision advertising both values, `--format text` produces the same
+bytes and result as `inspect before.json`; `--format json` is identical
+to `inspect before.json --json`. Use the older spelling when the explicit
+value is not listed. Both read the same existing local snapshot. A newer
+help line such as `Use --format TYPE: text (default), json (compact summary), or markdown.`
+advertises Markdown too, even if the literal two-word option is not printed.
+
+Only human text and compact Markdown accept `--locale CODE`, and
+only when that command's help lists the specific code. JSON is not
+localized. Choose either `--json` or `--format json`, not both, and do
+not repeat a format selection. If available, use `--quiet-save` with
+`--output` and compact human text or Markdown; it does not apply to JSON.
+An existing output file is never overwritten. Inspect can return 4 for a
+valid incomplete snapshot while producing the same provisional summary;
+it never returns a comparison gate result.
+
+The compact JSON is an aggregate document: fields include
+`capturedAt`, `coverage.complete`, `score.provisional` and counts.
+It cannot replace the original portable snapshot for a later comparison.
+A `.json` filename does not choose a format or identify which kind of
+artifact you have. Retain the actual original snapshot in protected
+storage and review the compact summary before sharing it.
+
 ### Optional human Markdown formats
 
 Check the installed options independently:
@@ -134,7 +175,7 @@ not select either format.
   version, coverage, score and counts. It does not compare anything:
   exit 0 denotes a valid complete snapshot, not a passed comparison;
   exit 4 retains provisional status. Use it only if `inspect --help` lists
-  `--format markdown` and the intended inspection locale (e.g. `tg`).
+  `markdown` as an accepted `--format` value and the intended inspection locale (e.g. `tg`).
   If unavailable, omit the format/unsupported locale and use the original
   `inspect before.json` text or `inspect before.json --json` for canonical
   machine data. Do not combine Markdown with `--json`.
@@ -221,7 +262,13 @@ new-format version, set `VEYROST_MARKDOWN_DOCS_EXPECT=0` or `1`
 respectively. The latter requires 15 locales by default; select an exactly
 12-locale older package with `VEYROST_MARKDOWN_DOCS_EXPECT_LOCALES=12`.
 The test requires the stated capability rather than silently reducing
-coverage. To check an explicitly selected local installed review command
+coverage. It recognizes both the older Markdown-only option and the new
+explicit format-list help. For an explicitly pinned package, set
+`VEYROST_INSPECT_FORMAT_DOCS_EXPECT=0` (no text/json aliases) or `1`
+(both aliases present); the latter must produce byte-identical default
+text and compact JSON results for both complete and incomplete snapshots.
+A missing or unsupported language must retain the actual older fallback,
+not pretend that a localized output was generated. To check an explicitly selected local installed review command
 against these docs without combining independent branches, provide its
 absolute path through `VEYROST_LOCALIZED_DOCS_TEST_REVIEW_BIN`.
 Set `VEYROST_LOCALIZED_DOCS_EXPECT_HTML` to the exact expected HTML locale

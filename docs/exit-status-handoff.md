@@ -81,7 +81,7 @@ veyrost-review compare --help
 Only if that help explicitly lists `--quiet-save`, add it to the existing
 compact human save (`summary` or `summary-md` with `--output`, or compact
 inspect text with `--output`). If installed `inspect --help` also lists
-`--format markdown`, the optional quiet save applies to that compact
+`markdown` as an accepted `--format` value, the optional quiet save applies to that compact
 single-snapshot document too; see [the format decision](report-selection.md#optional-human-markdown-formats).
 In the POSIX example, choose a new filename
 and add the option as follows:

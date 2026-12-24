@@ -113,6 +113,11 @@ try {
   const quick = fs.readFileSync(path.join(installed,"docs/review-languages.md"),"utf8");
   const selection = fs.readFileSync(path.join(installed,"docs/report-selection.md"),"utf8");
   const choice = fs.readFileSync(path.join(installed,"docs/language-choice.md"),"utf8");
+  assert.match(selection,/^### Explicit one-snapshot output choices$/m);
+  for(const doc of [onboarding,quick]) {
+    assert.ok(doc.includes("(report-selection.md#explicit-one-snapshot-output-choices)"));
+    counts.docsLinks++;
+  }
   const docsLanguages = ["en","tg","ru","uz","tr","es","fr","de","pt","it","id","az","zh","hi","ja"];
   for (const locale of docsLanguages) {
     assert.ok(readme.includes("(docs/start-here.md#" + locale + ")"));

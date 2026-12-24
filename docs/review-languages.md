@@ -12,7 +12,8 @@ format-specific locale choices; older versions may list fewer languages.
 The six added guides include working English HTML fallback commands and
 separate localized examples to use only when the installed help lists them.
 The optional one-snapshot Markdown examples below require actual installed
-`inspect --help` to advertise `--format markdown` and the selected locale.
+`inspect --help` to advertise `markdown` as a value for `--format` and the selected locale.
+See [explicit one-snapshot formats](report-selection.md#explicit-one-snapshot-output-choices) for newer help that lists all three values.
 If absent, use the original text or JSON. This is distinct from a comparison's
 compact `summary-md` and its detailed `markdown` formats.
 
@@ -33,11 +34,13 @@ Open `review-en.html` in a local browser. This choice sets the HTML interface la
 
 Run commands separately if you are checking exit codes. Inspect validates the saved evidence; exit 0 is not a gate result. For compare, 0 means the change passed the chosen regression gate, 1 means regressions met the threshold, 4 means incomplete or incompatible evidence, and 2 means invalid input or arguments. A report can be saved on 1 or 4. Changing the HTML language does not change the decision. Use fresh output names: the tool will not overwrite files. Review every artifact before sharing; even aggregate scores/counts may be sensitive.
 
-For a compact Markdown document about **one** saved snapshot, run the following only if `veyrost-review inspect --help` lists both `--format markdown` and `en`. It is not a comparison; exit 4 is still provisional. Otherwise use `inspect before.json` or `inspect before.json --json`. For two snapshots, choose `compare --format summary-md` only if its own help lists it. Review the time, score and counts before sharing.
+For a compact Markdown document about **one** saved snapshot, run the following only if `veyrost-review inspect --help` lists `markdown` as a `--format` value and `en` as a locale. It is not a comparison; exit 4 is still provisional. Otherwise use `inspect before.json` or `inspect before.json --json`. For two snapshots, choose `compare --format summary-md` only if its own help lists it. Review the time, score and counts before sharing.
 
 ```sh
 veyrost-review inspect before.json --format markdown --locale en --output inspection-en.md
 ```
+
+If the installed help lists the explicit values `text` and `json`, `--format text` is the default text and `--format json` equals `--json`. Otherwise use the original spellings.
 
 [Markdown](report-selection.md#optional-human-markdown-formats) · [Exit status](exit-status-handoff.md)
 
@@ -58,11 +61,13 @@ veyrost-review compare before.json after.json --fail-on high --format summary-js
 
 Барои санҷидани рамзҳои анҷом фармонҳоро алоҳида иҷро кунед. `inspect` сабти ҳифзшударо месанҷад; рамзи 0 маънои гузаштани муқоисаро надорад. Дар муқоиса 0 — тағйирот аз меъёри интихобшуда гузашт; 1 — мушкилиҳои нав ё бадтаршуда ба ҳадди интихобшуда расиданд; 4 — далелҳо нопурра ё номувофиқанд; 2 — вуруд ё аргумент нодуруст аст. Дар ҳолати 1 ё 4 низ гузориш метавонад ҳифз шавад. Забони HTML қарорро тағйир намедиҳад. Барои ҳар баромад номи нави файл истифода баред: файлҳои мавҷуда бознависӣ намешаванд. Пеш аз мубодила ҳар файлро баррасӣ кунед; ҳатто холҳо ва шумораҳои умумӣ метавонанд махфӣ бошанд.
 
-Барои ҳуҷҷати кӯтоҳи Markdown аз **як** сабти ҳифзшуда, фармони поёнро танҳо агар `veyrost-review inspect --help` ҳам `--format markdown` ва ҳам `tg`-ро нишон диҳад, иҷро кунед. Ин муқоиса нест; рамзи 4 ҳанӯз натиҷаи муваққатӣ аст. Дар акси ҳол `inspect before.json` ё `inspect before.json --json`-ро истифода баред. Барои ду сабт `compare --format summary-md`-ро танҳо агар дастураш нишон диҳад, интихоб кунед. Пеш аз мубодила вақт, хол ва шумораҳоро санҷед.
+Барои ҳуҷҷати кӯтоҳи Markdown аз **як** сабти ҳифзшуда, фармони поёнро танҳо агар `veyrost-review inspect --help` `markdown`-ро ҳамчун қимати `--format` ва `tg`-ро ҳамчун забон нишон диҳад, иҷро кунед. Ин муқоиса нест; рамзи 4 ҳанӯз натиҷаи муваққатӣ аст. Дар акси ҳол `inspect before.json` ё `inspect before.json --json`-ро истифода баред. Барои ду сабт `compare --format summary-md`-ро танҳо агар дастураш нишон диҳад, интихоб кунед. Пеш аз мубодила вақт, хол ва шумораҳоро санҷед.
 
 ```sh
 veyrost-review inspect before.json --format markdown --locale tg --output inspection-tg.md
 ```
+
+Агар дастури насбшуда қиматҳои `text` ва `json`-ро нишон диҳад, `--format text` ҳамон матни пешфарз аст ва `--format json` ба `--json` баробар аст. Дар акси ҳол шаклҳои пешинаро истифода баред.
 
 [Markdown](report-selection.md#optional-human-markdown-formats) · [Exit status](exit-status-handoff.md)
 
@@ -83,11 +88,13 @@ veyrost-review compare before.json after.json --fail-on high --format summary-js
 
 Выполняйте команды по отдельности, чтобы проверять коды завершения. `inspect` проверяет сохранённые данные; код 0 не означает прохождение сравнения. Для `compare`: 0 — изменение прошло выбранный порог проверки регрессий, 1 — регрессии достигли порога, 4 — данные неполны или несовместимы, 2 — неверный ввод или аргументы. При кодах 1 и 4 отчёт также может быть сохранён. Язык HTML не меняет решение. Используйте новые имена файлов: существующие файлы не перезаписываются. Проверяйте содержимое перед передачей; даже сводные баллы и количества могут быть конфиденциальны.
 
-Для компактного Markdown-документа об **одном** сохранённом снимке выполните команду ниже, только если `veyrost-review inspect --help` содержит `--format markdown` и `ru`. Это не сравнение; код 4 остаётся предварительным результатом. Иначе используйте `inspect before.json` или `inspect before.json --json`. Для двух снимков выберите `compare --format summary-md` только при наличии в его справке. Перед передачей проверьте время, балл и числа.
+Для компактного Markdown-документа об **одном** сохранённом снимке выполните команду ниже, только если `veyrost-review inspect --help` указывает `markdown` как значение `--format` и `ru` как язык. Это не сравнение; код 4 остаётся предварительным результатом. Иначе используйте `inspect before.json` или `inspect before.json --json`. Для двух снимков выберите `compare --format summary-md` только при наличии в его справке. Перед передачей проверьте время, балл и числа.
 
 ```sh
 veyrost-review inspect before.json --format markdown --locale ru --output inspection-ru.md
 ```
+
+Если установленная справка содержит значения `text` и `json`, `--format text` равнозначен обычному тексту, а `--format json` — `--json`. Иначе используйте прежние варианты.
 
 [Markdown](report-selection.md#optional-human-markdown-formats) · [Exit status](exit-status-handoff.md)
 
@@ -108,11 +115,13 @@ veyrost-review compare before.json after.json --fail-on high --format summary-js
 
 Chiqish kodlarini tekshirish uchun buyruqlarni alohida bajaring. `inspect` saqlangan dalilni tekshiradi; 0 kodi taqqoslashdan o‘tganlikni anglatmaydi. `compare` uchun 0 — o‘zgarish tanlangan regressiya tekshiruvidan o‘tdi, 1 — regressiyalar belgilangan chegaraga yetdi, 4 — dalillar to‘liq emas yoki bir-biriga mos emas, 2 — kirish ma’lumoti yoki argumentlar noto‘g‘ri. 1 yoki 4 kodi bilan ham hisobot saqlanishi mumkin. HTML tili qarorni o‘zgartirmaydi. Yangi fayl nomlaridan foydalaning: mavjud fayllar ustiga yozilmaydi. Ulashishdan oldin har bir faylni ko‘rib chiqing; umumiy ball va sonlar ham maxfiy bo‘lishi mumkin.
 
-**Bitta** saqlangan holat nusxasi haqida ixcham Markdown hujjati kerak bo‘lsa, quyidagi buyruqni faqat `veyrost-review inspect --help` da `--format markdown` va `uz` ko‘rsatilganda bajaring. Bu taqqoslash emas; 4 kodi dastlabki natija bo‘lib qoladi. Aks holda `inspect before.json` yoki `inspect before.json --json` dan foydalaning. Ikki nusxa uchun `compare --format summary-md` ni faqat yordamida ko‘rsatilgan bo‘lsa tanlang. Ulashishdan oldin vaqt, ball va sonlarni tekshiring.
+**Bitta** saqlangan holat nusxasi haqida ixcham Markdown hujjati kerak bo‘lsa, quyidagi buyruqni faqat `veyrost-review inspect --help` da `markdown` `--format` qiymati va `uz` til kodi sifatida ko‘rsatilganda bajaring. Bu taqqoslash emas; 4 kodi dastlabki natija bo‘lib qoladi. Aks holda `inspect before.json` yoki `inspect before.json --json` dan foydalaning. Ikki nusxa uchun `compare --format summary-md` ni faqat yordamida ko‘rsatilgan bo‘lsa tanlang. Ulashishdan oldin vaqt, ball va sonlarni tekshiring.
 
 ```sh
 veyrost-review inspect before.json --format markdown --locale uz --output inspection-uz.md
 ```
+
+O‘rnatilgan yordamda `text` va `json` qiymatlari bo‘lsa, `--format text` odatiy matn, `--format json` esa `--json` bilan bir xil. Aks holda avvalgi shakllarni ishlating.
 
 [Markdown](report-selection.md#optional-human-markdown-formats) · [Exit status](exit-status-handoff.md)
 
@@ -133,11 +142,13 @@ veyrost-review compare before.json after.json --fail-on high --format summary-js
 
 Çıkış kodlarını denetlemek için komutları ayrı ayrı çalıştırın. `inspect` kayıtlı kanıtı doğrular; 0 kodu karşılaştırmanın başarılı olduğu anlamına gelmez. `compare` için 0 — değişiklik seçilen regresyon denetiminden geçti, 1 — regresyonlar eşiğe ulaştı, 4 — kanıt eksik veya uyumsuz, 2 — geçersiz girdi veya bağımsız değişken. 1 veya 4 kodunda da rapor kaydedilmiş olabilir. HTML dili kararı değiştirmez. Yeni dosya adları kullanın; mevcut dosyaların üzerine yazılmaz. Paylaşmadan önce her dosyayı gözden geçirin; toplam puanlar ve sayılar bile hassas olabilir.
 
-**Tek** bir kayıt için kısa Markdown belgesi istiyorsanız, yalnızca `veyrost-review inspect --help` hem `--format markdown` hem de `tr` seçeneklerini gösteriyorsa aşağıdaki komutu çalıştırın. Bu karşılaştırma değildir; 4 kodu geçici sonucu belirtir. Aksi halde `inspect before.json` veya `inspect before.json --json` kullanın. İki kayıt için `compare --format summary-md` seçeneğini yalnızca kendi yardımında varsa seçin. Paylaşmadan önce zaman, puan ve sayıları gözden geçirin.
+**Tek** bir kayıt için kısa Markdown belgesi istiyorsanız, yalnızca `veyrost-review inspect --help` `markdown` değerini `--format` için ve `tr` dil kodunu gösteriyorsa aşağıdaki komutu çalıştırın. Bu karşılaştırma değildir; 4 kodu geçici sonucu belirtir. Aksi halde `inspect before.json` veya `inspect before.json --json` kullanın. İki kayıt için `compare --format summary-md` seçeneğini yalnızca kendi yardımında varsa seçin. Paylaşmadan önce zaman, puan ve sayıları gözden geçirin.
 
 ```sh
 veyrost-review inspect before.json --format markdown --locale tr --output inspection-tr.md
 ```
+
+Kurulu yardımda `text` ve `json` değerleri varsa, `--format text` varsayılan metindir ve `--format json`, `--json` ile aynıdır. Yoksa eski biçimleri kullanın.
 
 [Markdown](report-selection.md#optional-human-markdown-formats) · [Exit status](exit-status-handoff.md)
 
@@ -158,11 +169,13 @@ Abra `review-es.html` en un navegador local. La selección determina el idioma d
 
 Ejecute los comandos por separado para comprobar los códigos de salida. `inspect` valida la evidencia guardada; el código 0 no significa que se haya superado la comparación. En `compare`, 0 significa que el cambio supera el control de regresiones elegido, 1 que las regresiones alcanzan el umbral, 4 que la evidencia está incompleta o es incompatible y 2 que la entrada o los argumentos no son válidos. También puede guardarse un informe con 1 o 4. El idioma HTML no modifica la decisión. Use nombres de archivo nuevos: no se sobrescriben los existentes. Revise cada archivo antes de compartirlo; incluso las puntuaciones y los recuentos agregados pueden ser confidenciales.
 
-Para un documento Markdown compacto sobre **una** instantánea guardada, ejecuta lo siguiente solo si `veyrost-review inspect --help` incluye `--format markdown` y `es`. No es una comparación; el código 4 sigue siendo provisional. Si no, usa `inspect before.json` o `inspect before.json --json`. Para dos instantáneas, elige `compare --format summary-md` solo si aparece en su propia ayuda. Revisa la fecha, puntuación y cifras antes de compartir.
+Para un documento Markdown compacto sobre **una** instantánea guardada, ejecuta lo siguiente solo si `veyrost-review inspect --help` incluye `markdown` como valor de `--format` y el idioma `es`. No es una comparación; el código 4 sigue siendo provisional. Si no, usa `inspect before.json` o `inspect before.json --json`. Para dos instantáneas, elige `compare --format summary-md` solo si aparece en su propia ayuda. Revisa la fecha, puntuación y cifras antes de compartir.
 
 ```sh
 veyrost-review inspect before.json --format markdown --locale es --output inspection-es.md
 ```
+
+Si la ayuda instalada incluye los valores `text` y `json`, `--format text` equivale al texto predeterminado y `--format json` a `--json`. Si no, usa las formas originales.
 
 [Markdown](report-selection.md#optional-human-markdown-formats) · [Exit status](exit-status-handoff.md)
 
@@ -183,11 +196,13 @@ Ouvrez `review-fr.html` dans un navigateur local. Le choix détermine la langue 
 
 Exécutez les commandes séparément pour vérifier les codes de sortie. `inspect` valide les preuves enregistrées ; le code 0 ne signifie pas que la comparaison a réussi. Pour `compare` : 0 indique que la modification a passé le contrôle de régression choisi, 1 que des régressions ont atteint le seuil, 4 que les preuves sont incomplètes ou incompatibles, 2 que les données d’entrée ou arguments sont invalides. Un rapport peut également être enregistré avec les codes 1 ou 4. La langue HTML ne modifie pas la décision. Choisissez de nouveaux noms de fichiers : les fichiers existants ne sont pas écrasés. Vérifiez chaque fichier avant de le partager ; même les scores et totaux agrégés peuvent être confidentiels.
 
-Pour un document Markdown compact sur **un** instantané enregistré, lancez la commande ci-dessous seulement si `veyrost-review inspect --help` propose `--format markdown` et `fr`. Ce n’est pas une comparaison ; le code 4 reste provisoire. Sinon, utilisez `inspect before.json` ou `inspect before.json --json`. Pour deux instantanés, choisissez `compare --format summary-md` uniquement si son aide l’indique. Relisez l’heure, le score et les nombres avant de partager.
+Pour un document Markdown compact sur **un** instantané enregistré, lancez la commande ci-dessous seulement si `veyrost-review inspect --help` propose `markdown` comme valeur de `--format` et la langue `fr`. Ce n’est pas une comparaison ; le code 4 reste provisoire. Sinon, utilisez `inspect before.json` ou `inspect before.json --json`. Pour deux instantanés, choisissez `compare --format summary-md` uniquement si son aide l’indique. Relisez l’heure, le score et les nombres avant de partager.
 
 ```sh
 veyrost-review inspect before.json --format markdown --locale fr --output inspection-fr.md
 ```
+
+Si l’aide installée indique les valeurs `text` et `json`, `--format text` correspond au texte par défaut et `--format json` à `--json`. Sinon, utilisez les formes d’origine.
 
 [Markdown](report-selection.md#optional-human-markdown-formats) · [Exit status](exit-status-handoff.md)
 
@@ -208,11 +223,13 @@ veyrost-review compare before.json after.json --fail-on high --format summary-js
 
 Führen Sie die Befehle einzeln aus, um ihre Exitcodes zu prüfen. `inspect` validiert die gespeicherten Belege; Exitcode 0 bedeutet nicht, dass der Vergleich bestanden wurde. Bei `compare` bedeutet 0, dass die Änderung die gewählte Regressionsprüfung bestanden hat; 1, dass Regressionen den Schwellenwert erreicht haben; 4, dass die Belege unvollständig oder inkompatibel sind; 2, dass Eingaben oder Argumente ungültig sind. Auch bei 1 oder 4 kann ein Bericht gespeichert werden. Die HTML-Sprache ändert die Entscheidung nicht. Verwenden Sie neue Dateinamen: Vorhandene Dateien werden nicht überschrieben. Prüfen Sie jede Datei vor der Weitergabe; auch zusammengefasste Punktzahlen und Anzahlen können vertraulich sein.
 
-Für ein kompaktes Markdown-Dokument zu **einer** gespeicherten Momentaufnahme führe den folgenden Befehl nur aus, wenn `veyrost-review inspect --help` sowohl `--format markdown` als auch `de` nennt. Dies ist kein Vergleich; Code 4 bleibt vorläufig. Verwende sonst `inspect before.json` oder `inspect before.json --json`. Für zwei Momentaufnahmen wähle `compare --format summary-md` nur, wenn dessen Hilfe es aufführt. Prüfe Zeit, Punktzahl und Zahlen vor dem Teilen.
+Für ein kompaktes Markdown-Dokument zu **einer** gespeicherten Momentaufnahme führe den folgenden Befehl nur aus, wenn `veyrost-review inspect --help` `markdown` als Wert für `--format` und `de` als Sprache nennt. Dies ist kein Vergleich; Code 4 bleibt vorläufig. Verwende sonst `inspect before.json` oder `inspect before.json --json`. Für zwei Momentaufnahmen wähle `compare --format summary-md` nur, wenn dessen Hilfe es aufführt. Prüfe Zeit, Punktzahl und Zahlen vor dem Teilen.
 
 ```sh
 veyrost-review inspect before.json --format markdown --locale de --output inspection-de.md
 ```
+
+Wenn die installierte Hilfe die Werte `text` und `json` aufführt, entspricht `--format text` dem Standardtext und `--format json` entspricht `--json`. Sonst verwende die ursprünglichen Formen.
 
 [Markdown](report-selection.md#optional-human-markdown-formats) · [Exit status](exit-status-handoff.md)
 
@@ -233,11 +250,13 @@ Abra `review-pt.html` num navegador local. A escolha determina o idioma da inter
 
 Execute os comandos separadamente para verificar os códigos de saída. `inspect` valida as evidências guardadas; o código 0 não significa que a comparação tenha sido aprovada. Em `compare`, 0 significa que a alteração passou a verificação de regressões escolhida; 1, que as regressões atingiram o limiar; 4, que as evidências estão incompletas ou são incompatíveis; 2, que a entrada ou os argumentos são inválidos. Também é possível guardar um relatório com 1 ou 4. O idioma HTML não altera a decisão. Use novos nomes de ficheiros: os existentes não são substituídos. Reveja cada ficheiro antes de o partilhar; até as pontuações e contagens agregadas podem ser confidenciais.
 
-Para um documento Markdown compacto de **um** instantâneo salvo, execute o comando abaixo somente se `veyrost-review inspect --help` listar `--format markdown` e `pt`. Não é uma comparação; o código 4 continua provisório. Caso contrário, use `inspect before.json` ou `inspect before.json --json`. Para dois instantâneos, escolha `compare --format summary-md` apenas se a ajuda dele listar a opção. Revise data, pontuação e números antes de compartilhar.
+Para um documento Markdown compacto de **um** instantâneo salvo, execute o comando abaixo somente se `veyrost-review inspect --help` listar `markdown` como valor de `--format` e a língua `pt`. Não é uma comparação; o código 4 continua provisório. Caso contrário, use `inspect before.json` ou `inspect before.json --json`. Para dois instantâneos, escolha `compare --format summary-md` apenas se a ajuda dele listar a opção. Revise data, pontuação e números antes de compartilhar.
 
 ```sh
 veyrost-review inspect before.json --format markdown --locale pt --output inspection-pt.md
 ```
+
+Se a ajuda instalada listar os valores `text` e `json`, `--format text` é o texto padrão e `--format json` equivale a `--json`. Caso contrário, use as formas originais.
 
 [Markdown](report-selection.md#optional-human-markdown-formats) · [Exit status](exit-status-handoff.md)
 
@@ -274,11 +293,13 @@ Apri `review-it-en.html` (o `review-it.html` se creato in italiano) nel browser 
 
 Esegui ogni comando separatamente per leggere il codice di uscita. Inspect con 0 valida una copertura dichiarata completa, non un esito di confronto; compare 0 significa che non vi sono regressioni che raggiungano la soglia scelta, 1 significa che la soglia è raggiunta, 4 evidenza incompleta o incompatibile, 2 input o argomenti non validi. Un rapporto può essere salvato anche con 1 o 4. La lingua non cambia l'esito. Scegli nomi nuovi: i file esistenti non sono sovrascritti. Verifica ogni file prima di condividerlo: anche conteggi e punteggi aggregati possono essere riservati.
 
-Per un documento Markdown compatto su **una** istantanea salvata, esegui il comando seguente solo se `veyrost-review inspect --help` elenca `--format markdown` e `it`. Non è un confronto; il codice 4 resta provvisorio. Altrimenti usa `inspect before.json` o `inspect before.json --json`. Per due istantanee scegli `compare --format summary-md` solo se compare nella relativa guida. Controlla ora, punteggio e conteggi prima di condividere.
+Per un documento Markdown compatto su **una** istantanea salvata, esegui il comando seguente solo se `veyrost-review inspect --help` elenca `markdown` come valore di `--format` e la lingua `it`. Non è un confronto; il codice 4 resta provvisorio. Altrimenti usa `inspect before.json` o `inspect before.json --json`. Per due istantanee scegli `compare --format summary-md` solo se compare nella relativa guida. Controlla ora, punteggio e conteggi prima di condividere.
 
 ```sh
 veyrost-review inspect before.json --format markdown --locale it --output inspection-it.md
 ```
+
+Se la guida installata elenca i valori `text` e `json`, `--format text` equivale al testo predefinito e `--format json` a `--json`. Altrimenti usa le forme originali.
 
 [Markdown](report-selection.md#optional-human-markdown-formats) · [Exit status](exit-status-handoff.md)
 
@@ -315,11 +336,13 @@ Buka `review-id-en.html` (atau `review-id.html` jika dibuat) di browser lokal. H
 
 Jalankan perintah secara terpisah untuk membaca kode keluar. Inspect dengan 0 menunjukkan cakupan yang dinyatakan lengkap, bukan keputusan perbandingan. Untuk compare, 0 berarti tidak ada regresi yang mencapai ambang terpilih, 1 berarti ambang tercapai, 4 bukti tidak lengkap atau tidak kompatibel, dan 2 masukan atau argumen tidak valid. Laporan dapat tersimpan pada 1 atau 4. Bahasa tidak mengubah keputusan. Gunakan nama berkas baru: berkas yang ada tidak ditimpa. Tinjau berkas sebelum membagikan; skor dan jumlah agregat pun dapat bersifat pribadi.
 
-Untuk dokumen Markdown ringkas tentang **satu** snapshot tersimpan, jalankan perintah di bawah hanya jika `veyrost-review inspect --help` mencantumkan `--format markdown` dan `id`. Ini bukan perbandingan; kode 4 masih bersifat sementara. Jika tidak tersedia, gunakan `inspect before.json` atau `inspect before.json --json`. Untuk dua snapshot, pilih `compare --format summary-md` hanya jika tercantum pada bantuan perintah tersebut. Tinjau waktu, skor, dan jumlah sebelum berbagi.
+Untuk dokumen Markdown ringkas tentang **satu** snapshot tersimpan, jalankan perintah di bawah hanya jika `veyrost-review inspect --help` mencantumkan `markdown` sebagai nilai `--format` dan bahasa `id`. Ini bukan perbandingan; kode 4 masih bersifat sementara. Jika tidak tersedia, gunakan `inspect before.json` atau `inspect before.json --json`. Untuk dua snapshot, pilih `compare --format summary-md` hanya jika tercantum pada bantuan perintah tersebut. Tinjau waktu, skor, dan jumlah sebelum berbagi.
 
 ```sh
 veyrost-review inspect before.json --format markdown --locale id --output inspection-id.md
 ```
+
+Jika bantuan terpasang mencantumkan nilai `text` dan `json`, `--format text` sama dengan teks bawaan dan `--format json` sama dengan `--json`. Jika tidak, gunakan bentuk semula.
 
 [Markdown](report-selection.md#optional-human-markdown-formats) · [Exit status](exit-status-handoff.md)
 
@@ -356,11 +379,13 @@ veyrost-review compare before.json after.json --fail-on high --format summary-md
 
 Çıxış kodunu oxumaq üçün əmrləri ayrıca icra edin. Inspect üçün 0 elan edilmiş əhatənin tam olduğunu göstərir, müqayisə qərarı deyil. Compare üçün 0 seçilmiş həddə çatan pisləşmənin olmadığını, 1 həddə çatıldığını, 4 sübutların natamam və ya uyğunsuz olduğunu, 2 giriş və ya arqumentin etibarsız olduğunu bildirir. 1 və ya 4 olduqda da hesabat saxlanıla bilər. Dil qərarı dəyişdirmir. Yeni fayl adlarından istifadə edin: mövcud fayllar əvəzlənmir. Paylaşmazdan əvvəl hər faylı nəzərdən keçirin; ümumi ballar və saylar da məxfi ola bilər.
 
-**Bir** saxlanmış vəziyyət qeydi üzrə yığcam Markdown sənədi üçün aşağıdakı əmri yalnız `veyrost-review inspect --help` həm `--format markdown`, həm də `az` seçimini göstərirsə icra edin. Bu müqayisə deyil; 4 kodu ilkin nəticə olaraq qalır. Əks halda `inspect before.json` və ya `inspect before.json --json` istifadə edin. İki qeyd üçün `compare --format summary-md` yalnız öz köməyində göstərilirsə seçin. Paylaşmazdan əvvəl vaxt, bal və sayları nəzərdən keçirin.
+**Bir** saxlanmış vəziyyət qeydi üzrə yığcam Markdown sənədi üçün aşağıdakı əmri yalnız `veyrost-review inspect --help` `markdown` dəyərini `--format` üçün və `az` dil kodunu göstərirsə icra edin. Bu müqayisə deyil; 4 kodu ilkin nəticə olaraq qalır. Əks halda `inspect before.json` və ya `inspect before.json --json` istifadə edin. İki qeyd üçün `compare --format summary-md` yalnız öz köməyində göstərilirsə seçin. Paylaşmazdan əvvəl vaxt, bal və sayları nəzərdən keçirin.
 
 ```sh
 veyrost-review inspect before.json --format markdown --locale az --output inspection-az.md
 ```
+
+Quraşdırılmış köməkdə `text` və `json` dəyərləri varsa, `--format text` standart mətnə, `--format json` isə `--json` seçiminə bərabərdir. Əks halda əvvəlki formaları seçin.
 
 [Markdown](report-selection.md#optional-human-markdown-formats) · [Exit status](exit-status-handoff.md)
 
@@ -397,11 +422,13 @@ veyrost-review compare before.json after.json --fail-on high --format summary-md
 
 分别执行命令以检查退出码。inspect 的 0 表示记录的覆盖范围完整，并非比较通过。compare 的 0 表示没有达到所选阈值的退化；1 表示退化达到阈值；4 表示证据不完整或不兼容；2 表示输入或参数无效。即使退出码为 1 或 4，报告也可能已保存。语言不会改变结果。使用新文件名，已有文件不会被覆盖。分享前检查报告；汇总分数和计数也可能是私人信息。只有实际帮助列出 `--quiet-save` 时，才可在支持的紧凑人类可读格式中搭配 `--output` 隐去保存确认；错误仍显示，退出码必须保留。
 
-如需描述**一个**快照的紧凑 Markdown 文档，仅当 `veyrost-review inspect --help` 同时列出 `--format markdown` 和 `zh` 时运行下列命令。它不是比较，退出码 4 仍表示暂定。否则使用 `inspect before.json` 或 `inspect before.json --json`。两个快照的比较只有在其自身帮助列出时才使用 `compare --format summary-md`。分享前核对时间、评分和计数。
+如需描述**一个**快照的紧凑 Markdown 文档，仅当 `veyrost-review inspect --help` 将 `markdown` 列为 `--format` 的可选值并列出语言 `zh` 时运行下列命令。它不是比较，退出码 4 仍表示暂定。否则使用 `inspect before.json` 或 `inspect before.json --json`。两个快照的比较只有在其自身帮助列出时才使用 `compare --format summary-md`。分享前核对时间、评分和计数。
 
 ```sh
 veyrost-review inspect before.json --format markdown --locale zh --output inspection-zh.md
 ```
+
+如果已安装的帮助列出 `text` 和 `json` 值，`--format text` 与默认文本相同，`--format json` 与 `--json` 相同。否则使用原有写法。
 
 [Markdown](report-selection.md#optional-human-markdown-formats) · [Exit status](exit-status-handoff.md)
 
@@ -438,11 +465,13 @@ veyrost-review compare before.json after.json --fail-on high --format summary-md
 
 निकास कोड जानने के लिए कमांड अलग-अलग चलाएँ। inspect का 0 घोषित कवरेज पूरा बताता है, तुलना में उत्तीर्ण होना नहीं। compare में 0 का अर्थ चुनी सीमा तक कोई बिगाड़ नहीं, 1 बिगाड़ सीमा तक पहुँचा, 4 प्रमाण अपूर्ण या असंगत, और 2 अमान्य इनपुट या आर्ग्युमेंट है। 1 या 4 पर भी रिपोर्ट सहेजी जा सकती है। भाषा निर्णय नहीं बदलती। नए फ़ाइल नाम चुनें; मौजूदा फ़ाइलों पर नहीं लिखा जाता। साझा करने से पहले रिपोर्ट देखें; समेकित स्कोर और संख्याएँ भी निजी हो सकती हैं। केवल जब वास्तविक सहायता `--quiet-save` दिखाए, समर्थित संक्षिप्त पठनीय प्रारूप में `--output` के साथ उसका इस्तेमाल करके सहेजने की सूचना रोकें; त्रुटियाँ फिर भी दिखाई देंगी, निकास कोड संभालें।
 
-**एक** सहेजे स्नैपशॉट के संक्षिप्त Markdown दस्तावेज़ के लिए नीचे का कमांड तभी चलाएँ जब `veyrost-review inspect --help` में `--format markdown` और `hi` दोनों हों। यह तुलना नहीं है; कोड 4 अभी भी अस्थायी परिणाम है। अन्यथा `inspect before.json` या `inspect before.json --json` चुनें। दो स्नैपशॉट के लिए `compare --format summary-md` तभी चुनें जब उसकी मदद में हो। साझा करने से पहले समय, स्कोर और संख्याएँ देखें।
+**एक** सहेजे स्नैपशॉट के संक्षिप्त Markdown दस्तावेज़ के लिए नीचे का कमांड तभी चलाएँ जब `veyrost-review inspect --help` में `markdown` को `--format` का मान और `hi` को भाषा बताया गया हो। यह तुलना नहीं है; कोड 4 अभी भी अस्थायी परिणाम है। अन्यथा `inspect before.json` या `inspect before.json --json` चुनें। दो स्नैपशॉट के लिए `compare --format summary-md` तभी चुनें जब उसकी मदद में हो। साझा करने से पहले समय, स्कोर और संख्याएँ देखें।
 
 ```sh
 veyrost-review inspect before.json --format markdown --locale hi --output inspection-hi.md
 ```
+
+यदि इंस्टॉल किए गए हेल्प में `text` और `json` मान हैं, तो `--format text` डिफ़ॉल्ट टेक्स्ट है और `--format json`, `--json` के समान है। अन्यथा पुराने रूप इस्तेमाल करें।
 
 [Markdown](report-selection.md#optional-human-markdown-formats) · [Exit status](exit-status-handoff.md)
 
@@ -479,10 +508,12 @@ veyrost-review compare before.json after.json --fail-on high --format summary-md
 
 終了コードを確認するためコマンドは個別に実行してください。inspect の 0 は記録した対象範囲が完全であることを示し、比較の合格ではありません。compare の 0 は選択したしきい値に達する悪化がないこと、1 は悪化がしきい値に達したこと、4 は証拠が不完全または非互換であること、2 は入力や引数が無効であることを示します。1 や 4 でもレポートが保存される場合があります。言語によって判定は変わりません。新しいファイル名を使い、上書きは行われません。共有前に内容を確認してください。集計した数値やスコアも機密情報になり得ます。実際のヘルプに `--quiet-save` がある場合だけ、対応するコンパクトな人間向け形式を `--output` とともに使って保存確認の表示を省略できます。エラーは表示され、終了コードも保持してください。
 
-**一つ**の保存済みスナップショットについてコンパクトな Markdown 文書が必要なら、`veyrost-review inspect --help` に `--format markdown` と `ja` の両方がある場合のみ、以下を実行します。比較ではなく、終了コード 4 は暫定結果です。なければ `inspect before.json` または `inspect before.json --json` を使います。二つのスナップショットでは、当該ヘルプに載っている場合にのみ `compare --format summary-md` を選びます。共有前に時刻、スコア、数を確認してください。
+**一つ**の保存済みスナップショットについてコンパクトな Markdown 文書が必要なら、`veyrost-review inspect --help` で `--format` の値として `markdown`、言語として `ja` が利用できる場合のみ、以下を実行します。比較ではなく、終了コード 4 は暫定結果です。なければ `inspect before.json` または `inspect before.json --json` を使います。二つのスナップショットでは、当該ヘルプに載っている場合にのみ `compare --format summary-md` を選びます。共有前に時刻、スコア、数を確認してください。
 
 ```sh
 veyrost-review inspect before.json --format markdown --locale ja --output inspection-ja.md
 ```
+
+インストール済みのヘルプに `text` と `json` があれば、`--format text` は既定のテキストと、`--format json` は `--json` と同じです。なければ従来の指定方法を使用します。
 
 [Markdown](report-selection.md#optional-human-markdown-formats) · [Exit status](exit-status-handoff.md)

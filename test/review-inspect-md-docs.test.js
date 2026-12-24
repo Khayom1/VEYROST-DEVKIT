@@ -14,6 +14,8 @@ const installed=process.env.VEYROST_MARKDOWN_DOCS_TEST_REVIEW_BIN;
 if(installed) assert.ok(path.isAbsolute(installed),"use the absolute installed fixture launcher");
 const requested=process.env.VEYROST_MARKDOWN_DOCS_EXPECT;
 assert.ok(requested===undefined||["0","1"].includes(requested),"expected format: 0 or 1");
+const expectedAliases=process.env.VEYROST_INSPECT_FORMAT_DOCS_EXPECT;
+assert.ok(expectedAliases===undefined||["0","1"].includes(expectedAliases),"expected explicit aliases: 0 or 1");
 const expectedLocaleCount=process.env.VEYROST_MARKDOWN_DOCS_EXPECT_LOCALES??"15";
 assert.ok(["12","15"].includes(expectedLocaleCount),"expected exact Markdown locale count");
 const expectedLocales=locales.slice(0,Number(expectedLocaleCount));
@@ -68,7 +70,15 @@ for(const partial of [false,true]){
     const status=partial?4:0,selected=partial?"after.json":"before.json";
     const inspectHelp=run(["inspect","--help"],0).stdout;
     const compareHelp=run(["compare","--help"],0).stdout;
-    const supported=inspectHelp.includes("--format markdown");
+    // Newer help lists values in one line instead of printing the literal
+    // "--format markdown". Only an advertised explicit format list counts.
+    const list=inspectHelp.match(/^Use --format TYPE: (.+)$/m)?.[1]??"";
+    const values=list.replace(/\([^)]*\)/g,"").replace(/\bor\b/g,"")
+      .replace(/\.$/,"").split(",").map(value=>value.trim()).filter(Boolean);
+    const aliases=values.includes("text")&&values.includes("json");
+    const supported=inspectHelp.includes("--format markdown")||values.includes("markdown");
+    if(expectedAliases!==undefined)assert.equal(aliases,expectedAliases==="1","explicit text/json alias expectation");
+    if(aliases)assert.deepEqual(values,["text","json","markdown"]);
     if(requested!==undefined)assert.equal(supported,requested==="1","explicit installed format expectation");
     const codes=(inspectHelp.match(/Use --locale CODE for text(?: only| or Markdown): ([a-z, ]+)/)?.[1]??"").split(",").map(code=>code.trim());
     if(requested==="1")assert.deepEqual(codes,expectedLocales);
@@ -79,6 +89,66 @@ for(const partial of [false,true]){
     assert.equal(machine.coverage.complete,!partial);
     assert.equal(machine.score.provisional,partial);
     assert.doesNotMatch(plain,/README\.md|\.gitignore|fingerprint|digest|before\.json|after\.json/);
+    // Explicit selectors are aliases of the same previously available
+    // summaries. Test both real help contracts and execute only fixed local
+    // stored-artifact examples. Older aliases must actually be rejected.
+    if(aliases){
+      const text=run([...base,"--format","text"],status);
+      assert.equal(text.stdout,plain);
+      assert.equal(run([...base,"--format=text"],status).stdout,plain);
+      assert.equal(run([...base,"--format","json"],status).stdout,canonical);
+      assert.equal(run([...base,"--format=json"],status).stdout,canonical);
+      assert.ok(!Object.hasOwn(machine,"report")&&!Object.hasOwn(machine,"digest"),
+        "compact JSON is not the original portable snapshot");
+      const jsonFile="inspection-explicit.json";
+      run([...base,"--format=json","--output",jsonFile],status);
+      const saved=fs.readFileSync(path.join(folder,jsonFile),"utf8");
+      assert.equal(saved,canonical);
+      const overwrite=run([...base,"--format=json","--output",jsonFile],2);
+      assert.equal(overwrite.stdout,"");
+      assert.match(overwrite.stderr,/never overwritten/i);
+      assert.equal(fs.readFileSync(path.join(folder,jsonFile),"utf8"),saved);
+      let textLocales=0;
+      for(const locale of locales){
+        const options=[...base,"--locale",locale];
+        if(!codes.includes(locale)){
+          assert.equal(run([...options,"--format","text"],2).stdout,"");
+          continue;
+        }
+        const localized=run(options,status).stdout;
+        assert.equal(run([...options,"--format","text"],status).stdout,localized);
+        textLocales++;
+      }
+      if(expectedAliases==="1")assert.equal(textLocales,expectedLocales.length);
+      if(codes.includes("tg")){
+        const args=[...base,"--locale","tg"];
+        const localized=run(args,status).stdout;
+        const file="inspection-explicit-tg.txt";
+        run([...args,"--format=text","--output",file],status);
+        assert.equal(fs.readFileSync(path.join(folder,file),"utf8"),localized);
+        if(inspectHelp.includes("--quiet-save")){
+          const quiet=run([...args,"--format=text","--output","inspection-quiet-tg.txt","--quiet-save"],status);
+          assert.equal(quiet.stdout,"");
+          assert.equal(fs.readFileSync(path.join(folder,"inspection-quiet-tg.txt"),"utf8"),localized);
+        }
+      }
+      const absent="private-missing.json",output="never-created-alias.json";
+      for(const flags of [["--json","--format=json"],["--format=text","--format=markdown"],
+        ["--format=json","--locale=tg"],["--format=json","--quiet-save"]]) {
+        const refused=run(["inspect",absent,"--output",output,...flags],2);
+        assert.equal(refused.stdout,"");
+        assert.match(refused.stderr,/more than once|--locale.*JSON|--quiet-save.*--output/);
+        assert.doesNotMatch(refused.stderr,/private-missing|never-created-alias/);
+        assert.ok(!fs.existsSync(path.join(folder,output)));
+      }
+    } else {
+      for(const flags of [["--format","text"],["--format=text"],["--format","json"],["--format=json"]]){
+        const refused=run([...base,...flags,"--output","never-created-alias.json"],2);
+        assert.equal(refused.stdout,"");
+        assert.ok(refused.stderr);
+        assert.ok(!fs.existsSync(path.join(folder,"never-created-alias.json")));
+      }
+    }
     let checked=0,tajik;
     // Validate the documented new example only with actual installed help.
     // Older help takes the explicit fallback branch, not a false success.
