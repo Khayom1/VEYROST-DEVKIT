@@ -28,6 +28,12 @@ export function coverageNotice(report) {
   if (state === "UNKNOWN") return "INCOMPLETE / UNKNOWN coverage: this report has no verifiable coverage metadata.";
   return "INCOMPLETE: the score and findings describe only inspected evidence; do not use this report as a clean gate.";
 }
+// A native caption describes the whole table, not just the columns currently in view.
+// Keep its text inside the scrollport even when translated columns require sideways scrolling.
+function scrollCaptionCss(prefix = "") {
+  const region = prefix + ".report-table-scroll";
+  return region + "{container-type:inline-size}" + region + " caption{position:sticky;inset-inline-start:0;box-sizing:border-box;max-inline-size:calc(100vw - 100px);max-inline-size:100cqi;overflow-wrap:anywhere}";
+}
 // Give evidence more room on narrow screens while retaining semantic table layout.
 // At larger default text sizes, leave the whole page responsive and scroll only the tables.
 // The mixed breakpoint keeps ordinary 320px layouts unchanged while covering 200% default text.
@@ -40,12 +46,12 @@ export const REPORT_NARROW_CSS = ".report-table-scroll{display:contents}.report-
   ".report-table-scroll{display:block;max-width:100%;overflow-x:auto}" +
   ".report-table-scroll:focus-visible{outline:2px solid currentColor;outline-offset:3px}" +
   ".report-table-hint{display:block;margin-block:8px}" +
-  ".report-table-scroll table{min-width:18em}.report-table-scroll th,.report-table-scroll td{overflow-wrap:normal}}" +
+  ".report-table-scroll table{min-width:18em}.report-table-scroll th,.report-table-scroll td{overflow-wrap:normal}" + scrollCaptionCss() + "}" +
   // Translated headings can be wider than their English equivalents on small screens.
   "@media screen and (max-width:480px){html:not([lang=en]) .report-table-scroll{display:block;max-width:100%;overflow-x:auto}" +
   "html:not([lang=en]) .report-table-scroll:focus-visible{outline:2px solid currentColor;outline-offset:3px}" +
   "html:not([lang=en]) .report-table-hint{display:block;margin-block:8px}" +
-  "html:not([lang=en]) .report-table-scroll td,html:not([lang=en]) .report-table-scroll th{overflow-wrap:normal}}";
+  "html:not([lang=en]) .report-table-scroll td,html:not([lang=en]) .report-table-scroll th{overflow-wrap:normal}" + scrollCaptionCss("html:not([lang=en]) ") + "}";
 function lightThemeCss(root) {
   const within = (...selectors) => selectors.map(selector => root + " " + selector).join(",");
   return root + "{color-scheme:light;background:#f4f7fb;color:#172335}" +

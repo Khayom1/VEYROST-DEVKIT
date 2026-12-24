@@ -17,7 +17,7 @@ const { chromium } = require("playwright");
 const temp = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "devkit-i18n-browser-"));
 const project = path.join(temp,"project"), config = path.join(temp,"budget.json");
 const before = path.join(temp,"before.json"), after = path.join(temp,"after.json");
-let browser, remote=0, pages=0, keyboard=0, scrolls=0, printPages=0, pdfs=0;
+let browser, remote=0, pages=0, keyboard=0, scrolls=0, printPages=0, pdfs=0, captionChecks=0, captionScrollChecks=0;
 const files=[];
 const run=(status,bin,args)=>{
   const result=spawnSync(process.execPath,[path.join(repo,"src",bin),...args],{encoding:"utf8",timeout:10000});
@@ -27,6 +27,16 @@ const save=(name,html,locale,comparison,partial)=>{
   const file=path.join(temp,name+".html");fs.writeFileSync(file,html,{flag:"wx"});files.push({name,file,locale,comparison,partial});
 };
 const normalize=value=>value.replace(/\s+/g," ").trim();
+// Measure text, not just the caption box: a native table-caption can be wider than
+// its local scrolling viewport even when the whole document has no overflow.
+function captionFits(region) {
+  return region.evaluate(element=>{
+    const bounds=element.getBoundingClientRect(),caption=element.querySelector("caption");
+    const range=document.createRange();range.selectNodeContents(caption);
+    const text=[...range.getClientRects()].filter(rect=>rect.width>0);
+    return text.length>0&&text.every(rect=>rect.left>=bounds.left-1&&rect.right<=bounds.right+1);
+  });
+}
 try {
   fs.mkdirSync(project);fs.writeFileSync(path.join(project,"README.md"),"# Ordinary workshop notes\n");
   fs.writeFileSync(config,JSON.stringify({maxFileBytes:128}));
@@ -47,7 +57,7 @@ try {
   }
   browser=await chromium.launch({headless:true});
   const hasPdfText=spawnSync("pdftotext",["-v"],{encoding:"utf8"}).status===0;
-  for (const [width,size] of [[320,16],[320,32],[640,16],[1280,16]]) {
+  for (const [width,size] of [[320,16],[390,16],[320,32],[390,32],[640,16],[1280,16]]) {
     const context=await browser.newContext({viewport:{width,height:800},offline:true,serviceWorkers:"block"});
     await context.route(/^https?:/i, r=>{remote++;return r.abort();});
     for (const {file,name,locale,comparison,partial} of files) {
@@ -85,12 +95,24 @@ try {
         assert.equal(await back.innerText(),t("Back to contents"));await back.focus();await page.keyboard.press("Enter");
         await page.waitForFunction(()=>location.hash==="#report-contents");assert.equal(await page.locator(":focus").getAttribute("id"),"report-contents");keyboard++;
         for (const region of await page.locator(".report-table-scroll").all()) {
-          const overflow=await region.evaluate(el=>getComputedStyle(el).display!=="contents"&&el.scrollWidth>el.clientWidth+1);
+          const caption=await region.locator("caption").innerText();
+          assert.equal(await page.getByRole("table",{name:caption,exact:true}).count(),1,label+" keeps the native caption as the accessible table name");
+          const localScroll=await region.evaluate(el=>getComputedStyle(el).display!=="contents");
+          if(localScroll){
+            assert.ok(await captionFits(region),label+" shows the entire caption before scrolling: "+caption);captionChecks++;
+          }
+          const overflow=localScroll&&await region.evaluate(el=>el.scrollWidth>el.clientWidth+1);
           if(overflow){
             const id=await region.getAttribute("aria-describedby");assert.ok(id&&await page.locator("#"+id).isVisible());
             assert.equal(await page.locator("#"+id).innerText(),t("Scroll sideways if needed to read all columns (Left/Right keys)."));
             await region.focus();await page.keyboard.press("ArrowRight");await page.waitForFunction(()=>document.activeElement.scrollLeft>0);
             assert.equal(await page.evaluate(()=>window.scrollX),0);scrolls++;
+            assert.ok(await captionFits(region),label+" caption remains visible after keyboard scrolling: "+caption);
+            // Check the furthest position as well, without hundreds of simulated key repeats.
+            await region.evaluate(el=>el.scrollLeft=el.scrollWidth);
+            assert.ok(await captionFits(region),label+" caption stays within the scrollport at the far edge: "+caption);
+            captionScrollChecks++;
+            await region.evaluate(el=>el.scrollLeft=0);
           }
         }
         if(width===320&&size===16){
@@ -98,6 +120,7 @@ try {
           await page.emulateMedia({media:"print"});
           assert.equal(await theme.isVisible(),false);
           assert.ok(await page.locator(".report-table-scroll").evaluateAll(regions=>regions.every(region=>getComputedStyle(region).display==="contents")));
+          assert.ok(await page.locator("caption").evaluateAll(captions=>captions.every(caption=>getComputedStyle(caption).position==="static")),"print keeps the original native caption layout");
           const printEvidence=await page.locator("main").evaluate(main=>[...main.children].filter(el=>!el.matches("nav,.report-return,.report-theme,.report-table-hint")).flatMap(el=>el.tagName==="SECTION"?[...el.children].filter(child=>!child.matches(".report-return")).map(child=>child.innerText.replace(/\s+/g," ").trim()):[el.innerText.replace(/\s+/g," ").trim()]));
           assert.deepEqual(printEvidence,visibleEvidence,label+" print retains evidence");printPages++;
           if(hasPdfText&&comparison&&partial){
@@ -113,5 +136,5 @@ try {
     await context.close();
   }
   assert.equal(remote,0,"standalone localized reports make no network requests");
-  console.log(JSON.stringify({status:"passed",locales:HTML_LOCALES,pages,keyboard,scrolls,printPages,pdfs,remote,chromium:browser.version(),limitations:"Linux/Chromium emulated viewports and PDF; not physical devices, native screen readers or other browser engines"}));
+  console.log(JSON.stringify({status:"passed",locales:HTML_LOCALES,pages,keyboard,scrolls,captionChecks,captionScrollChecks,printPages,pdfs,remote,chromium:browser.version(),limitations:"Linux/Chromium emulated viewports and PDF; not physical devices, native screen readers or other browser engines"}));
 } finally {if(browser)await browser.close();fs.rmSync(temp,{recursive:true,force:true});}
