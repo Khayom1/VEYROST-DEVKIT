@@ -20,6 +20,10 @@ class UsageError extends Error {}
 const standaloneVersion = "Use --version by itself.";
 const reviewCommands = new Set(["snapshot", "inspect", "compare", "guide"]);
 const reportLocaleList = [...new Set([...REVIEW_LOCALES, ...HTML_LOCALES])].join(", ");
+function isCompactHumanReview(options) {
+  return options.command === "inspect" ? options.format === "text" :
+    options.command === "compare" && ["summary","summary-md"].includes(options.format);
+}
 function requireValue(option, value, separated) {
   if (!value || (separated && value.startsWith("-"))) throw new UsageError(option + " requires a value (use = or ./ for dash-prefixed paths).");
   return value;
@@ -72,6 +76,14 @@ export function parseReviewArgs(argv) {
     if (!afterSeparator && arg.startsWith("-")) {
       const equal = arg.indexOf("=");
       const flag = equal < 0 ? arg : arg.slice(0,equal);
+      if (flag === "--quiet-save") {
+        if (equal >= 0) throw new UsageError("--quiet-save does not take a value.");
+        if (seen.has("quietSave")) throw new UsageError("An option was supplied more than once.");
+        if (result.command === "snapshot") throw new UsageError("--quiet-save is only available with compact inspect or compare output.");
+        seen.add("quietSave");
+        result.quietSave = true;
+        continue;
+      }
       if (flag === "--strict") {
         throw new UsageError("--strict is a veyrost-devkit scanner option. Use veyrost-review compare --help for comparison thresholds.");
       }
@@ -128,6 +140,9 @@ export function parseReviewArgs(argv) {
     }
     if (!["critical","high","medium","low","info","none"].includes(result.failOn)) throw new UsageError("fail-on must be critical, high, medium, low, info or none.");
   }
+  if (result.quietSave && (!result.output || !isCompactHumanReview(result))) {
+    throw new UsageError("--quiet-save requires --output FILE with inspect text or compare --format summary or summary-md.");
+  }
   return result;
 }
 export function reviewHelp(command) {
@@ -177,13 +192,14 @@ export function reviewHelp(command) {
       "VEYROST REVIEW INSPECT — show a short summary of one saved snapshot",
       "",
       "Usage:",
-      "  veyrost-review inspect SNAPSHOT.json [--json | --locale CODE] [--output FILE]",
+      "  veyrost-review inspect SNAPSHOT.json [--json | --locale CODE] [--output FILE] [--quiet-save]",
       "",
       "Validates the file and prints capture time, recorded coverage, score and counts to stdout.",
       "Use --json for one compact JSON summary, not the full snapshot.",
       "Use --locale CODE for text only: " + REVIEW_LOCALE_LIST + " (default en; not with --json).",
       "Use --output FILE or -o FILE to save the summary to a new file instead of stdout.",
       "Explicit non-English text locales acknowledge saving with the exit code, without the destination path.",
+      "Use --quiet-save with --output and inspect text to omit only the save acknowledgment; errors and exit codes remain.",
       "The summary never contains file paths. No project files are read, and no gate is run.",
       "Use -- before a dash-prefixed filename; --help or -h displays this help.",
       "",
@@ -212,6 +228,8 @@ export function reviewHelp(command) {
       "  --json              Shortcut for --format json; specify the format only once",
       "  --output FILE, -o   Save to a new file instead of stdout; its parent must exist",
       "                       Non-English summary/summary-md: localized acknowledgment with exit code, no destination path",
+      "  --quiet-save        With --output and summary/summary-md, omit the save acknowledgment",
+      "                      Errors and comparison exit codes remain unchanged",
       "  --fail-on LEVEL    critical, high (default), medium, low, info, none",
       "  --help, -h          Show compare help",
       "",
@@ -236,7 +254,7 @@ export function reviewHelp(command) {
     "Usage:",
     "  veyrost-review snapshot [DIRECTORY] --output FILE [--config FILE]",
     "  veyrost-review compare BEFORE.json AFTER.json [options]",
-    "  veyrost-review inspect SNAPSHOT.json [--json | --locale CODE] [--output FILE]",
+    "  veyrost-review inspect SNAPSHOT.json [--json | --locale CODE] [--output FILE] [--quiet-save]",
     "  veyrost-review guide [--locale CODE]",
     "  veyrost-review help [snapshot|inspect|compare|guide]",
     "  Use help COMMAND for command-specific examples.",
@@ -252,6 +270,7 @@ export function reviewHelp(command) {
     "                       summary/summary-md: " + REVIEW_LOCALE_LIST + " (explicit format required)",
     "  --json              Shortcut for --format json; specify the format only once",
     "  --output FILE, -o   Save a new report file instead of stdout",
+    "  --quiet-save        Omit only the save acknowledgment for saved compact inspect text or summary/summary-md",
     "  --fail-on LEVEL    critical, high (default), medium, low, info, none",
     "  --help, -h         Show help",
     "  --version          Show tool version (standalone option)",
@@ -285,16 +304,17 @@ function readLabeledSnapshot(filename, label) {
     throw new SnapshotError(label + ": " + error.message);
   }
 }
-// Keep the same guarded writer and legacy English/default confirmation.
-function saveReviewResult(options, output, exitCode) {
+// The writer and exit status stay unchanged. Quiet saves perform no stdout
+// write at all, and failed writes still reach the existing error handler.
+function saveReviewResult(options, output, exitCode, io) {
   const target = writeOutput(options.output,output);
-  const compact = options.command === "inspect" ? options.format === "text" :
-    ["summary","summary-md"].includes(options.format);
-  if (compact && options.locale !== undefined && options.locale !== "en") {
-    return localizedReviewSaveNotice(options.locale,options.command,exitCode);
+  if (options.quietSave) return;
+  if (isCompactHumanReview(options) && options.locale !== undefined && options.locale !== "en") {
+    io.stdout.write(localizedReviewSaveNotice(options.locale,options.command,exitCode));
+    return;
   }
-  return (options.command === "inspect" ? "Inspection written to " : "Review written to ") +
-    safeTerminal(target) + "\n";
+  io.stdout.write((options.command === "inspect" ? "Inspection written to " : "Review written to ") +
+    safeTerminal(target) + "\n");
 }
 export function runReview(argv = process.argv.slice(2), io = process) {
   try {
@@ -324,7 +344,7 @@ export function runReview(argv = process.argv.slice(2), io = process) {
       const snapshot = readLabeledSnapshot(options.input, "SNAPSHOT.json");
       const output = renderSnapshotInspection(snapshot, options.format === "json", options.locale);
       const exitCode = snapshot.report.coverage.complete ? 0 : 4;
-      if (options.output) io.stdout.write(saveReviewResult(options,output,exitCode));
+      if (options.output) saveReviewResult(options,output,exitCode,io);
       else io.stdout.write(output);
       return exitCode;
     }
@@ -332,7 +352,7 @@ export function runReview(argv = process.argv.slice(2), io = process) {
     const after = readLabeledSnapshot(options.after, "AFTER.json");
     const result = compareSnapshots(before,after,{failOn:options.failOn});
     const output = validateOutputSize(renderComparison(result,options.format,options.locale));
-    if (options.output) io.stdout.write(saveReviewResult(options,output,result.exitCode));
+    if (options.output) saveReviewResult(options,output,result.exitCode,io);
     else io.stdout.write(output);
     return result.exitCode;
   } catch (error) {

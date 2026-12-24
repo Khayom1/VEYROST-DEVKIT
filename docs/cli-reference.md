@@ -51,7 +51,7 @@ checkout itself. Use `--silent` for JSON or SVG on stdout without the npm banner
 
     veyrost-review snapshot [DIRECTORY] --output FILE [--config FILE]
     veyrost-review compare BEFORE.json AFTER.json [options]
-    veyrost-review inspect SNAPSHOT.json [--json | --locale CODE] [--output FILE]
+    veyrost-review inspect SNAPSHOT.json [--json | --locale CODE] [--output FILE] [--quiet-save]
     veyrost-review guide [--locale CODE]
     veyrost-review guide --help
     veyrost-review snapshot --help
@@ -85,7 +85,10 @@ and exit behavior stay unchanged. Omitted locale and `--locale en` produce ident
 When saving text with an explicit non-English locale, inspect confirms the
 requested file was saved and prints the actual exit code, without printing
 the destination path. Default and explicit English confirmations retain
-their original path text.
+their original path text. Explicit `--quiet-save` with `--output FILE`
+and inspect text omits only the save acknowledgment in any locale. It never
+hides errors or changes the saved bytes or exit code; check the actual exit
+and the file.
 Use `veyrost-review inspect ./before.json --json` for one JSON document with the same summary
 fields and exit codes, not the full snapshot or a comparison. For example, `coverage.complete` and
 `score.provisional` describe the evidence in that one file. Add `--output FILE` (or `-o FILE`) to save
@@ -103,6 +106,7 @@ file. It still exits 4 after saving a summary for a valid but incomplete snapsho
 | --format html | Standalone offline HTML |
 | --locale CODE | HTML or compact human text/Markdown language (separate locale lists per format, see compare --help) |
 | --output FILE, -o FILE | Write a new report instead of stdout |
+| --quiet-save | With `--output` and `summary` or `summary-md`, omit only the save acknowledgment |
 | --fail-on LEVEL | critical, high (default), medium, low, info, none |
 | --help, -h | Usage and examples |
 
@@ -122,7 +126,12 @@ For `summary` and `summary-md`, a successful file write with an explicit
 non-English locale prints a localized acknowledgment with the original exit
 code and no destination path. It does not replace the saved body or indicate
 that a comparison passed. English/default and other formats retain legacy
-save confirmations.
+save confirmations. Add `--quiet-save` only with a saved compact human report;
+it is a valueless flag, not a global silent mode. The report file is unchanged,
+stdout remains empty for successful publication (including exits 1/4 when
+evidence fails or is incomplete), and any error still goes to stderr. Check
+the exit code and the actual report. Unsupported format/command combinations
+return 2 before reading artifacts.
 Default and explicit English Markdown are identical. A disabled threshold is explained
 without changing coverage or compatibility. Full Markdown and JSON remain
 unchanged; `--locale` is not available for full Markdown, `summary-json`

@@ -29,7 +29,12 @@ Explicit non-English compact inspection text, `summary` and `summary-md`
 saves instead acknowledge the requested file write and actual exit code
 without echoing the destination. The saved artifact is unchanged. This is
 not a redacted terminal transcript: the original command and other messages
-may still reveal paths or private data.
+may still reveal paths or private data. When saving compact inspect text,
+`summary` or `summary-md` with `--output`, an explicit `--quiet-save`
+can omit the acknowledgment entirely in any locale. It does not hide error
+diagnostics or modify the file, and it cannot make a failing gate pass.
+The command itself may still reveal the chosen path; review the file and
+terminal transcript separately.
 
 When sharing evidence, review the intended file rather than copying the
 whole terminal transcript or screenshot. Check the transcript separately for

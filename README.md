@@ -170,8 +170,18 @@ locale prints a localized file-saved acknowledgment and the actual exit
 code, without revealing the local destination path. It writes the same
 summary bytes to the requested file and does not turn a failing or
 incomplete gate into a pass. Default/English and other formats retain their
-existing confirmations. Still review the terminal transcript and file
-before sharing either.
+existing confirmations. For a saved compact human report in any locale,
+add the explicit `--quiet-save` option to suppress only the acknowledgment:
+
+    veyrost-review inspect ./before.json --output ./review.txt --quiet-save
+    veyrost-review compare ./before.json ./after.json --format summary-md --locale tg --output ./review-tg.md --quiet-save
+
+The output file and exit code are unchanged; stdout stays empty following a
+completed save, including comparison exits 1 and 4. Errors still appear on
+stderr. Check the exit code and the saved file; empty stdout is not evidence
+of a passing gate. The option requires `--output` with compact inspect text,
+`summary` or `summary-md`, not JSON, detailed reports, or snapshot capture.
+Still review the terminal transcript and file before sharing either.
 
 ## Configuration and interpretation
 

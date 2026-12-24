@@ -137,3 +137,105 @@ test("failed destinations and legacy/default detailed formats keep their existin
   }
   unchanged();
 });
+
+function quietRun(expected,args){
+  let writes=0,stderr="";
+  const status=runReview([...args,"--quiet-save"],{
+    stdout:{write(){writes+=1;}},stderr:{write(value){stderr+=value;}},
+  });
+  assert.equal(status,expected,stderr);
+  assert.equal(writes,0,"quiet saved output must not invoke stdout at all");
+  if(expected!==2)assert.equal(stderr,"");
+  return stderr;
+}
+
+test("explicit quiet compact saves omit only acknowledgment in all locales and gate outcomes",t=>{
+  const {root,outputDir,inputs,unchanged}=fixture(t);
+  const locales=[undefined,"en",...Object.keys(prefixes)];
+  const cases=[
+    [0,["inspect",inputs.before]],[4,["inspect",inputs.partial]],
+    ...["summary","summary-md"].flatMap(format=>[
+      [inputs.before,"medium",0],[inputs.debt,"medium",1],[inputs.debt,"none",0],
+      [inputs.partial,"none",4],[inputs.incompatible,"none",4],
+    ].map(([after,threshold,status])=>[status,[
+      "compare",inputs.before,after,"--fail-on",threshold,"--format",format
+    ]])),
+  ];
+  for(const [index,[status,args]] of cases.entries()){
+    for(const locale of locales){
+      const localized=locale===undefined?args:[...args,"--locale",locale];
+      const body=run(status,localized).stdout;
+      const file=path.join(outputDir,`quiet-${index}-${locale??"default"}.txt`);
+      const saved=[...localized,"-o",file];
+      quietRun(status,saved);
+      assert.equal(fs.readFileSync(file,"utf8"),body);
+      // Failure diagnostics and no-overwrite semantics are identical.
+      const normalFailure=run(2,saved);
+      assert.equal(normalFailure.stdout,"");
+      assert.ok(normalFailure.stderr);
+      assert.equal(quietRun(2,saved),normalFailure.stderr);
+      assert.equal(fs.readFileSync(file,"utf8"),body);
+    }
+  }
+  // A selected missing input/parent still fails and produces no report.
+  const absent=path.join(root,"missing-parent","never.txt");
+  const missing=path.join(root,"missing-input.json");
+  for(const args of [
+    ["inspect",inputs.before,"--output",absent],
+    ["inspect",missing,"--output",path.join(outputDir,"never.txt")],
+    ["compare",inputs.before,missing,"--format","summary-md","--output",path.join(outputDir,"never.txt")],
+  ]){
+    const normalFailure=run(2,args);
+    assert.ok(normalFailure.stderr);
+    assert.equal(quietRun(2,args),normalFailure.stderr);
+  }
+  assert.ok(!fs.existsSync(absent));
+  assert.ok(!fs.existsSync(path.join(outputDir,"never.txt")));
+  // Simulate a failed local write without changing the writer or its scope.
+  const writeTarget=path.join(outputDir,"failed-write.txt");
+  const args=["inspect",inputs.before,"--output",writeTarget];
+  const wrapper=t.mock.method(fs,"writeFileSync",()=>{throw new Error("fixture-write-failed");});
+  try {
+    const failure=run(2,args);
+    assert.ok(failure.stderr);
+    assert.equal(quietRun(2,args),failure.stderr);
+  } finally { wrapper.mock.restore(); }
+  assert.ok(!fs.existsSync(writeTarget));
+  unchanged();
+});
+
+test("quiet save invalid combinations fail before any file operation",t=>{
+  const inp="private-missing.json",out="private-never.txt";
+  const invalid=[
+    ["snapshot","private-project","--output",out,"--quiet-save"],
+    ["guide","--quiet-save"],
+    ["inspect",inp,"--quiet-save"],
+    ["inspect",inp,"--json","--output",out,"--quiet-save"],
+    ["inspect",inp,"--output",out,"--quiet-save=private-value"],
+    ["inspect",inp,"--output",out,"--quiet-save","--quiet-save"],
+    ["compare",inp,inp,"--format","summary","--quiet-save"],
+    ...["text","terminal","json","summary-json","markdown","md","html"].map(format=>[
+      "compare",inp,inp,"--format",format,"--output",out,"--quiet-save"
+    ]),
+    ["compare",inp,inp,"--json","--output",out,"--quiet-save"],
+    ["compare",inp,inp,"--output",out,"--quiet-save"],
+  ];
+  const calls=[];
+  const methods=["readFileSync","openSync","statSync","lstatSync","realpathSync","accessSync","existsSync","writeFileSync","mkdirSync"];
+  const mocks=methods.map(name=>t.mock.method(fs,name,()=>{calls.push(name);throw new Error("unexpected file operation");}));
+  const results=[];
+  try {
+    for(const args of invalid){
+      let stdout="",stderr="";
+      const status=runReview(args,{stdout:{write(value){stdout+=value;}},stderr:{write(value){stderr+=value;}}});
+      results.push({status,stdout,stderr});
+    }
+  } finally { for(const mock of mocks)mock.mock.restore(); }
+  assert.deepEqual(calls,[]);
+  for(const {status,stdout,stderr} of results){
+    assert.equal(status,2,stderr);
+    assert.equal(stdout,"");
+    assert.ok(stderr);
+    assert.doesNotMatch(stderr,/private-missing|private-never|private-value|private-project/);
+  }
+});

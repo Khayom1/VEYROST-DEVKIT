@@ -585,6 +585,33 @@ try {
       assert.equal(run(reviewBin,[...args,"--format","summary-json"],code,consumer).stdout,json);
     }
   });
+  check("installed quiet compact saves retain report bytes, status and error diagnostics", () => {
+    for(const [capture,code] of [[cleanEvidence,0],[incompleteEvidence,4]]) {
+      for(const args of [
+        ["inspect",capture.file],
+        ["compare",cleanEvidence.file,capture.file,"--format","summary","--fail-on","none"],
+        ["compare",cleanEvidence.file,capture.file,"--format","summary-md","--fail-on","none"],
+      ]){
+        for(const locale of [undefined,"tg","az"]){
+          const opts=locale===undefined?args:[...args,"--locale",locale];
+          const body=run(reviewBin,opts,code,consumer).stdout;
+          const format=args.includes("summary-md")?"markdown":args.includes("summary")?"summary":"inspect";
+          const saved=path.join(evidence,`quiet-${code}-${format}-${locale??"default"}.txt`);
+          const quiet=run(reviewBin,[...opts,"--quiet-save","--output",saved],code,consumer);
+          assert.equal(quiet.stdout,"");
+          assert.equal(quiet.stderr,"");
+          assert.equal(fs.readFileSync(saved,"utf8"),body);
+          const failed=run(reviewBin,[...opts,"--quiet-save","--output",saved],2,consumer);
+          assert.equal(failed.stdout,"");
+          assert.ok(failed.stderr);
+          assert.equal(fs.readFileSync(saved,"utf8"),body);
+        }
+      }
+    }
+    const invalid=run(reviewBin,["inspect",cleanEvidence.file,"--quiet-save"],2,consumer);
+    assert.equal(invalid.stdout,"");
+    assert.match(invalid.stderr,/--quiet-save.*--output/);
+  });
   check("incomplete comparisons are never clean and do not invent resolutions", () => {
     const diff = compare(before, incompleteEvidence, 4, ["--fail-on", "none"]);
     assert.equal(diff.comparable, false);
