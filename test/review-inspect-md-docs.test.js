@@ -9,11 +9,14 @@ import {safeMarkdown} from "../src/review-render.js";
 
 const root=fileURLToPath(new URL("../",import.meta.url));
 const fixtures=path.join(root,"test","fixtures","review-docs");
-const locales=["en","tg","ru","uz","tr","es","fr","de","pt","it","id","az"];
+const locales=["en","tg","ru","uz","tr","es","fr","de","pt","it","id","az","zh","hi","ja"];
 const installed=process.env.VEYROST_MARKDOWN_DOCS_TEST_REVIEW_BIN;
 if(installed) assert.ok(path.isAbsolute(installed),"use the absolute installed fixture launcher");
 const requested=process.env.VEYROST_MARKDOWN_DOCS_EXPECT;
 assert.ok(requested===undefined||["0","1"].includes(requested),"expected format: 0 or 1");
+const expectedLocaleCount=process.env.VEYROST_MARKDOWN_DOCS_EXPECT_LOCALES??"15";
+assert.ok(["12","15"].includes(expectedLocaleCount),"expected exact Markdown locale count");
+const expectedLocales=locales.slice(0,Number(expectedLocaleCount));
 
 function setup(t,partial){
   const folder=fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()),"veyrost-md-docs-"));
@@ -68,7 +71,7 @@ for(const partial of [false,true]){
     const supported=inspectHelp.includes("--format markdown");
     if(requested!==undefined)assert.equal(supported,requested==="1","explicit installed format expectation");
     const codes=(inspectHelp.match(/Use --locale CODE for text(?: only| or Markdown): ([a-z, ]+)/)?.[1]??"").split(",").map(code=>code.trim());
-    if(requested==="1")assert.deepEqual(codes,locales);
+    if(requested==="1")assert.deepEqual(codes,expectedLocales);
     const base=["inspect",selected];
     const plain=run(base,status).stdout;
     const canonical=run([...base,"--json"],status).stdout;
@@ -80,8 +83,14 @@ for(const partial of [false,true]){
     // Validate the documented new example only with actual installed help.
     // Older help takes the explicit fallback branch, not a false success.
     if(supported){
-      for(const locale of locales.filter(code=>codes.includes(code))){
+      for(const locale of locales){
         const file=`inspection-${locale}.md`;
+        if(!codes.includes(locale)){
+          const refused=run([...base,"--format","markdown","--locale",locale,"--output",file],2);
+          assert.equal(refused.stdout,"");
+          assert.ok(!fs.existsSync(path.join(folder,file)));
+          continue;
+        }
         run([...base,"--format","markdown","--locale",locale,"--output",file],status);
         const markdown=fs.readFileSync(path.join(folder,file),"utf8");
         assert.match(markdown,/^# /);
@@ -96,7 +105,7 @@ for(const partial of [false,true]){
         }
       }
       assert.ok(checked>0,"advertised Markdown must have a usable locale");
-      if(requested==="1")assert.equal(checked,12);
+      if(requested==="1")assert.equal(checked,expectedLocales.length);
       if(tajik){
         const file=path.join(folder,"inspection-tg.md");
         const refused=run([...base,"--format","markdown","--locale","tg","--output","inspection-tg.md"],2);
@@ -110,10 +119,12 @@ for(const partial of [false,true]){
         }
       }
     } else {
-      const refused=run([...base,"--format","markdown","--locale","en","--output","inspection-never.md"],2);
-      assert.equal(refused.stdout,"");
-      assert.ok(refused.stderr);
-      assert.ok(!fs.existsSync(path.join(folder,"inspection-never.md")));
+      for(const locale of ["en","zh","hi","ja"]){
+        const refused=run([...base,"--format","markdown","--locale",locale,"--output","inspection-never.md"],2);
+        assert.equal(refused.stdout,"");
+        assert.ok(refused.stderr);
+        assert.ok(!fs.existsSync(path.join(folder,"inspection-never.md")));
+      }
       assert.equal(checked,0);
     }
     // Separate two-snapshot decision and unchanged machine comparison.

@@ -10,7 +10,7 @@ const root=fileURLToPath(new URL("../",import.meta.url));
 const fixtures=path.join(root,"test","fixtures","review-docs");
 const read=name=>fs.readFileSync(path.join(root,name),"utf8");
 const document=read("docs/exit-status-handoff.md");
-const locales=["en","tg","ru","uz","tr","es","fr","de","pt","it","id","az"];
+const locales=["en","tg","ru","uz","tr","es","fr","de","pt","it","id","az","zh","hi","ja"];
 const selected=process.env.VEYROST_HANDOFF_TEST_REVIEW_BIN;
 const executable=selected||process.execPath;
 const moduleArgs=selected?[]:[path.join(root,"src","review-cli.js")];
@@ -35,7 +35,7 @@ const psBlock=[
   'Write-Host "Review exit: $reviewExit"',
 ].join("\n");
 
-test("local exit-status handoff documentation keeps exact safe examples and 12 language links",()=>{
+test("local exit-status handoff documentation keeps exact safe examples and 15 language links",()=>{
   const fences=type=>[...document.matchAll(new RegExp("```"+type+"\\n([\\s\\S]*?)\\n```","g"))].map(m=>m[1]);
   assert.deepEqual(fences("sh"),[
     ordinaryBlock,"veyrost-review compare --help",quietBlock,

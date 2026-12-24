@@ -9,8 +9,16 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const cli = path.join(root, "src", "review-cli.js");
 const fixtures = path.join(root, "test", "fixtures", "review-docs");
-const locales = ["en","tg","ru","uz","tr","es","fr","de","pt","it","id","az"];
+const locales = ["en","tg","ru","uz","tr","es","fr","de","pt","it","id","az","zh","hi","ja"];
 const additions = locales.slice(9);
+const recent = locales.slice(12);
+const chosen = process.env.VEYROST_LOCALIZED_DOCS_TEST_REVIEW_BIN;
+if(chosen) assert.ok(path.isAbsolute(chosen),"use an absolute local installed launcher");
+const expectedHtml = process.env.VEYROST_LOCALIZED_DOCS_EXPECT_HTML;
+const expectedText = process.env.VEYROST_LOCALIZED_DOCS_EXPECT_TEXT;
+assert.ok(expectedHtml===undefined||["9","12","15"].includes(expectedHtml));
+assert.ok(expectedText===undefined||["0","9","12","15"].includes(expectedText));
+const htmlLang = code => ({uz:"uz-Latn",az:"az-Latn",zh:"zh-Hans"}[code] ?? code);
 const htmlBaseline = locale => additions.includes(locale) ? "en" : locale;
 const baselineName = locale => additions.includes(locale) ? `review-${locale}-en.html` : `review-${locale}.html`;
 const read = file => fs.readFileSync(path.join(root,file),"utf8");
@@ -39,7 +47,7 @@ const selectionCommands = [
 const commandText = commands => commands.map(args=>"veyrost-review "+args.join(" ")).join("\n");
 const fences = (document,language) => [...document.matchAll(new RegExp("```"+language+"\\n([\\s\\S]*?)\\n```","g"))].map(match=>match[1]);
 
-test("12-language documentation anchors and copyable saved-artifact commands stay aligned", () => {
+test("15-language documentation anchors and copyable saved-artifact commands stay aligned", () => {
   assert.ok(!quick.includes("\ufffd") && !selection.includes("\ufffd"));
   const [header,...sections] = quick.split(/^## ([a-z]{2})$/m);
   assert.deepEqual(sections.filter((_,i)=>i%2===0),locales);
@@ -52,6 +60,11 @@ test("12-language documentation anchors and copyable saved-artifact commands sta
       assert.ok(body.includes("veyrost-review compare --help"));
       assert.ok(body.includes("veyrost-review inspect --help"));
       assert.ok(body.includes(baselineName(locale)));
+      if(recent.includes(locale)){
+        assert.ok(body.includes("veyrost-review guide --help"));
+        assert.ok(body.includes(`veyrost-review guide --locale ${locale}`));
+        assert.ok(body.includes("`--quiet-save`"));
+      }
     }
     expected.push(commandText([inspectMarkdown(locale)]));
     assert.ok(body.includes("veyrost-review inspect --help"));
@@ -109,9 +122,10 @@ function setup(t,afterName) {
   function run(args,expected=0) {
     // Never execute command strings extracted from Markdown. Only use the fixed
     // saved-artifact argv lists validated against the published examples above.
-    assert.ok(["inspect","compare"].includes(args[0]));
-    const r=spawnSync(process.execPath,["--require",guard,cli,...args],{
-      cwd:folder,encoding:"utf8",timeout:10000
+    assert.ok(["inspect","compare","guide","--help"].includes(args[0]));
+    const env={...process.env,NODE_OPTIONS:[process.env.NODE_OPTIONS,"--require="+JSON.stringify(guard)].filter(Boolean).join(" ")};
+    const r=spawnSync(chosen||process.execPath,chosen?args:[cli,...args],{
+      cwd:folder,env,encoding:"utf8",timeout:15000
     });
     assert.ifError(r.error);
     assert.equal(r.signal,null);
@@ -147,7 +161,7 @@ function assertAggregate(document,incomplete,threshold) {
 }
 
 for(const incomplete of [false,true]) {
-  test(`actual 12-guide quick-start commands preserve ${incomplete?"incomplete exit 4":"complete exit 0"} and canonical output`, t=>{
+  test(`actual 15-guide quick-start commands preserve ${incomplete?"incomplete exit 4":"complete exit 0"} and canonical output`, t=>{
     const {folder,run,unchanged}=setup(t,incomplete?"incomplete.json":"after.json");
     const status=incomplete?4:0;
     let canonical;
@@ -161,7 +175,7 @@ for(const incomplete of [false,true]) {
       run(html,status);
       run(aggregate,status);
       const report=fs.readFileSync(path.join(folder,baselineName(locale)),"utf8");
-      assert.ok(report.includes('<html lang="'+(locale==="uz"?"uz-Latn":htmlBaseline(locale))+'"'));
+      assert.ok(report.includes('<html lang="'+htmlLang(htmlBaseline(locale))+'"'));
       assert.ok(report.includes(incomplete?"INCOMPLETE":"PASS"));
       if(incomplete) assert.ok(report.includes("AFTER_INCOMPLETE"));
       const machine=fs.readFileSync(path.join(folder,`summary-${locale}.json`),"utf8");
@@ -173,10 +187,32 @@ for(const incomplete of [false,true]) {
     // actual help lists the corresponding format and locale.
     const compareHelp=run(["compare","--help"]).stdout;
     const inspectHelp=run(["inspect","--help"]).stdout;
-    const codes=(help,pattern)=>(help.match(pattern)?.[1]??"").split(",").map(code=>code.trim());
+    const codes=(help,pattern)=>(help.match(pattern)?.[1]??"").split(",").map(code=>code.trim()).filter(Boolean);
     const htmlCodes=codes(compareHelp,/HTML(?: interface)?: ([a-z, ]+)/);
     const textCodes=codes(compareHelp,/summary\/summary-md: ([a-z, ]+)/);
     const inspectCodes=codes(inspectHelp,/Use --locale CODE for text(?: only| or Markdown): ([a-z, ]+)/);
+    if(expectedHtml!==undefined)assert.deepEqual(htmlCodes,locales.slice(0,Number(expectedHtml)));
+    if(expectedText!==undefined){
+      const expected=locales.slice(0,Number(expectedText));
+      assert.deepEqual(textCodes,expected);
+      assert.deepEqual(inspectCodes,expected);
+    }
+    const topHelp=run(["--help"]).stdout;
+    const guideAvailable=topHelp.includes("veyrost-review guide");
+    const guideCodes=guideAvailable?codes(run(["guide","--help"]).stdout,/--locale CODE[^\n]*?([a-z]{2}(?:, [a-z]{2})+)/):[];
+    if(expectedText!==undefined){
+      const expected=locales.slice(0,Number(expectedText));
+      assert.deepEqual(guideCodes,expected);
+    }
+    for(const locale of recent){
+      const supported=guideCodes.includes(locale);
+      const guided=run(["guide","--locale",locale],supported?0:2);
+      if(supported){
+        assert.ok(guided.stdout.includes(`veyrost-review inspect SNAPSHOT.json --locale ${locale}`));
+        assert.ok(guided.stdout.includes("--fail-on none"));
+        assert.ok(!guided.stdout.includes("before.json:"));
+      }else assert.equal(guided.stdout,"");
+    }
     for(const locale of additions) {
       const supportsHtml=htmlCodes.includes(locale);
       const htmlArgv=newHtml(locale);
@@ -184,7 +220,7 @@ for(const incomplete of [false,true]) {
       const file=path.join(folder,`review-${locale}.html`);
       if(supportsHtml) {
         const html=fs.readFileSync(file,"utf8");
-        assert.ok(html.includes('<html lang="'+(locale==="az"?"az-Latn":locale)+'"'));
+        assert.ok(html.includes('<html lang="'+htmlLang(locale)+'"'));
         assert.ok(html.includes(incomplete?"INCOMPLETE":"PASS"));
       } else {
         assert.equal(htmlResult.stdout,"");

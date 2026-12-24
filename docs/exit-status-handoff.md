@@ -5,7 +5,7 @@ Keep the comparison's actual exit status together with the saved aggregate
 report. This walkthrough works with existing local snapshots only. It does
 not capture, scan, upload, deploy or trigger CI.
 
-[Choose an artifact](report-selection.md) · [Local source installation](../README.md#install-from-source) · [12-language quick start](review-languages.md)
+[Choose an artifact](report-selection.md) · [Local source installation](../README.md#install-from-source) · [15-language quick start](review-languages.md)
 
 ## Retain the exit code first
 
@@ -122,6 +122,9 @@ native-platform support.
 | [Italiano](review-languages.md#it) | Conserva subito il codice (POSIX: `review_exit`, PowerShell: `$reviewExit` da `$LASTEXITCODE`). Il file salvato o l'assenza di conferma non equivalgono all'approvazione; mantieni 1 e 4. Usa `--quiet-save` solo se compare nell'aiuto installato; gli errori restano visibili. |
 | [Bahasa Indonesia](review-languages.md#id) | Simpan kode keluar langsung (POSIX: `review_exit`, PowerShell: `$reviewExit` dari `$LASTEXITCODE`). Berkas tersimpan atau tidak ada pesan bukan berarti lulus; pertahankan kode 1 dan 4. Gunakan `--quiet-save` hanya jika tercantum pada bantuan yang terpasang; kesalahan tetap terlihat. |
 | [Azərbaycanca](review-languages.md#az) | Çıxış kodunu dərhal saxlayın (POSIX: `review_exit`, PowerShell: `$LASTEXITCODE` dəyərindən `$reviewExit`). Saxlanmış fayl və ya bildirişin olmaması uğur demək deyil; 1 və 4 kodlarını qoruyun. `--quiet-save` yalnız quraşdırılmış köməkdə göstərildikdə istifadə olunsun; xətalar görünür qalır. |
+| [简体中文](review-languages.md#zh) | 立即保留退出码（POSIX：`review_exit`；PowerShell：从 `$LASTEXITCODE` 保存到 `$reviewExit`）。文件已保存或没有确认消息不代表通过；保留 1 和 4。仅在实际帮助列出时使用 `--quiet-save`，错误仍会显示。 |
+| [हिन्दी](review-languages.md#hi) | निकास कोड तुरंत सहेजें (POSIX: `review_exit`; PowerShell: `$LASTEXITCODE` से `$reviewExit`)। फ़ाइल सहेजना या सूचना न मिलना उत्तीर्ण होने का संकेत नहीं; 1 और 4 को बनाए रखें। `--quiet-save` केवल इंस्टॉल की गई सहायता में हो तो इस्तेमाल करें; त्रुटियाँ दिखती रहेंगी। |
+| [日本語](review-languages.md#ja) | 終了コードを直ちに保存します（POSIX: `review_exit`、PowerShell: `$LASTEXITCODE` から `$reviewExit`）。ファイルが保存されたことや確認表示がないことは合格を意味しません。1 と 4 を保持してください。`--quiet-save` は実際のヘルプにある場合のみ使い、エラー表示は残ります。 |
 
 ## Repeat the local evidence check
 

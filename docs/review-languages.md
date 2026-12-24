@@ -1,13 +1,13 @@
 # Local review quick-start / Быстрый старт / Роҳнамои кӯтоҳ
 
-[English](#en) · [Тоҷикӣ](#tg) · [Русский](#ru) · [O‘zbekcha](#uz) · [Türkçe](#tr) · [Español](#es) · [Français](#fr) · [Deutsch](#de) · [Português](#pt) · [Italiano](#it) · [Bahasa Indonesia](#id) · [Azərbaycanca](#az)
+[English](#en) · [Тоҷикӣ](#tg) · [Русский](#ru) · [O‘zbekcha](#uz) · [Türkçe](#tr) · [Español](#es) · [Français](#fr) · [Deutsch](#de) · [Português](#pt) · [Italiano](#it) · [Bahasa Indonesia](#id) · [Azərbaycanca](#az) · [简体中文](#zh) · [हिन्दी](#hi) · [日本語](#ja)
 
-[Choose which artifact to share and read the gate first](report-selection.md#the-decision-in-your-language) — concise guidance in the same 12 documentation languages.
+[Choose which artifact to share and read the gate first](report-selection.md#the-decision-in-your-language) — concise guidance in the same 15 documentation languages.
 
 These guides do not add runtime translations. Check the installed
 `veyrost-review compare --help` and `veyrost-review inspect --help` for
 format-specific locale choices; older versions may list fewer languages.
-The three added guides include working English HTML fallback commands and
+The six added guides include working English HTML fallback commands and
 separate localized examples to use only when the installed help lists them.
 The optional one-snapshot Markdown examples below require actual installed
 `inspect --help` to advertise `--format markdown` and the selected locale.
@@ -358,6 +358,129 @@ veyrost-review compare before.json after.json --fail-on high --format summary-md
 
 ```sh
 veyrost-review inspect before.json --format markdown --locale az --output inspection-az.md
+```
+
+[Markdown](report-selection.md#optional-human-markdown-formats) · [Exit status](exit-status-handoff.md)
+
+## zh
+
+**简体中文**
+
+安装 VEYROST-DEVKIT 后，在存有两个本地快照的文件夹中打开终端：`before.json` 是可信基线，`after.json` 是待审查的候选版本。参阅[如何创建快照](review.md#capture-change-compare)。检查或比较已保存的快照不需要原项目。
+
+先通过 `veyrost-review compare --help` 和 `veyrost-review inspect --help` 确认各自支持的语言和格式。若实际版本的 `veyrost-review guide --help` 列出了 `zh`，也可运行 `veyrost-review guide --locale zh` 查看本地指南；旧版本没有该选项时跳过它。下列命令使用兼容旧版本的英文 HTML 界面和规范 JSON 摘要。
+
+```sh
+veyrost-review inspect before.json
+veyrost-review inspect after.json
+veyrost-review compare before.json after.json --fail-on high --format html --locale en --output review-zh-en.html
+veyrost-review compare before.json after.json --fail-on high --format summary-json --output summary-zh.json
+```
+
+若 compare 的帮助为 HTML 列出了 `zh`，可改用以下简体中文界面报告。报告的 HTML 语言标记为 `zh-Hans`，命令仍使用 `zh`。
+
+```sh
+veyrost-review compare before.json after.json --fail-on high --format html --locale zh --output review-zh.html
+```
+
+若相应帮助分别为 inspect、summary 和 summary-md 列出 `zh` 及所选格式，可使用以下可读摘要：
+
+```sh
+veyrost-review inspect before.json --locale zh
+veyrost-review compare before.json after.json --fail-on high --format summary --locale zh
+veyrost-review compare before.json after.json --fail-on high --format summary-md --locale zh
+```
+
+用本地浏览器打开 `review-zh-en.html`（或已经生成的 `review-zh.html`）。界面会翻译，单项发现的名称、解释和建议仍为英文。`summary-zh.json` 保持规范的字段名和值，不包含单项发现及文件路径。JSON 格式不要添加 --locale。
+
+分别执行命令以检查退出码。inspect 的 0 表示记录的覆盖范围完整，并非比较通过。compare 的 0 表示没有达到所选阈值的退化；1 表示退化达到阈值；4 表示证据不完整或不兼容；2 表示输入或参数无效。即使退出码为 1 或 4，报告也可能已保存。语言不会改变结果。使用新文件名，已有文件不会被覆盖。分享前检查报告；汇总分数和计数也可能是私人信息。只有实际帮助列出 `--quiet-save` 时，才可在支持的紧凑人类可读格式中搭配 `--output` 隐去保存确认；错误仍显示，退出码必须保留。
+
+如需描述**一个**快照的紧凑 Markdown 文档，仅当 `veyrost-review inspect --help` 同时列出 `--format markdown` 和 `zh` 时运行下列命令。它不是比较，退出码 4 仍表示暂定。否则使用 `inspect before.json` 或 `inspect before.json --json`。两个快照的比较只有在其自身帮助列出时才使用 `compare --format summary-md`。分享前核对时间、评分和计数。
+
+```sh
+veyrost-review inspect before.json --format markdown --locale zh --output inspection-zh.md
+```
+
+[Markdown](report-selection.md#optional-human-markdown-formats) · [Exit status](exit-status-handoff.md)
+
+## hi
+
+**हिन्दी**
+
+VEYROST-DEVKIT इंस्टॉल करने के बाद दो स्थानीय सहेजे स्नैपशॉट वाले फ़ोल्डर में टर्मिनल खोलें: `before.json` विश्वसनीय आधार है, `after.json` समीक्षा का उम्मीदवार संस्करण। [स्नैपशॉट कैप्चर करने का तरीका](review.md#capture-change-compare) देखें। सहेजे स्नैपशॉट का निरीक्षण या तुलना करने के लिए मूल परियोजना नहीं चाहिए।
+
+पहले `veyrost-review compare --help` और `veyrost-review inspect --help` में संबंधित भाषाएँ और प्रारूप देखें। यदि वास्तविक संस्करण की `veyrost-review guide --help` में `hi` हो तो `veyrost-review guide --locale hi` से स्थानीय मार्गदर्शिका पढ़ सकते हैं; पुराने संस्करण में यह विकल्प न हो तो छोड़ें। नीचे के कमांड पुराने संस्करणों से संगत अंग्रेज़ी HTML और कैनोनिकल JSON सारांश इस्तेमाल करते हैं।
+
+```sh
+veyrost-review inspect before.json
+veyrost-review inspect after.json
+veyrost-review compare before.json after.json --fail-on high --format html --locale en --output review-hi-en.html
+veyrost-review compare before.json after.json --fail-on high --format summary-json --output summary-hi.json
+```
+
+यदि compare की सहायता HTML के लिए `hi` दिखाती है, तो इसके बदले हिन्दी इंटरफ़ेस की रिपोर्ट बनाएँ:
+
+```sh
+veyrost-review compare before.json after.json --fail-on high --format html --locale hi --output review-hi.html
+```
+
+यदि संबंधित मदद inspect, summary और summary-md के लिए `hi` और चुना प्रारूप दिखाती है, तो ये पठनीय सारांश भी इस्तेमाल कर सकते हैं:
+
+```sh
+veyrost-review inspect before.json --locale hi
+veyrost-review compare before.json after.json --fail-on high --format summary --locale hi
+veyrost-review compare before.json after.json --fail-on high --format summary-md --locale hi
+```
+
+स्थानीय ब्राउज़र में `review-hi-en.html` (या बनाई हो तो `review-hi.html`) खोलें। सिर्फ़ HTML इंटरफ़ेस अनुवादित है; अलग-अलग निष्कर्षों के नाम, व्याख्या और सुझाव अंग्रेज़ी में रहते हैं। `summary-hi.json` में कैनोनिकल फ़ील्ड नाम और मान रहते हैं; अलग निष्कर्ष और फ़ाइल पथ नहीं। JSON प्रारूप में --locale न दें।
+
+निकास कोड जानने के लिए कमांड अलग-अलग चलाएँ। inspect का 0 घोषित कवरेज पूरा बताता है, तुलना में उत्तीर्ण होना नहीं। compare में 0 का अर्थ चुनी सीमा तक कोई बिगाड़ नहीं, 1 बिगाड़ सीमा तक पहुँचा, 4 प्रमाण अपूर्ण या असंगत, और 2 अमान्य इनपुट या आर्ग्युमेंट है। 1 या 4 पर भी रिपोर्ट सहेजी जा सकती है। भाषा निर्णय नहीं बदलती। नए फ़ाइल नाम चुनें; मौजूदा फ़ाइलों पर नहीं लिखा जाता। साझा करने से पहले रिपोर्ट देखें; समेकित स्कोर और संख्याएँ भी निजी हो सकती हैं। केवल जब वास्तविक सहायता `--quiet-save` दिखाए, समर्थित संक्षिप्त पठनीय प्रारूप में `--output` के साथ उसका इस्तेमाल करके सहेजने की सूचना रोकें; त्रुटियाँ फिर भी दिखाई देंगी, निकास कोड संभालें।
+
+**एक** सहेजे स्नैपशॉट के संक्षिप्त Markdown दस्तावेज़ के लिए नीचे का कमांड तभी चलाएँ जब `veyrost-review inspect --help` में `--format markdown` और `hi` दोनों हों। यह तुलना नहीं है; कोड 4 अभी भी अस्थायी परिणाम है। अन्यथा `inspect before.json` या `inspect before.json --json` चुनें। दो स्नैपशॉट के लिए `compare --format summary-md` तभी चुनें जब उसकी मदद में हो। साझा करने से पहले समय, स्कोर और संख्याएँ देखें।
+
+```sh
+veyrost-review inspect before.json --format markdown --locale hi --output inspection-hi.md
+```
+
+[Markdown](report-selection.md#optional-human-markdown-formats) · [Exit status](exit-status-handoff.md)
+
+## ja
+
+**日本語**
+
+VEYROST-DEVKIT のインストール後、二つの保存済みスナップショットがあるローカルフォルダーで端末を開きます。`before.json` は信頼できる基準、`after.json` はレビュー対象の候補版です。[スナップショットの取得方法](review.md#capture-change-compare)を参照してください。保存済みスナップショットの確認や比較に元のプロジェクトは不要です。
+
+まず `veyrost-review compare --help` と `veyrost-review inspect --help` で各コマンドが対応する言語と形式を確認します。実際の版の `veyrost-review guide --help` に `ja` があれば、`veyrost-review guide --locale ja` でローカルガイドも読めます。古い版で使えない場合は飛ばしてください。以下のコマンドは古い版でも使える英語の HTML インターフェースと正規の JSON 概要を使います。
+
+```sh
+veyrost-review inspect before.json
+veyrost-review inspect after.json
+veyrost-review compare before.json after.json --fail-on high --format html --locale en --output review-ja-en.html
+veyrost-review compare before.json after.json --fail-on high --format summary-json --output summary-ja.json
+```
+
+compare のヘルプで HTML に `ja` があれば、代わりに日本語のインターフェースのレポートを作成できます。
+
+```sh
+veyrost-review compare before.json after.json --fail-on high --format html --locale ja --output review-ja.html
+```
+
+各コマンドのヘルプで inspect、summary、summary-md に `ja` と該当する形式が表示されるときは、以下の読みやすい概要も利用できます。
+
+```sh
+veyrost-review inspect before.json --locale ja
+veyrost-review compare before.json after.json --fail-on high --format summary --locale ja
+veyrost-review compare before.json after.json --fail-on high --format summary-md --locale ja
+```
+
+ローカルブラウザーで `review-ja-en.html`（作成済みなら `review-ja.html`）を開きます。翻訳されるのは HTML の画面だけで、個別の指摘名、説明、推奨事項は英語のままです。`summary-ja.json` のフィールド名と値は正規形式で、個別の指摘やファイルパスを含みません。JSON 形式に --locale は付けないでください。
+
+終了コードを確認するためコマンドは個別に実行してください。inspect の 0 は記録した対象範囲が完全であることを示し、比較の合格ではありません。compare の 0 は選択したしきい値に達する悪化がないこと、1 は悪化がしきい値に達したこと、4 は証拠が不完全または非互換であること、2 は入力や引数が無効であることを示します。1 や 4 でもレポートが保存される場合があります。言語によって判定は変わりません。新しいファイル名を使い、上書きは行われません。共有前に内容を確認してください。集計した数値やスコアも機密情報になり得ます。実際のヘルプに `--quiet-save` がある場合だけ、対応するコンパクトな人間向け形式を `--output` とともに使って保存確認の表示を省略できます。エラーは表示され、終了コードも保持してください。
+
+**一つ**の保存済みスナップショットについてコンパクトな Markdown 文書が必要なら、`veyrost-review inspect --help` に `--format markdown` と `ja` の両方がある場合のみ、以下を実行します。比較ではなく、終了コード 4 は暫定結果です。なければ `inspect before.json` または `inspect before.json --json` を使います。二つのスナップショットでは、当該ヘルプに載っている場合にのみ `compare --format summary-md` を選びます。共有前に時刻、スコア、数を確認してください。
+
+```sh
+veyrost-review inspect before.json --format markdown --locale ja --output inspection-ja.md
 ```
 
 [Markdown](report-selection.md#optional-human-markdown-formats) · [Exit status](exit-status-handoff.md)

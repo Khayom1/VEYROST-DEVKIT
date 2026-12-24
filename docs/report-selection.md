@@ -3,13 +3,13 @@
 Use this page after installing VEYROST-DEVKIT and obtaining one or two existing
 local snapshots. It is a decision guide, not another capture tutorial.
 For copyable commands with a translated explanation, see the
-[12-language quick start](review-languages.md).
+[15-language quick start](review-languages.md).
 For the exact installed options, use `veyrost-review inspect --help` and
 `veyrost-review compare --help`. If optional compact Markdown for one snapshot (`inspect --format markdown`)
 or two snapshots (`compare --format summary-md`) or a preferred
 human-readable locale is not listed by **that command's** actual help,
 use its existing compact text or canonical JSON instead. Translated documentation is not a claim
-that every installed version has all 12 display locales.
+that every installed version has all 15 display locales.
 
 ## What question are you answering?
 
@@ -185,6 +185,9 @@ single-snapshot Markdown example, without duplicating them here.
 | [Italiano](review-languages.md#it) | Un’istantanea: `inspect --json`. Decisione sulla modifica: `--format summary-json`. Dettagli: HTML locale. | Il codice 0 vale per la soglia di confronto scelta; 4 indica evidenza incompleta o incompatibile, anche con zero rilievi alla soglia. Il punteggio non certifica la qualità generale. |
 | [Bahasa Indonesia](review-languages.md#id) | Satu snapshot: `inspect --json`. Keputusan perubahan: `--format summary-json`. Detail: HTML lokal. | Kode 0 hanya berlaku untuk ambang perbandingan yang dipilih. 4 berarti bukti tidak lengkap atau tidak kompatibel; nol temuan yang mencapai ambang bukan kelulusan. Skor bukan sertifikasi kualitas umum. |
 | [Azərbaycanca](review-languages.md#az) | Bir vəziyyət qeydi: `inspect --json`. Dəyişiklik qərarı: `--format summary-json`. Təfərrüatlar: yerli HTML. | 0 kodu yalnız seçilmiş müqayisə həddinə aiddir. 4 natamam və ya uyğunsuz sübutdur; həddə çatan tapıntıların sayı sıfır olsa belə nəticə keçmir. Bal ümumi keyfiyyət sertifikatı deyil. |
+| [简体中文](review-languages.md#zh) | 单个快照：`inspect --json`。变更结论：`--format summary-json`。详细内容：本地 HTML。 | 退出码 0 仅表示通过所选比较阈值；4 表示证据不完整或不兼容，即使达到阈值的发现为零也不能通过。评分不是通用质量认证。 |
+| [हिन्दी](review-languages.md#hi) | एक स्नैपशॉट: `inspect --json`। बदलाव का निर्णय: `--format summary-json`। विवरण: स्थानीय HTML। | कोड 0 चुनी तुलना सीमा तक सीमित है; 4 अपूर्ण या असंगत प्रमाण है। सीमा तक पहुँचे निष्कर्ष शून्य होने पर भी उत्तीर्ण नहीं। स्कोर सामान्य गुणवत्ता प्रमाणन नहीं है। |
+| [日本語](review-languages.md#ja) | 単一スナップショット: `inspect --json`。変更の判定: `--format summary-json`。詳細: ローカル HTML。 | 終了コード 0 は選択した比較しきい値に限った結果です。4 は不完全または非互換の証拠であり、しきい値に達した指摘がゼロでも合格しません。スコアは一般的な品質認証ではありません。 |
 
 Keep the original snapshots private and read the relevant details locally.
 See [the full review guide](review.md), [CLI reference](cli-reference.md)
@@ -199,7 +202,7 @@ node --test test/review-docs-smoke.test.js
 node --test test/review-inspect-md-docs.test.js
 ```
 
-The test checks all 12 quick-start anchors, fixed baseline example commands
+The test checks all 15 quick-start anchors, fixed baseline example commands
 (including the English HTML fallback for the added guides), and conditional
 locale examples according to the installed command help,
 including each language's optional one-snapshot Markdown example. The
@@ -213,9 +216,18 @@ exit behavior (including a disabled threshold), the two excerpts above,
 and that inputs remain unchanged and existing output is not overwritten.
 The Markdown smoke accepts a prior installed revision with no such format
 or a newer one that lists it. For an explicitly pinned prior/no-format or
-new/all-12-format version, set `VEYROST_MARKDOWN_DOCS_EXPECT=0` or `1`
-respectively; the test then requires that precise capability rather than
-silently reducing coverage. It reuses the existing frozen complete and
+new-format version, set `VEYROST_MARKDOWN_DOCS_EXPECT=0` or `1`
+respectively. The latter requires 15 locales by default; select an exactly
+12-locale older package with `VEYROST_MARKDOWN_DOCS_EXPECT_LOCALES=12`.
+The test requires the stated capability rather than silently reducing
+coverage. To check an explicitly selected local installed review command
+against these docs without combining independent branches, provide its
+absolute path through `VEYROST_LOCALIZED_DOCS_TEST_REVIEW_BIN`.
+Set `VEYROST_LOCALIZED_DOCS_EXPECT_HTML` to the exact expected HTML locale
+count (9, 12 or 15) and `VEYROST_LOCALIZED_DOCS_EXPECT_TEXT` to the exact
+human-readable review count (0 for earlier English-only help, 9, 12 or 15).
+The test compares help with that registry and exercises both accepted and
+rejected choices; the docs do not require every version to support 15. It reuses the existing frozen complete and
 incomplete inputs. The optional local package portability check also runs
 the focused smoke through its freshly installed launcher.
 No shell example from the documentation is executed dynamically; no

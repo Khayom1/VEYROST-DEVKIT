@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const root=fileURLToPath(new URL("../",import.meta.url));
 const read=name=>fs.readFileSync(path.join(root,name),"utf8");
-const locales=["en","tg","ru","uz","tr","es","fr","de","pt","it","id","az"];
+const locales=["en","tg","ru","uz","tr","es","fr","de","pt","it","id","az","zh","hi","ja"];
 const onboarding=read("docs/start-here.md");
 
 test("multilingual start-here navigation reaches existing local setup, review and contributor guides",()=>{
@@ -16,6 +16,11 @@ test("multilingual start-here navigation reaches existing local setup, review an
   const [header,...sections]=onboarding.split(/^## ([a-z]{2})$/m);
   assert.deepEqual(sections.filter((_,i)=>i%2===0),locales);
   const readme=read("README.md");
+  const englishLabels=["English","Tajik","Russian","Uzbek (Latin)","Turkish","Spanish","French","German","Portuguese","Italian","Indonesian","Azerbaijani (Latin)","Simplified Chinese","Hindi","Japanese"];
+  assert.ok(readme.includes("**Documentation in 15 languages:** "+
+    locales.map((code,index)=>`[${englishLabels[index]}](docs/start-here.md#${code})`).join(" · ")));
+  assert.doesNotMatch(readme,/[\p{Script=Cyrillic}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Devanagari}]/u);
+
   const quick=read("docs/review-languages.md");
   const selection=read("docs/report-selection.md");
   for(const [i,locale] of locales.entries()) {
