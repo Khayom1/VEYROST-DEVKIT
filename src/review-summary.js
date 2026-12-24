@@ -21,3 +21,41 @@ export function renderTextSummary(result, decision) {
     ""
   ].join("\n");
 }
+
+function compactCoverage(coverage) {
+  const { filesRead, filesDiscovered, bytesRead } = coverage.counts;
+  return { complete: coverage.complete, filesRead, filesDiscovered, bytesRead };
+}
+
+// Explicit field projection: no snapshots, paths, fingerprints, rule/check IDs,
+// timestamps or raw evidence. The already computed gate is never recalculated.
+export function renderJsonSummary(result) {
+  const { counts, gate, score } = result;
+  return JSON.stringify({
+    kind: "veyrost-review-comparison-summary",
+    schemaVersion: 1,
+    status: result.status,
+    exitCode: result.exitCode,
+    comparable: result.comparable,
+    failOn: result.failOn,
+    reasons: [...result.reasons],
+    counts: {
+      introduced: counts.introduced,
+      persisting: counts.persisting,
+      resolved: counts.resolved,
+      worsened: counts.worsened,
+      unobserved: counts.unobserved,
+      checkRegressions: counts.checkRegressions,
+      checkImprovements: counts.checkImprovements
+    },
+    gate: { threshold: gate.threshold, failedFindings: gate.failedFindings },
+    score: {
+      before: score.before, after: score.after, delta: score.delta,
+      provisional: score.provisional
+    },
+    coverage: {
+      before: compactCoverage(result.before.coverage),
+      after: compactCoverage(result.after.coverage)
+    }
+  }, null, 2) + "\n";
+}

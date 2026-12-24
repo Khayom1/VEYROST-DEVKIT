@@ -265,6 +265,25 @@ try {
     assert.match(result.stdout, /After coverage: COMPLETE/);
     assert.doesNotMatch(result.stdout, /^Checks:\s*$/m);
   });
+  check("installed aggregate comparison JSON retains the gate without detailed evidence", () => {
+    const args = ["compare", cleanEvidence.file, cleanEvidence.file];
+    const full = JSON.parse(run(reviewBin, [...args, "--json"]).stdout);
+    const result = run(reviewBin, [...args, "--format", "summary-json"]);
+    const compact = JSON.parse(result.stdout);
+    assert.equal(result.stderr, "");
+    assert.equal(compact.kind, "veyrost-review-comparison-summary");
+    assert.equal(compact.schemaVersion, 1);
+    assert.equal(compact.exitCode, full.exitCode);
+    assert.deepEqual(compact.counts, full.counts);
+    assert.deepEqual(compact.gate, full.gate);
+    assert.deepEqual(compact.score, full.score);
+    assert.equal(compact.coverage.before.complete, true);
+    assert.equal(compact.coverage.after.complete, true);
+    assert.doesNotMatch(result.stdout, /"before":\s*\{\s*"digest"|fingerprint|generatedAt|"checks":|"issues":/i);
+    const saved = path.join(evidence, "compact-comparison.json");
+    run(reviewBin, [...args, "--format=summary-json", "--output", saved]);
+    assert.equal(fs.readFileSync(saved, "utf8"), result.stdout);
+  });
   check("source npm report shortcuts accept one explicit local project directory", () => {
     const reportArgs = ["--offline", "run", "--silent"];
     const plain = JSON.parse(run(npm,

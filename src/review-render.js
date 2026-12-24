@@ -1,4 +1,4 @@
-import { renderTextSummary } from "./review-summary.js";
+import { renderTextSummary, renderJsonSummary } from "./review-summary.js";
 import { htmlText, htmlDocumentLanguage } from "./html-locale.js";
 
 /** Escape terminal controls and bidirectional overrides without concealing their presence. */
@@ -307,6 +307,7 @@ export function renderComparison(result, format = "text", locale = "en") {
   if (format === "markdown" || format === "md") return renderMarkdown(result);
   if (format === "html") return renderHtml(result, locale);
   if (format === "summary") return renderTextSummary(result, decision(result));
+  if (format === "summary-json") return renderJsonSummary(result);
   if (format === "text" || format === "terminal") return renderText(result);
   throw new TypeError("Unsupported comparison format.");
 }

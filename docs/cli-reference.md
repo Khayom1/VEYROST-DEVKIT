@@ -75,6 +75,7 @@ file. It still exits 4 after saving a summary for a valid but incomplete snapsho
 |---|---|
 | --format text | Terminal output; default (terminal alias supported) |
 | --format summary | Compact terminal output with the decision, finding totals and before/after coverage |
+| --format summary-json | Compact machine-readable comparison outcome; no individual findings, paths or fingerprints |
 | --format json | Structured comparison with counts, buckets, evidence and gate |
 | --format markdown | Markdown review (md alias supported) |
 | --format html | Standalone offline HTML |
@@ -93,7 +94,7 @@ The standalone --version option prints the package/tool version. The review CLI 
 
 Use `--config` with `snapshot`; it sets the capture policy. Use `--format` and `--fail-on` with `compare` to select how the saved evidence is reviewed. If an option belongs to the other command, the CLI points to that command’s help without printing the option value.
 
-Use `summary` to skim the outcome without printing every finding. It still shows why an incomplete or incompatible comparison could not pass and preserves the same exit code as the full report. To inspect individual findings, coverage issues and checks, rerun the comparison on the same snapshots with `--format text`. Use `--format json` for scripts that parse result fields.
+Use `summary` to skim the outcome without printing every finding. It still shows why an incomplete or incompatible comparison could not pass and preserves the same exit code as the full report. To inspect individual findings, coverage issues and checks, rerun the comparison on the same snapshots with `--format text`. Use `--format summary-json` for scripts that need only aggregate decision, score, counts, and coverage. Use `--format json` (or `--json`) for the complete structured comparison. Both formats preserve the comparison exit code.
 
 When given an explicit `--output`, compare checks that the filename is available before reading either snapshot. The destination is checked again when publishing the report.
 
