@@ -1,0 +1,272 @@
+{
+  "kind": "veyrost-review-snapshot",
+  "schemaVersion": 1,
+  "report": {
+    "schemaVersion": 2,
+    "tool": "VEYROST-DEVKIT",
+    "version": "0.3.0",
+    "generatedAt": "2026-12-24T04:15:53.347Z",
+    "summary": {
+      "score": 32,
+      "grade": "F",
+      "filesScanned": 2,
+      "checksPassed": 1,
+      "checksTotal": 9,
+      "findings": 15,
+      "severity": {
+        "critical": 0,
+        "high": 0,
+        "medium": 4,
+        "low": 8,
+        "info": 3
+      }
+    },
+    "checks": [
+      {
+        "id": "changelog",
+        "passed": false,
+        "points": 0,
+        "possible": 5
+      },
+      {
+        "id": "ci",
+        "passed": false,
+        "points": 0,
+        "possible": 15
+      },
+      {
+        "id": "gitignore",
+        "passed": false,
+        "points": 1,
+        "possible": 5
+      },
+      {
+        "id": "license",
+        "passed": false,
+        "points": 0,
+        "possible": 10
+      },
+      {
+        "id": "package",
+        "passed": false,
+        "points": 0,
+        "possible": 10
+      },
+      {
+        "id": "project-docs",
+        "passed": false,
+        "points": 0,
+        "possible": 10
+      },
+      {
+        "id": "readme",
+        "passed": false,
+        "points": 5,
+        "possible": 15
+      },
+      {
+        "id": "secrets",
+        "passed": true,
+        "points": 20,
+        "possible": 20
+      },
+      {
+        "id": "tests",
+        "passed": false,
+        "points": 8,
+        "possible": 15
+      }
+    ],
+    "findings": [
+      {
+        "ruleId": "TEST001",
+        "title": "Test files not found",
+        "message": "No conventional automated test files were detected.",
+        "severity": "medium",
+        "location": null,
+        "recommendation": "Add tests for core behavior, edge cases and failure paths.",
+        "fingerprint": "024fa3782263ed173cab3c2481bdce5f8fd92c4d731bcd2fad03326c0823aee5"
+      },
+      {
+        "ruleId": "DOC003",
+        "title": "README section missing",
+        "message": "An installation, usage or license section is missing.",
+        "severity": "low",
+        "location": {
+          "file": "README.md",
+          "line": null
+        },
+        "recommendation": "Include installation, usage and license sections in the README.",
+        "fingerprint": "02e7a6764821ff35455cad53c29108b54a2453c5eae8741a655b6b8353499a11"
+      },
+      {
+        "ruleId": "META004",
+        "title": "Ignore rule missing",
+        "message": "A common dependency, coverage or environment ignore rule is missing.",
+        "severity": "low",
+        "location": {
+          "file": ".gitignore",
+          "line": null
+        },
+        "recommendation": "Review .env, node_modules and coverage ignore entries.",
+        "fingerprint": "264b657717098235292433e8486514de0afe730038f471b8e979eea820f3c36f"
+      },
+      {
+        "ruleId": "PKG001",
+        "title": "Package metadata unavailable",
+        "message": "No valid package.json was detected.",
+        "severity": "info",
+        "location": null,
+        "recommendation": "For Node.js projects, add valid package metadata and useful scripts.",
+        "fingerprint": "38912b95fe086755d193240f54dda6d7696d63f706dc7e315ae90a84ce2eaefd"
+      },
+      {
+        "ruleId": "DOC020",
+        "title": "Changelog missing",
+        "message": "CHANGELOG.md was not found.",
+        "severity": "info",
+        "location": null,
+        "recommendation": "Document notable changes in CHANGELOG.md.",
+        "fingerprint": "5f6816ee8f696c4dd4da463afb0a201f6d15193343838bce9a9a1b94ad7a7ede"
+      },
+      {
+        "ruleId": "DOC010",
+        "title": "Contribution guide missing",
+        "message": "CONTRIBUTING.md was not found.",
+        "severity": "info",
+        "location": null,
+        "recommendation": "Document setup, tests and contribution expectations.",
+        "fingerprint": "66a0929555a5672fd804d960d9309d559c0dc16931810f42e159d4308aa5144c"
+      },
+      {
+        "ruleId": "DOC002",
+        "title": "README is very short",
+        "message": "The README has fewer than 35 words.",
+        "severity": "low",
+        "location": {
+          "file": "README.md",
+          "line": null
+        },
+        "recommendation": "Add meaningful project context and practical usage instructions.",
+        "fingerprint": "7b492f26ff6e1933400e0f5d33ed624dbf1ec96c1aa0dd0b1d71f46bba80b78f"
+      },
+      {
+        "ruleId": "META001",
+        "title": "License missing",
+        "message": "No license file was found.",
+        "severity": "medium",
+        "location": null,
+        "recommendation": "Choose a license matching the intended reuse.",
+        "fingerprint": "89a9f74a9d2acdaa848b407b1dab4dbc7fe693772e400cb9f4b7246ff18cf9a7"
+      },
+      {
+        "ruleId": "DOC003",
+        "title": "README section missing",
+        "message": "An installation, usage or license section is missing.",
+        "severity": "low",
+        "location": {
+          "file": "README.md",
+          "line": null
+        },
+        "recommendation": "Include installation, usage and license sections in the README.",
+        "fingerprint": "994fd7e7b6d8cbc01d764902fdf2a082dd42eb28cf1ad463e098749b07f27181"
+      },
+      {
+        "ruleId": "CI001",
+        "title": "CI workflow missing",
+        "message": "No GitHub Actions workflow was found.",
+        "severity": "medium",
+        "location": null,
+        "recommendation": "Add a workflow that runs tests on pushes and pull requests.",
+        "fingerprint": "9f0579be8203d99ad3d419d749a46b46b7170a8f2fa58ac1824878bb62738998"
+      },
+      {
+        "ruleId": "DOC003",
+        "title": "README section missing",
+        "message": "An installation, usage or license section is missing.",
+        "severity": "low",
+        "location": {
+          "file": "README.md",
+          "line": null
+        },
+        "recommendation": "Include installation, usage and license sections in the README.",
+        "fingerprint": "ae1c019b79eef89f0567d5cefbff81e449a736a8dcbfeb3500d8e7606020594c"
+      },
+      {
+        "ruleId": "META003",
+        "title": ".gitignore missing",
+        "message": "The repository has no .gitignore file.",
+        "severity": "low",
+        "location": null,
+        "recommendation": "Add ignore rules for generated and local files.",
+        "fingerprint": "b4a16b7e722d67d801f777d254472d821714f4b272a76cfdeae1b25fa47538a1"
+      },
+      {
+        "ruleId": "META004",
+        "title": "Ignore rule missing",
+        "message": "A common dependency, coverage or environment ignore rule is missing.",
+        "severity": "low",
+        "location": {
+          "file": ".gitignore",
+          "line": null
+        },
+        "recommendation": "Review .env, node_modules and coverage ignore entries.",
+        "fingerprint": "b8362f2af6bc65c8683002c5be7025f7275adf927f92dd8be23f11519f982e10"
+      },
+      {
+        "ruleId": "SEC010",
+        "title": "Security policy missing",
+        "message": "No SECURITY.md policy was found.",
+        "severity": "medium",
+        "location": null,
+        "recommendation": "Explain how to report vulnerabilities privately.",
+        "fingerprint": "dee7debaeb0288f93d82c700ecc4b95e112f1f1c81c33e31cfca05483db04652"
+      },
+      {
+        "ruleId": "META004",
+        "title": "Ignore rule missing",
+        "message": "A common dependency, coverage or environment ignore rule is missing.",
+        "severity": "low",
+        "location": {
+          "file": ".gitignore",
+          "line": null
+        },
+        "recommendation": "Review .env, node_modules and coverage ignore entries.",
+        "fingerprint": "fcdfab7721cc2ad8d5ffc1a98d7d670a4b17b94475cc016bc414b2a4c4a452eb"
+      }
+    ],
+    "coverage": {
+      "complete": true,
+      "limits": {
+        "maxFiles": 5000,
+        "maxFileBytes": 1048576,
+        "maxTotalBytes": 16777216,
+        "maxDirectories": 5000,
+        "maxEntries": 50000,
+        "maxDepth": 32,
+        "maxFindings": 1000,
+        "maxIssues": 200,
+        "maxConfigBytes": 65536
+      },
+      "counts": {
+        "entriesVisited": 2,
+        "directoriesVisited": 1,
+        "filesDiscovered": 2,
+        "filesRead": 2,
+        "bytesRead": 73,
+        "excludedEntries": 0,
+        "symlinksSkipped": 0,
+        "unsupportedFiles": 0,
+        "binaryFiles": 0,
+        "failedReads": 0,
+        "findings": 15
+      },
+      "issues": [],
+      "policyFingerprint": "a59b0d987468f0fa80097330c68e8f53b402b86ce1953a78b5ca553d6b6477f8"
+    }
+  },
+  "digest": {
+    "algorithm": "sha256",
+    "value": "2e49755c7ba2098b41aea1401bfc85fddc9c3ec1f067dc0fd446b7f2c00a995e"
+  }
+}

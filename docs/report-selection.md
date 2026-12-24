@@ -125,3 +125,23 @@ commands and locale-specific explanation, without duplicating them here.
 Keep the original snapshots private and read the relevant details locally.
 See [the full review guide](review.md), [CLI reference](cli-reference.md)
 and [scoring](scoring.md) for the complete contract.
+
+## Repeat the documentation check offline
+
+From the source checkout, with Node.js installed:
+
+```sh
+node --test test/review-docs-smoke.test.js
+```
+
+The test checks the nine quick-start anchors and fixed example commands,
+then runs the explicit saved-artifact CLI arguments on [frozen synthetic
+snapshots](../test/fixtures/review-docs/README.md) only. It checks HTML
+document language, unchanged JSON aggregate fields, complete and incomplete
+exit behavior (including a disabled threshold), the two excerpts above,
+and that inputs remain unchanged and existing output is not overwritten.
+No shell example from the documentation is executed dynamically; no
+project is created or scanned, and no network access or dependencies are
+needed. This is a source/CLI documentation regression, not a browser,
+native-speaker, security or general project-quality assessment. The
+fixture and test belong to the source checkout, not the installed runtime.
