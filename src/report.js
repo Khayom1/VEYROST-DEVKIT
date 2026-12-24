@@ -33,7 +33,14 @@ export function formatTerminal(report) {
       (item.location?.file || "repository")+(item.location?.line?":"+item.location.line:"")+" — "+(item.title || "")+". "+(item.message || "")));
   } else lines.push("","No findings were observed within the inspected scope.");
   const actions=report.findings?.filter((item)=>item.recommendation) || [];
-  if(actions.length){lines.push("","Recommended next steps:");actions.slice(0,10).forEach((item,i)=>lines.push((i+1)+". "+safeTerminal(item.recommendation)));}
+  if(actions.length) {
+    const preview = actions.slice(0,10);
+    const heading = actions.length > preview.length
+      ? "Recommended next steps (showing "+preview.length+" of "+actions.length+"):"
+      : "Recommended next steps:";
+    lines.push("",heading);
+    preview.forEach((item,i)=>lines.push((i+1)+". "+safeTerminal(item.recommendation)));
+  }
   lines.push("");
   return lines.join("\n");
 }

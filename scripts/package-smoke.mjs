@@ -171,6 +171,18 @@ try {
     assert.match(text, /^Captured \(UTC\): \d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/m);
     assert(text.includes("Tool version: " + report.version + "\n"));
   });
+  check("installed terminal output identifies a bounded next-step preview", () => {
+    const fixture = path.join(temporary, "ordinary-preview");
+    fs.mkdirSync(fixture);
+    fs.writeFileSync(path.join(fixture, "README.md"), "# Ordinary local project\n");
+    const report = scan(fixture);
+    const total = report.findings.filter(item => item.recommendation).length;
+    assert.ok(total > 10, "fixture must exercise the preview limit");
+    const text = run(legacyBin, [fixture, "--format", "text"]).stdout;
+    const heading = "Recommended next steps (showing 10 of " + total + "):\n";
+    assert.ok(text.includes(heading));
+    assert.equal(text.split(heading)[1].trim().split("\n").length, 10);
+  });
   check("both installed binaries accept attached short output filenames", () => {
     run(legacyBin, [clean, "--json", "-o=-scan=copy.json"], 0, evidence);
     run(reviewBin, ["snapshot", clean, "-o=-snapshot=copy.json"], 0, evidence);
