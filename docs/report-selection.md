@@ -33,6 +33,10 @@ See [privacy](privacy.md#saved-artifacts-and-terminal-transcripts).
 
 ## Read the decision before the numbers
 
+For a local POSIX or PowerShell terminal handoff, see the
+[exit-status guide](exit-status-handoff.md) before comparing saved artifacts.
+It keeps the result with the report rather than treating a save notice as a pass.
+
 1. **Read the exit code and recorded status.** `inspect` exit 0 means a valid
    snapshot with complete declared coverage, not a passing review.
    For `compare`, exit 0 means complete comparable evidence without a

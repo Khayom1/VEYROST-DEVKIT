@@ -1,0 +1,67 @@
+{
+  "kind": "veyrost-review-snapshot",
+  "schemaVersion": 1,
+  "report": {
+    "schemaVersion": 2,
+    "tool": "VEYROST-DEVKIT",
+    "version": "0.3.0",
+    "generatedAt": "2026-12-15T15:00:00.000Z",
+    "summary": {
+      "score": 100,
+      "grade": "A",
+      "filesScanned": 2,
+      "checksPassed": 1,
+      "checksTotal": 1,
+      "findings": 0,
+      "severity": {
+        "critical": 0,
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "info": 0
+      }
+    },
+    "checks": [
+      {
+        "id": "tests",
+        "passed": true,
+        "points": 5,
+        "possible": 5
+      }
+    ],
+    "findings": [],
+    "coverage": {
+      "complete": true,
+      "limits": {
+        "maxFiles": 2,
+        "maxFileBytes": 1048576,
+        "maxTotalBytes": 16777216,
+        "maxDirectories": 5000,
+        "maxEntries": 50000,
+        "maxDepth": 32,
+        "maxFindings": 1000,
+        "maxIssues": 200,
+        "maxConfigBytes": 65536
+      },
+      "counts": {
+        "entriesVisited": 2,
+        "directoriesVisited": 1,
+        "filesDiscovered": 2,
+        "filesRead": 2,
+        "bytesRead": 64,
+        "excludedEntries": 0,
+        "symlinksSkipped": 0,
+        "unsupportedFiles": 0,
+        "binaryFiles": 0,
+        "failedReads": 0,
+        "findings": 0
+      },
+      "issues": [],
+      "policyFingerprint": "a019e7ff268a535b4458a2963cef1b1cfd9b7969c21a6b75df710322754ebf37"
+    }
+  },
+  "digest": {
+    "algorithm": "sha256",
+    "value": "6b65f82ceeada673da7add7b77f58dcdae292e852e68bd62173087a597ef993e"
+  }
+}

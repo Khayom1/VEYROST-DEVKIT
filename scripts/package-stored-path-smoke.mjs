@@ -51,7 +51,7 @@ try {
   };
 
   const counts = { launchersAndHelp: 0, storedArtifactCommands: 0, savedOutputs: 0, noOverwrite: 0,
-    canonicalParity: 0, docsBytes: 0, docsLinks: 0 };
+    canonicalParity: 0, docsBytes: 0, docsLinks: 0, installedHandoffSuite: 0, installedHandoffBash: false };
   function run(command, args, cwd, expected = 0) {
     const result = spawnSync(command, args, {
       cwd, env, encoding: "utf8", timeout: 45000, maxBuffer: 8 * 1024 * 1024
@@ -102,7 +102,7 @@ try {
   // the runtime tarball. Assert byte equality for the published docs,
   // and verify the installation/onboarding navigation in the package.
   const docNames = ["README.md","CONTRIBUTING.md","docs/start-here.md","docs/review-languages.md",
-    "docs/report-selection.md","docs/privacy.md","docs/cli-reference.md","docs/benchmark.md","docs/package-portability.md"];
+    "docs/report-selection.md","docs/privacy.md","docs/cli-reference.md","docs/benchmark.md","docs/package-portability.md","docs/exit-status-handoff.md"];
   for (const name of docNames) {
     assert.deepEqual(fs.readFileSync(path.join(installed,name)), fs.readFileSync(path.join(root,name)),name);
     counts.docsBytes++;
@@ -188,6 +188,17 @@ try {
   for (const [key,file] of Object.entries(copies)) assert.deepEqual(fs.readFileSync(file),originals[key]);
   assert.deepEqual(fs.readdirSync(working).sort(),[...inputNames,path.basename(output)].sort());
   assert.equal(fs.readdirSync(output).length,counts.savedOutputs);
+  // Reuse the fixed frozen-artifact handoff test with the real installed
+  // launcher. The optional quiet-save flag is determined by installed help.
+  const handoff=spawnSync(process.execPath,["--test",path.join(root,"test","review-exit-handoff-docs.test.js")],{
+    cwd:working,env:{...env,VEYROST_HANDOFF_TEST_REVIEW_BIN:review},encoding:"utf8",timeout:60000
+  });
+  assert.ifError(handoff.error);
+  assert.equal(handoff.signal,null);
+  assert.equal(handoff.status,0,handoff.stderr||handoff.stdout);
+  assert.match(handoff.stdout,/POSIX handoff retains 0\/1\/4/);
+  counts.installedHandoffSuite++;
+  counts.installedHandoffBash=spawnSync("bash",["--version"],{encoding:"utf8"}).status===0;
   report = {node:process.version,npm:npmVersion,platform:process.platform,arch:process.arch,
     packageVersion:version, unicodeAndSpacePaths:true, counts, actualLauncher:true,
     scope:"offline installed stored-artifact commands only; no scanner or live targets"};

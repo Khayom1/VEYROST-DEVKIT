@@ -9,6 +9,9 @@ Documentation covers 12 languages; available HTML and human CLI display
 locales may differ by installed revision. Check command help before using
 localized report options. The new guides include an English fallback.
 
+Retain the result when handing off a saved review:
+[POSIX and PowerShell exit-status guide](exit-status-handoff.md).
+
 ## en
 
 **English — what is this project?**
