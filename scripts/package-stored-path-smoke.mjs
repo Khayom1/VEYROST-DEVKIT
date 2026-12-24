@@ -51,7 +51,7 @@ try {
   };
 
   const counts = { launchersAndHelp: 0, storedArtifactCommands: 0, savedOutputs: 0, noOverwrite: 0,
-    canonicalParity: 0, docsBytes: 0, docsLinks: 0, installedHandoffSuite: 0, installedHandoffBash: false };
+    canonicalParity: 0, docsBytes: 0, docsLinks: 0, installedHandoffSuite: 0, installedHandoffBash: false, installedMarkdownSuite: 0 };
   function run(command, args, cwd, expected = 0) {
     const result = spawnSync(command, args, {
       cwd, env, encoding: "utf8", timeout: 45000, maxBuffer: 8 * 1024 * 1024
@@ -199,6 +199,14 @@ try {
   assert.match(handoff.stdout,/POSIX handoff retains 0\/1\/4/);
   counts.installedHandoffSuite++;
   counts.installedHandoffBash=spawnSync("bash",["--version"],{encoding:"utf8"}).status===0;
+  const markdown=spawnSync(process.execPath,["--test",path.join(root,"test","review-inspect-md-docs.test.js")],{
+    cwd:working,env:{...env,VEYROST_MARKDOWN_DOCS_TEST_REVIEW_BIN:review},encoding:"utf8",timeout:60000
+  });
+  assert.ifError(markdown.error);
+  assert.equal(markdown.signal,null);
+  assert.equal(markdown.status,0,markdown.stderr||markdown.stdout);
+  assert.match(markdown.stdout,/conditional single-snapshot Markdown documentation/);
+  counts.installedMarkdownSuite++;
   report = {node:process.version,npm:npmVersion,platform:process.platform,arch:process.arch,
     packageVersion:version, unicodeAndSpacePaths:true, counts, actualLauncher:true,
     scope:"offline installed stored-artifact commands only; no scanner or live targets"};

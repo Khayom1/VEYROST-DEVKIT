@@ -1,0 +1,141 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import {spawnSync} from "node:child_process";
+import {fileURLToPath} from "node:url";
+import {safeMarkdown} from "../src/review-render.js";
+
+const root=fileURLToPath(new URL("../",import.meta.url));
+const fixtures=path.join(root,"test","fixtures","review-docs");
+const locales=["en","tg","ru","uz","tr","es","fr","de","pt","it","id","az"];
+const installed=process.env.VEYROST_MARKDOWN_DOCS_TEST_REVIEW_BIN;
+if(installed) assert.ok(path.isAbsolute(installed),"use the absolute installed fixture launcher");
+const requested=process.env.VEYROST_MARKDOWN_DOCS_EXPECT;
+assert.ok(requested===undefined||["0","1"].includes(requested),"expected format: 0 or 1");
+
+function setup(t,partial){
+  const folder=fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()),"veyrost-md-docs-"));
+  t.after(()=>fs.rmSync(folder,{recursive:true,force:true}));
+  // No project, new capture or user evidence is accessed.
+  fs.copyFileSync(path.join(fixtures,"before.json"),path.join(folder,"before.json"));
+  fs.copyFileSync(path.join(fixtures,partial?"incomplete.json":"after.json"),path.join(folder,"after.json"));
+  const originals=["before.json","after.json"].map(name=>fs.readFileSync(path.join(folder,name)));
+  const guard=path.join(folder,"offline.cjs");
+  fs.writeFileSync(guard,[
+    'const fail=()=>{throw new Error("No network in compact Markdown docs fixture");};',
+    'require("node:net").Socket.prototype.connect=fail;',
+    'for(const name of ["lookup","resolve","resolve4","resolve6","reverse"]){',
+    '  require("node:dns")[name]=fail; require("node:dns").promises[name]=fail;',
+    '}',
+    'require("node:dgram").createSocket=fail;',
+    'globalThis.fetch=fail;',
+  ].join("\n"));
+  const env={...process.env,NODE_OPTIONS:[process.env.NODE_OPTIONS,"--require="+JSON.stringify(guard)].filter(Boolean).join(" ")};
+  const run=(args,status)=>{
+    // Only fixed saved-artifact commands, not a Markdown-derived shell.
+    assert.ok(["inspect","compare"].includes(args[0]));
+    const executable=installed||process.execPath;
+    const params=installed?args:[path.join(root,"src","review-cli.js"),...args];
+    const result=spawnSync(executable,params,{cwd:folder,env,encoding:"utf8",timeout:15000});
+    assert.ifError(result.error);
+    assert.equal(result.signal,null);
+    assert.equal(result.status,status,result.stderr||result.stdout);
+    if(status!==2)assert.equal(result.stderr,"");
+    return result;
+  };
+  const unchanged=()=>{
+    for(const [index,name] of ["before.json","after.json"].entries()){
+      assert.deepEqual(fs.readFileSync(path.join(folder,name)),originals[index]);
+    }
+  };
+  return {folder,run,unchanged};
+}
+
+function compactFrom(text){
+  const [title,...fields]=text.trimEnd().split("\n");
+  const caveat=fields.pop();
+  return ["# "+safeMarkdown(title),"",...fields.map(field=>"- "+safeMarkdown(field)),"",safeMarkdown(caveat),""].join("\n");
+}
+
+for(const partial of [false,true]){
+  test(`conditional single-snapshot Markdown documentation retains ${partial?"provisional exit 4":"complete exit 0"}`,t=>{
+    const {folder,run,unchanged}=setup(t,partial);
+    const status=partial?4:0,selected=partial?"after.json":"before.json";
+    const inspectHelp=run(["inspect","--help"],0).stdout;
+    const compareHelp=run(["compare","--help"],0).stdout;
+    const supported=inspectHelp.includes("--format markdown");
+    if(requested!==undefined)assert.equal(supported,requested==="1","explicit installed format expectation");
+    const codes=(inspectHelp.match(/Use --locale CODE for text(?: only| or Markdown): ([a-z, ]+)/)?.[1]??"").split(",").map(code=>code.trim());
+    if(requested==="1")assert.deepEqual(codes,locales);
+    const base=["inspect",selected];
+    const plain=run(base,status).stdout;
+    const canonical=run([...base,"--json"],status).stdout;
+    const machine=JSON.parse(canonical);
+    assert.equal(machine.coverage.complete,!partial);
+    assert.equal(machine.score.provisional,partial);
+    assert.doesNotMatch(plain,/README\.md|\.gitignore|fingerprint|digest|before\.json|after\.json/);
+    let checked=0,tajik;
+    // Validate the documented new example only with actual installed help.
+    // Older help takes the explicit fallback branch, not a false success.
+    if(supported){
+      for(const locale of locales.filter(code=>codes.includes(code))){
+        const file=`inspection-${locale}.md`;
+        run([...base,"--format","markdown","--locale",locale,"--output",file],status);
+        const markdown=fs.readFileSync(path.join(folder,file),"utf8");
+        assert.match(markdown,/^# /);
+        assert.equal(markdown.split("\n").filter(line=>line.startsWith("- ")).length,7);
+        assert.equal(markdown.includes("\\[PROVISIONAL\\]"),partial);
+        assert.doesNotMatch(markdown,/README\.md|\.gitignore|fingerprint|digest|ruleId|before\.json|after\.json/);
+        assert.ok(markdown.includes(machine.capturedAt));
+        checked++;
+        if(locale==="tg"){
+          tajik=markdown;
+          assert.equal(markdown,compactFrom(run([...base,"--locale","tg"],status).stdout));
+        }
+      }
+      assert.ok(checked>0,"advertised Markdown must have a usable locale");
+      if(requested==="1")assert.equal(checked,12);
+      if(tajik){
+        const file=path.join(folder,"inspection-tg.md");
+        const refused=run([...base,"--format","markdown","--locale","tg","--output","inspection-tg.md"],2);
+        assert.equal(refused.stdout,"");
+        assert.match(refused.stderr,/never overwritten/i);
+        assert.equal(fs.readFileSync(file,"utf8"),tajik);
+        if(inspectHelp.includes("--quiet-save")){
+          const quiet=run([...base,"--format","markdown","--locale","tg","--output","inspection-quiet.md","--quiet-save"],status);
+          assert.equal(quiet.stdout,"");
+          assert.equal(fs.readFileSync(path.join(folder,"inspection-quiet.md"),"utf8"),tajik);
+        }
+      }
+    } else {
+      const refused=run([...base,"--format","markdown","--locale","en","--output","inspection-never.md"],2);
+      assert.equal(refused.stdout,"");
+      assert.ok(refused.stderr);
+      assert.ok(!fs.existsSync(path.join(folder,"inspection-never.md")));
+      assert.equal(checked,0);
+    }
+    // Separate two-snapshot decision and unchanged machine comparison.
+    const compare=["compare","before.json","after.json"];
+    const aggregate=JSON.parse(run([...compare,"--format","summary-json"],status).stdout);
+    assert.equal(aggregate.exitCode,status);
+    assert.equal(aggregate.comparable,!partial);
+    assert.equal(aggregate.status,partial?"incomplete":"pass");
+    const textCodes=(compareHelp.match(/summary\/summary-md: ([a-z, ]+)/)?.[1]??"").split(",").map(code=>code.trim());
+    if(compareHelp.includes("summary-md")&&textCodes.includes("tg")){
+      run([...compare,"--format","summary-md","--locale","tg","--output","comparison-tg.md"],status);
+      const report=fs.readFileSync(path.join(folder,"comparison-tg.md"),"utf8");
+      assert.match(report,/^# /);
+      assert.match(report,/^## /m);
+      assert.ok(report.includes(partial?"INCOMPLETE":"PASS"));
+      if(tajik)assert.notEqual(report,tajik);
+      assert.doesNotMatch(report,/README\.md|\.gitignore|fingerprint|digest|before\.json|after\.json/);
+    } else {
+      assert.match(run([...compare,"--format","summary"],status).stdout,new RegExp("Exit code: "+status));
+    }
+    assert.equal(run(base,status).stdout,plain);
+    assert.equal(run([...base,"--json"],status).stdout,canonical);
+    unchanged();
+  });
+}

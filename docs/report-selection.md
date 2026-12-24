@@ -1,21 +1,22 @@
 # Choose the right review artifact
 
-Use this page after installing VEYROST-DEVKIT and obtaining two existing
+Use this page after installing VEYROST-DEVKIT and obtaining one or two existing
 local snapshots. It is a decision guide, not another capture tutorial.
 For copyable commands with a translated explanation, see the
 [12-language quick start](review-languages.md).
 For the exact installed options, use `veyrost-review inspect --help` and
-`veyrost-review compare --help`. If compact Markdown (`summary-md`) or a
-preferred human-readable locale is not listed, use the existing compact
-summary or canonical JSON instead. Translated documentation is not a claim
+`veyrost-review compare --help`. If optional compact Markdown for one snapshot (`inspect --format markdown`)
+or two snapshots (`compare --format summary-md`) or a preferred
+human-readable locale is not listed by **that command's** actual help,
+use its existing compact text or canonical JSON instead. Translated documentation is not a claim
 that every installed version has all 12 display locales.
 
 ## What question are you answering?
 
 | Question | Artifact to choose | What stays in the artifact |
 |---|---|---|
-| Is this one saved snapshot structurally valid, and what coverage does it record? | `inspect`, or `inspect --json` for a script | Capture time, tool/version, coverage and counts, score/grade; no individual findings or file paths. This is not a comparison. |
-| Does this change pass the selected review threshold? | `compare --format summary` for a reader, `compare --format summary-json` for a machine | Aggregate decision, score, counts, before/after coverage and reason codes. No individual evidence or paths. |
+| Is this one saved snapshot structurally valid, and what coverage does it record? | `inspect`, `inspect --json` for a script, or optional compact `inspect --format markdown` for a reader if installed help lists it | Capture time, tool/version, coverage and counts, score/grade; no individual findings or file paths. This is not a comparison. |
+| Does this change pass the selected review threshold? | `compare --format summary` for a reader, optional `compare --format summary-md` if listed, `compare --format summary-json` for a machine | Aggregate decision, score, counts, before/after coverage and reason codes. No individual evidence or paths. |
 | Which recorded details explain the result? | `compare --format html` for a detailed local review, or full `text`, `markdown` or `json` | Individual evidence, which can include relative filenames and identifiers. HTML interface languages depend on the installed revision. Keep detailed files private unless sharing is necessary. |
 | Can a teammate repeat the comparison later? | The original two snapshot files, kept in protected storage | Portable evidence, including relative locations and deterministic fingerprints. Required source artifacts for repeat comparisons; summaries cannot replace them. |
 | Is the project ready to release or safe to use? | Separate actual build, test and review results | No VEYROST-DEVKIT format certifies universal project quality, security, or runtime behavior. |
@@ -112,10 +113,63 @@ sending it; use a fresh output filename. A localized HTML report remains
 detailed. Changing interface language does not translate individual
 findings or change counts, evidence, threshold or exit status.
 
+### Optional human Markdown formats
+
+Check the installed options independently:
+
+```sh
+veyrost-review inspect --help
+veyrost-review compare --help
+```
+
+There are two different compact human-readable documents on revisions
+that advertise their respective options. The filename extension does
+not select either format.
+
+- **One snapshot:** `inspect --format markdown` reuses the existing compact
+  inspection heading, seven aggregate information lines and integrity
+  caveat, with literal Markdown formatting. It omits individual findings,
+  raw evidence and file paths, but includes recorded capture time, tool
+  version, coverage, score and counts. It does not compare anything:
+  exit 0 denotes a valid complete snapshot, not a passed comparison;
+  exit 4 retains provisional status. Use it only if `inspect --help` lists
+  `--format markdown` and the intended inspection locale (e.g. `tg`).
+  If unavailable, omit the format/unsupported locale and use the original
+  `inspect before.json` text or `inspect before.json --json` for canonical
+  machine data. Do not combine Markdown with `--json`.
+- **Two snapshots:** `compare --format summary-md` presents the aggregate
+  decision, counts and before/after coverage. It retains actual comparison
+  exits 0/1/4. Use it only if `compare --help` lists the format and locale.
+  Otherwise choose `--format summary` or `--format summary-json` (no locale
+  for JSON). In contrast, `compare --format markdown` is a *detailed*
+  comparison report and may include individual evidence and relative paths.
+
+Run only the applicable optional example, using a new output name:
+
+```sh
+veyrost-review inspect before.json --format markdown --locale tg --output inspection-tg.md
+veyrost-review compare before.json after.json --format summary-md --locale tg --output comparison-tg.md
+```
+
+Check file contents and the actual exit code. Neither compact Markdown
+document is an anonymized report, a full portable snapshot, or a proof
+of security or general quality. Keep the original snapshots private.
+Some versions use a path-free localized acknowledgment for compact saves,
+but the default or English acknowledgment can reveal the output path.
+If the chosen command's help explicitly lists `--quiet-save`, the option
+can omit only that acknowledgment with `--output` and the supported
+compact human format. Errors remain on stderr; exit 4 or (for compare)
+1 still matters even when a file was saved and stdout was empty.
+Keep the [exit-status handoff](exit-status-handoff.md) and [privacy guidance](privacy.md)
+in mind. Older installed versions retain their supported fallback formats;
+this guide does not claim newer options have shipped on their branch or
+as a public npm package.
+
 ## The decision in your language
 
 Each row is a compact decision aid. The linked quick start has the complete
-commands and locale-specific explanation, without duplicating them here.
+commands and locale-specific explanation, including the conditional compact
+single-snapshot Markdown example, without duplicating them here.
 
 | Language / guide | Choose the smaller artifact | Read the result first |
 |---|---|---|
@@ -142,16 +196,28 @@ From the source checkout, with Node.js installed:
 
 ```sh
 node --test test/review-docs-smoke.test.js
+node --test test/review-inspect-md-docs.test.js
 ```
 
 The test checks all 12 quick-start anchors, fixed baseline example commands
 (including the English HTML fallback for the added guides), and conditional
 locale examples according to the installed command help,
-then runs the explicit saved-artifact CLI arguments on [frozen synthetic
+including each language's optional one-snapshot Markdown example. The
+separate Markdown documentation smoke runs that fixed local example only
+when its installed help supports the format and locale, with explicit
+old-version fallback checks. The tests run the explicit saved-artifact CLI
+arguments on [frozen synthetic
 snapshots](../test/fixtures/review-docs/README.md) only. It checks HTML
 document language, unchanged JSON aggregate fields, complete and incomplete
 exit behavior (including a disabled threshold), the two excerpts above,
 and that inputs remain unchanged and existing output is not overwritten.
+The Markdown smoke accepts a prior installed revision with no such format
+or a newer one that lists it. For an explicitly pinned prior/no-format or
+new/all-12-format version, set `VEYROST_MARKDOWN_DOCS_EXPECT=0` or `1`
+respectively; the test then requires that precise capability rather than
+silently reducing coverage. It reuses the existing frozen complete and
+incomplete inputs. The optional local package portability check also runs
+the focused smoke through its freshly installed launcher.
 No shell example from the documentation is executed dynamically; no
 project is created or scanned, and no network access or dependencies are
 needed. This is a source/CLI documentation regression, not a browser,

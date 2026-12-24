@@ -29,6 +29,7 @@ const newText = locale => [
   ["compare","before.json","after.json","--fail-on","high","--format","summary","--locale",locale],
   ["compare","before.json","after.json","--fail-on","high","--format","summary-md","--locale",locale]
 ];
+const inspectMarkdown = locale => ["inspect","before.json","--format","markdown","--locale",locale,"--output",`inspection-${locale}.md`];
 const selectionCommands = [
   ["inspect","before.json","--json"],
   ["compare","before.json","after.json","--format","summary"],
@@ -52,6 +53,11 @@ test("12-language documentation anchors and copyable saved-artifact commands sta
       assert.ok(body.includes("veyrost-review inspect --help"));
       assert.ok(body.includes(baselineName(locale)));
     }
+    expected.push(commandText([inspectMarkdown(locale)]));
+    assert.ok(body.includes("veyrost-review inspect --help"));
+    assert.ok(body.includes("inspect before.json --json"));
+    assert.ok(body.includes("report-selection.md#optional-human-markdown-formats"));
+    assert.ok(body.includes("exit-status-handoff.md"));
     assert.deepEqual(fences(body,"sh"),expected);
     assert.ok(body.includes("review-"+locale+".html"));
     assert.ok(body.includes("summary-"+locale+".json"));
@@ -59,11 +65,15 @@ test("12-language documentation anchors and copyable saved-artifact commands sta
   }
   assert.deepEqual(fences(selection,"sh"),[
     commandText(selectionCommands),
-    "node --test test/review-docs-smoke.test.js"
+    commandText([["inspect","--help"],["compare","--help"]]),
+    commandText([inspectMarkdown("tg"),["compare","before.json","after.json","--format","summary-md","--locale","tg","--output","comparison-tg.md"]]),
+    "node --test test/review-docs-smoke.test.js\nnode --test test/review-inspect-md-docs.test.js"
   ]);
   assert.deepEqual([...selection.matchAll(/\(review-languages\.md#([a-z]{2})\)/g)].map(m=>m[1]),locales);
   assert.ok(header.includes("report-selection.md#the-decision-in-your-language"));
   assert.match(selection,/^## The decision in your language$/m);
+  assert.match(selection,/^### Optional human Markdown formats$/m);
+  assert.match(read("docs/exit-status-handoff.md"),/^# Keep the result of a saved-artifact review$/m);
   assert.match(read("docs/review.md"),/^## Capture, change, compare$/m);
   assert.match(read("docs/privacy.md"),/^### Saved artifacts and terminal transcripts$/m);
   assert.ok(read("README.md").includes("docs/report-selection.md"));
@@ -166,7 +176,7 @@ for(const incomplete of [false,true]) {
     const codes=(help,pattern)=>(help.match(pattern)?.[1]??"").split(",").map(code=>code.trim());
     const htmlCodes=codes(compareHelp,/HTML(?: interface)?: ([a-z, ]+)/);
     const textCodes=codes(compareHelp,/summary\/summary-md: ([a-z, ]+)/);
-    const inspectCodes=codes(inspectHelp,/Use --locale CODE for text only: ([a-z, ]+)/);
+    const inspectCodes=codes(inspectHelp,/Use --locale CODE for text(?: only| or Markdown): ([a-z, ]+)/);
     for(const locale of additions) {
       const supportsHtml=htmlCodes.includes(locale);
       const htmlArgv=newHtml(locale);
