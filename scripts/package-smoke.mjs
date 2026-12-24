@@ -466,6 +466,38 @@ try {
       if (limit === "maxFiles") incompleteEvidence = snapshot(limited, "incomplete", 4);
     });
   }
+  check("installed inspect localizes all nine human summaries while retaining complete/incomplete exits", () => {
+    const headings = {
+      en:"VEYROST REVIEW SNAPSHOT", tg:"Сабти ҳолати VEYROST", ru:"Снимок VEYROST",
+      uz:"VEYROST holat nusxasi", tr:"VEYROST anlık görüntüsü", es:"Instantánea VEYROST",
+      fr:"Instantané VEYROST", de:"VEYROST-Momentaufnahme", pt:"Instantâneo VEYROST"
+    };
+    for (const [capture, code] of [[cleanEvidence, 0], [incompleteEvidence, 4]]) {
+      const before = fs.readFileSync(capture.file);
+      const args = ["inspect", capture.file];
+      const plain = run(reviewBin, args, code, consumer).stdout;
+      const machine = run(reviewBin, [...args, "--json"], code, consumer).stdout;
+      for (const [locale, heading] of Object.entries(headings)) {
+        const result = run(reviewBin, [...args, "--locale", locale], code, consumer);
+        assert.equal(result.stderr, "");
+        assert.ok(result.stdout.startsWith(heading + "\n"));
+        if (locale === "en") assert.equal(result.stdout, plain);
+        else assert.ok(result.stdout.includes(code === 0 ? "(COMPLETE)" : "(INCOMPLETE)"));
+        assert.equal(result.stdout.includes("[PROVISIONAL]"), code === 4);
+        assert.ok(result.stdout.includes(capture.document.report.generatedAt));
+        assert.ok(!result.stdout.includes(capture.file));
+      }
+      const localized = run(reviewBin, [...args, "--locale", "tg"], code, consumer);
+      const saved = path.join(evidence, `localized-inspect-${code}.txt`);
+      run(reviewBin, [...args, "--locale", "tg", "--output", saved], code, consumer);
+      assert.equal(fs.readFileSync(saved, "utf8"), localized.stdout);
+      const refused = run(reviewBin, [...args, "--json", "--locale=en"], 2, consumer);
+      assert.match(refused.stderr, /--locale.*text.*--json/i);
+      assert.equal(refused.stdout, "");
+      assert.equal(run(reviewBin, [...args, "--json"], code, consumer).stdout, machine);
+      assert.deepEqual(fs.readFileSync(capture.file), before);
+    }
+  });
   check("incomplete comparisons are never clean and do not invent resolutions", () => {
     const diff = compare(before, incompleteEvidence, 4, ["--fail-on", "none"]);
     assert.equal(diff.comparable, false);

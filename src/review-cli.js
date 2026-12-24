@@ -62,8 +62,11 @@ export function parseReviewArgs(argv) {
       if (flag === "--format" && result.command === "inspect") {
         throw new UsageError("Inspect uses text by default or --json for a compact JSON summary. Run veyrost-review inspect --help.");
       }
-      const inspectJson = wantsJson && result.command === "inspect";
-      const requiredCommand = inspectJson ? null : {config:"snapshot",format:"compare",failOn:"compare",locale:"compare"}[field];
+      const inspectPresentation = result.command === "inspect" && (wantsJson || field === "locale");
+      if (field === "locale" && result.command === "snapshot") {
+        throw new UsageError("--locale is available with inspect text or compare HTML/summary only.");
+      }
+      const requiredCommand = inspectPresentation ? null : {config:"snapshot",format:"compare",failOn:"compare",locale:"compare"}[field];
       if (requiredCommand && result.command !== requiredCommand) {
         throw new UsageError("Unsupported option for this command: " + flag + " is only available with " + requiredCommand +
           ". Run veyrost-review " + requiredCommand + " --help.");
@@ -85,6 +88,7 @@ export function parseReviewArgs(argv) {
     if (positional.length !== 1) throw new UsageError("inspect requires exactly one SNAPSHOT.json.");
     if (positional[0] === "") throw new UsageError("SNAPSHOT.json path cannot be empty.");
     result.input = positional[0];
+    if (result.locale !== undefined && result.format === "json") throw new UsageError("--locale is available for inspect text only; omit it with --json.");
   } else {
     if (positional.length !== 2) throw new UsageError("compare requires BEFORE.json and AFTER.json.");
     [result.before,result.after] = positional;
@@ -130,10 +134,11 @@ export function reviewHelp(command) {
       "VEYROST REVIEW INSPECT — show a short summary of one saved snapshot",
       "",
       "Usage:",
-      "  veyrost-review inspect SNAPSHOT.json [--json] [--output FILE]",
+      "  veyrost-review inspect SNAPSHOT.json [--json | --locale CODE] [--output FILE]",
       "",
       "Validates the file and prints capture time, recorded coverage, score and counts to stdout.",
       "Use --json for one compact JSON summary, not the full snapshot.",
+      "Use --locale CODE for text only: " + HTML_LOCALE_LIST + " (default en; not with --json).",
       "Use --output FILE or -o FILE to save the summary to a new file instead of stdout.",
       "The summary never contains file paths. No project files are read, and no gate is run.",
       "Use -- before a dash-prefixed filename; --help or -h displays this help.",
@@ -184,7 +189,7 @@ export function reviewHelp(command) {
     "Usage:",
     "  veyrost-review snapshot [DIRECTORY] --output FILE [--config FILE]",
     "  veyrost-review compare BEFORE.json AFTER.json [options]",
-    "  veyrost-review inspect SNAPSHOT.json [--json] [--output FILE]",
+    "  veyrost-review inspect SNAPSHOT.json [--json | --locale CODE] [--output FILE]",
     "  veyrost-review help [snapshot|inspect|compare]",
     "  Use help COMMAND for command-specific examples.",
     "",
@@ -256,7 +261,7 @@ export function runReview(argv = process.argv.slice(2), io = process) {
     if (options.output) validateOutputPath(options.output);
     if (options.command === "inspect") {
       const snapshot = readLabeledSnapshot(options.input, "SNAPSHOT.json");
-      const output = renderSnapshotInspection(snapshot, options.format === "json");
+      const output = renderSnapshotInspection(snapshot, options.format === "json", options.locale);
       if (options.output) io.stdout.write("Inspection written to " + safeTerminal(writeOutput(options.output,output)) + "\n");
       else io.stdout.write(output);
       return snapshot.report.coverage.complete ? 0 : 4;

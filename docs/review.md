@@ -205,7 +205,7 @@ Use `--format html --locale CODE` when generating a scanner or comparison report
 
     veyrost-review compare before.json after.json --format html --locale uz --output review-uz.html
 
-The selected language is embedded in the standalone HTML document (including accessible navigation and color controls). This does not recapture a snapshot or change its contents, the chosen policy, counts, status, score, threshold or exit code. Existing finding titles, messages, recommendations and identifiers are not translated; English generated prose is marked as English and the report explains this distinction. Paths and identifiers are retained literally, with no language assumed for arbitrary file names. Full terminal reports, Markdown, JSON, SVG, badge, snapshot/inspect output and command help remain unchanged/English. Generate a new filename to share a different interface language; the CLI does not overwrite existing reports. No external resources or translation service are used.
+The selected language is embedded in the standalone HTML document (including accessible navigation and color controls). This does not recapture a snapshot or change its contents, the chosen policy, counts, status, score, threshold or exit code. Existing finding titles, messages, recommendations and identifiers are not translated; English generated prose is marked as English and the report explains this distinction. Paths and identifiers are retained literally, with no language assumed for arbitrary file names. Full terminal reports, Markdown, JSON, SVG, badge, snapshot capture output and command help remain unchanged/English. Generate a new filename to share a different interface language; the CLI does not overwrite existing reports. No external resources or translation service are used.
 
 ### Localized compact terminal summary
 
@@ -224,6 +224,25 @@ not shown by this format. Existing English or omitted-locale output is
 unchanged. To retain full machine-readable results use `--format json`;
 to retain only the machine-readable aggregate use `--format summary-json`.
 Neither accepts `--locale`.
+
+### Localized inspection of one snapshot
+
+For the same compact snapshot inspection in a preferred language:
+
+    veyrost-review inspect before.json --locale tg
+    veyrost-review inspect before.json --locale tg --output before-summary-tg.txt
+
+All nine report locales are accepted for human-readable inspection text.
+Only labels and the integrity caveat change; the original UTC capture time,
+tool/version, score, grade, counts and canonical COMPLETE/INCOMPLETE coverage
+codes stay unchanged. Incomplete evidence retains the PROVISIONAL marker and
+exit 4. The result contains no filenames, individual findings or raw evidence,
+but its time, score and counts can still be sensitive. It is not a comparison,
+a new scan, or proof that the snapshot is authentic. Saving writes that same
+localized text; the separate English confirmation can reveal its local path.
+Use a new filename for each export. Default text and explicit English are
+byte-identical, and the existing `inspect --json` summary is not localized;
+combining `--json` with `--locale` returns exit 2.
 
 ### Read HTML reports with larger text
 

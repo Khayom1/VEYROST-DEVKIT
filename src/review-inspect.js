@@ -1,5 +1,40 @@
+import { htmlText } from "./html-locale.js";
+
+// Inspect-specific presentation strings. Existing snapshot fields and canonical
+// coverage/grade codes are never translation keys or recomputed.
+const inspectionLabels = {
+  tg: ["Сабти ҳолати VEYROST", "Вақти сабт (UTC)", "Абзор", "мувофиқи қоидаҳои эълоншуда", "Файлҳои хондашуда", "байт", "Хол", "МУВАҚҚАТӢ", "Натиҷаҳои сабтшуда", "Мушкилоти сабтшудаи фарогирӣ", "Сохтор ва якпорчагии сабт дуруст аст. Ин аслӣ будани онро тасдиқ намекунад ва муқоиса намегузаронад."],
+  ru: ["Снимок VEYROST", "Время снимка (UTC)", "Инструмент", "в рамках заявленной политики", "Прочитано файлов", "байт", "Балл", "ПРЕДВАРИТЕЛЬНЫЙ", "Зафиксировано замечаний", "Зафиксировано проблем охвата", "Структура и целостность снимка действительны. Это не подтверждает его подлинность и не выполняет сравнение."],
+  uz: ["VEYROST holat nusxasi", "Qayd vaqti (UTC)", "Vosita", "e’lon qilingan siyosat doirasida", "O‘qilgan fayllar", "bayt", "Ball", "DASTLABKI", "Qayd etilgan holatlar", "Qamrov bo‘yicha qayd etilgan muammolar", "Holat nusxasining tuzilishi va yaxlitligi to‘g‘ri. Bu uning haqiqiyligini tasdiqlamaydi va taqqoslashni bajarmaydi."],
+  tr: ["VEYROST anlık görüntüsü", "Kayıt zamanı (UTC)", "Araç", "belirtilen politika kapsamında", "Okunan dosyalar", "bayt", "Puan", "GEÇİCİ", "Kaydedilen bulgular", "Kaydedilen kapsam sorunları", "Anlık görüntünün yapısı ve bütünlüğü geçerli. Bu, özgünlüğünü doğrulamaz ve bir karşılaştırma çalıştırmaz."],
+  es: ["Instantánea VEYROST", "Captura (UTC)", "Herramienta", "según la política declarada", "Archivos leídos", "bytes", "Puntuación", "PROVISIONAL", "Hallazgos registrados", "Problemas de cobertura registrados", "La estructura y la integridad de la instantánea son válidas. Esto no verifica su autenticidad ni ejecuta una comparación."],
+  fr: ["Instantané VEYROST", "Capture (UTC)", "Outil", "selon la politique déclarée", "Fichiers lus", "octets", "Score", "PROVISOIRE", "Constats enregistrés", "Problèmes de couverture enregistrés", "La structure et l’intégrité de l’instantané sont valides. Cela ne vérifie pas son authenticité et ne lance aucune comparaison."],
+  de: ["VEYROST-Momentaufnahme", "Erfassung (UTC)", "Werkzeug", "gemäß der angegebenen Prüfregelung", "Gelesene Dateien", "Bytes", "Punktzahl", "VORLÄUFIG", "Erfasste Feststellungen", "Erfasste Abdeckungsprobleme", "Struktur und Integrität der Momentaufnahme sind gültig. Dies bestätigt nicht ihre Authentizität und führt keinen Vergleich durch."],
+  pt: ["Instantâneo VEYROST", "Captura (UTC)", "Ferramenta", "segundo a política declarada", "Arquivos lidos", "bytes", "Pontuação", "PROVISÓRIA", "Constatações registradas", "Problemas de cobertura registrados", "A estrutura e a integridade do instantâneo são válidas. Isso não verifica sua autenticidade nem executa uma comparação."]
+};
+
+function renderLocalizedInspection(report, locale) {
+  const [heading, captured, toolLabel, scope, filesLabel, byteUnit, scoreLabel,
+    provisional, findingsLabel, issuesLabel, caveat] = inspectionLabels[locale];
+  const { generatedAt, tool, version, coverage, summary } = report;
+  const { filesRead, filesDiscovered, bytesRead } = coverage.counts;
+  const coverageStatus = htmlText(locale, coverage.complete ? "COMPLETE" : "INCOMPLETE");
+  return [
+    heading,
+    captured + ": " + generatedAt,
+    toolLabel + ": " + tool + " " + version,
+    htmlText(locale, "Coverage") + ": " + coverageStatus + (coverage.complete ? " " + scope : ""),
+    filesLabel + ": " + filesRead + "/" + filesDiscovered + " · " + bytesRead + " " + byteUnit,
+    scoreLabel + ": " + summary.score + "/100 (" + summary.grade + ")" + (coverage.complete ? "" : " " + provisional + " [PROVISIONAL]"),
+    findingsLabel + ": " + summary.findings,
+    issuesLabel + ": " + coverage.issues.length,
+    caveat,
+    ""
+  ].join("\n");
+}
+
 // Render only summary fields from an already validated portable snapshot.
-export function renderSnapshotInspection({ report }, asJson = false) {
+export function renderSnapshotInspection({ report }, asJson = false, locale = "en") {
   const { generatedAt, tool, version, coverage, summary } = report;
   const { filesRead, filesDiscovered, bytesRead } = coverage.counts;
   if (asJson) {
@@ -12,6 +47,7 @@ export function renderSnapshotInspection({ report }, asJson = false) {
       findings: summary.findings
     }, null, 2) + "\n";
   }
+  if (locale !== "en") return renderLocalizedInspection(report, locale);
   return [
     "VEYROST REVIEW SNAPSHOT",
     "Captured (UTC): " + generatedAt,

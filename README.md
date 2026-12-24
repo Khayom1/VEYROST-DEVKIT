@@ -114,7 +114,21 @@ The compact human-readable comparison summary also supports the same languages:
 
     veyrost-review compare ./before.json ./after.json --format summary --locale tg
 
-Its labels and gate explanation are localized while scores, counts, exit status and canonical gate/reason codes remain unchanged. It omits individual evidence just like the English summary. English is still the default, and full terminal reports, JSON (including `summary-json`), Markdown, snapshot inspection, SVG, badges and command help are not localized.
+Its labels and gate explanation are localized while scores, counts, exit status and canonical gate/reason codes remain unchanged. It omits individual evidence just like the English summary. English is still the default, and full terminal reports, JSON (including `summary-json`), Markdown, SVG, badges and command help are not localized.
+
+### Saved snapshot summary language
+
+Use the same nine locales for the compact text inspection of one existing
+snapshot, without accessing the original project:
+
+    veyrost-review inspect ./before.json --locale tg
+
+It translates the labels and integrity caveat, not the capture values,
+score, grade, counts or canonical coverage status. An incomplete snapshot
+still displays its provisional score and exits 4; inspection is not a
+comparison or authenticity proof. Default and explicit English output
+remain identical. Use `--json` alone for an unchanged machine-readable
+inspection summary; locale and JSON cannot be combined.
 
 ## Configuration and interpretation
 

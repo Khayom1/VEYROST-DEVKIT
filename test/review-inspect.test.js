@@ -140,3 +140,79 @@ test("inspect saves the same summary to a new file and does not overwrite an exi
     assert.equal(fs.readFileSync(snapshot, "utf8"), original);
   }
 });
+
+test("inspect text locale is explicit, with the same saved aggregate values and exit for all nine languages", (t) => {
+  const { root, project } = fixture(t);
+  fs.writeFileSync(path.join(project, "private-local-fixture.txt"), "Ordinary content\n");
+  const headings = {
+    en:"VEYROST REVIEW SNAPSHOT", tg:"Сабти ҳолати VEYROST", ru:"Снимок VEYROST",
+    uz:"VEYROST holat nusxasi", tr:"VEYROST anlık görüntüsü", es:"Instantánea VEYROST",
+    fr:"Instantané VEYROST", de:"VEYROST-Momentaufnahme", pt:"Instantâneo VEYROST"
+  };
+  for (const expected of [0, 4]) {
+    if (expected === 4) fs.writeFileSync(path.join(project, "veyrost.config.json"), '{"maxFiles":1}\n');
+    const snapshot = path.join(root, `private-snapshot-${expected}.json`);
+    assert.equal(run(root, "snapshot", project, "-o", snapshot).status, expected);
+    const original = fs.readFileSync(snapshot, "utf8");
+    const { report } = JSON.parse(original);
+    const { filesRead, filesDiscovered, bytesRead } = report.coverage.counts;
+    const plain = run(root, "inspect", snapshot);
+    const machine = run(root, "inspect", snapshot, "--json");
+    assert.equal(plain.status, expected);
+    assert.equal(machine.status, expected);
+    for (const [locale, heading] of Object.entries(headings)) {
+      const result = run(root, "inspect", snapshot, "--locale=" + locale);
+      assert.equal(result.status, expected, result.stderr);
+      assert.equal(result.stderr, "");
+      const lines = result.stdout.trimEnd().split("\n");
+      assert.equal(lines.length, 9);
+      assert.equal(lines[0], heading);
+      assert.ok(lines[1].endsWith(report.generatedAt));
+      assert.ok(lines[2].endsWith(report.tool + " " + report.version));
+      if (locale === "en") assert.equal(lines[3], expected === 0 ? "Coverage: COMPLETE for the declared policy" : "Coverage: INCOMPLETE");
+      else assert.ok(lines[3].includes(expected === 0 ? "(COMPLETE)" : "(INCOMPLETE)"));
+      assert.ok(lines[4].includes(filesRead + "/" + filesDiscovered + " · " + bytesRead));
+      assert.ok(lines[5].includes(report.summary.score + "/100 (" + report.summary.grade + ")"));
+      assert.equal(lines[5].includes("[PROVISIONAL]"), expected === 4);
+      assert.ok(lines[6].endsWith(": " + report.summary.findings));
+      assert.ok(lines[7].endsWith(": " + report.coverage.issues.length));
+      if (locale === "en") assert.equal(result.stdout, plain.stdout);
+      else {
+        assert.notEqual(result.stdout, plain.stdout);
+        assert.notEqual(lines[8], plain.stdout.trimEnd().split("\n")[8]);
+      }
+      assert.doesNotMatch(result.stdout, /private-local-fixture|private-snapshot|example project|README|sha256|policyFingerprint|digest/i);
+      if (locale === "tg") {
+        const output = path.join(root, `localized-${expected}.txt`);
+        const saved = run(root, "inspect", snapshot, "--locale", locale, "--output", output);
+        assert.equal(saved.status, expected, saved.stderr);
+        assert.equal(fs.readFileSync(output, "utf8"), result.stdout);
+      }
+    }
+    // Presentation is opt-in and does not alter the established machine schema/bytes.
+    assert.equal(run(root, "inspect", snapshot, "--json").stdout, machine.stdout);
+    assert.equal(fs.readFileSync(snapshot, "utf8"), original);
+  }
+});
+
+test("inspect locale cannot be combined with JSON, repeated or unrecognized; invalid intent is rejected before reading/writing", (t) => {
+  const { root } = fixture(t);
+  const output = path.join(root, "must-not-write.txt");
+  for (const [extra, expected] of [
+    [["--locale", "tg", "--json"], /--locale.*text.*--json/i],
+    [["--json", "--locale=en"], /--locale.*text.*--json/i],
+    [["--locale", "tg", "--locale=ru"], /more than once/i],
+    [["--locale", "private-invalid-locale"], /locale must be one of/i],
+    [["--locale="], /requires a value/i]
+  ]) {
+    const result = run(root, "inspect", "missing-private.json", "--output", output, ...extra);
+    assert.equal(result.status, 2, result.stderr);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, expected);
+    assert.doesNotMatch(result.stderr, /missing-private|private-invalid-locale|must-not-write/);
+    assert.equal(fs.existsSync(output), false);
+  }
+  const help = run(root, "inspect", "--help");
+  assert.match(help.stdout, /--locale.*en, tg, ru, uz, tr, es, fr, de, pt/);
+  assert.equal(help.stdout, run(root, "help", "inspect").stdout);
+});

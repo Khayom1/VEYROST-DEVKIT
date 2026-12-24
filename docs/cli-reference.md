@@ -27,7 +27,7 @@ For both the scanner and snapshot, a missing target returns exit 2. If the files
 
 The terminal report previews at most ten recommended next steps and labels the preview when there are more. This display limit does not change the report result or exit code.
 
-Select one report locale at generation time; `--locale tg` and `--locale=tg` are equivalent. Omit the option for English. For the scanner, `--locale` requires `--format html`; `compare` also accepts it with the compact human `--format summary`. Unsupported or repeated locale values return exit 2 before writing a report. Raw evidence is not translated or changed. See [report languages](review.md#html-report-languages).
+Select one report locale at generation time; `--locale tg` and `--locale=tg` are equivalent. Omit the option for English. For the scanner, `--locale` requires `--format html`; `compare` also accepts it with the compact human `--format summary`, and `inspect` accepts it for text output only (not with `--json`). Unsupported or repeated locale values return exit 2 before writing a report. Raw evidence is not translated or changed. See [report languages](review.md#html-report-languages).
 
 Choose one report format. Conflicting `--format` and `--json` selections exit 2 without writing a report; equivalent spellings such as `--json --format=json` still work.
 
@@ -51,7 +51,7 @@ checkout itself. Use `--silent` for JSON or SVG on stdout without the npm banner
 
     veyrost-review snapshot [DIRECTORY] --output FILE [--config FILE]
     veyrost-review compare BEFORE.json AFTER.json [options]
-    veyrost-review inspect SNAPSHOT.json [--json] [--output FILE]
+    veyrost-review inspect SNAPSHOT.json [--json | --locale CODE] [--output FILE]
     veyrost-review snapshot --help
     veyrost-review inspect --help
     veyrost-review compare --help
@@ -65,6 +65,11 @@ UTC capture time, tool version, declared coverage, score, and selected counts.
 It does not rescan the project, change the input or include file paths in the summary. A complete snapshot
 returns 0 even if it contains findings; this is not a comparison decision or a guarantee of authenticity.
 A valid but incomplete snapshot displays a provisional score and returns 4; unreadable or invalid inputs return 2.
+Select `veyrost-review inspect ./before.json --locale tg` for human-readable text in any of the
+nine report languages. UTC capture time, tool version, values, grades, canonical coverage codes
+and exit behavior stay unchanged. Omitted locale and `--locale en` produce identical English text.
+`--locale` is incompatible with `--json`; command help, errors and the terminal save confirmation
+remain English.
 Use `veyrost-review inspect ./before.json --json` for one JSON document with the same summary
 fields and exit codes, not the full snapshot or a comparison. For example, `coverage.complete` and
 `score.provisional` describe the evidence in that one file. Add `--output FILE` (or `-o FILE`) to save

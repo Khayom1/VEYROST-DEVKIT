@@ -90,7 +90,7 @@ test("all nine selected HTML locales render complete and incomplete real CLI rep
   assert.deepEqual(JSON.parse(run(0,review,"compare",before,before,"--format","json").stdout), comparison);
 });
 
-test("locale is opt-in for scanner HTML and comparison HTML/summary; invalid or duplicate values never write output", (t) => {
+test("locale is opt-in for scanner HTML, comparison HTML/summary and inspect text; invalid or duplicate values never write output", (t) => {
   const root=fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()),"devkit-locale-invalid-"));
   t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
   const output=path.join(root,"report.html"), invalid="arbitrary-unsupported-locale";
@@ -98,7 +98,7 @@ test("locale is opt-in for scanner HTML and comparison HTML/summary; invalid or 
     const result=run(2,cli,root,"--output",output,...args);
     assert.equal(result.stdout,""); assert.ok(!result.stderr.includes(invalid)); assert.ok(!fs.existsSync(output));
   }
-  for (const args of [["compare","a","b","--locale",invalid,"--format","html"],["compare","a","b","--locale=tg","--format","json"],["compare","a","b","--locale=tg","--format","summary-json"],["compare","a","b","--locale=tg","--format","text"],["compare","a","b","--locale=tg","--locale=ru","--format","html"],["snapshot",root,"--locale=tg"],["inspect","a","--locale=tg"]]) {
+  for (const args of [["compare","a","b","--locale",invalid,"--format","html"],["compare","a","b","--locale=tg","--format","json"],["compare","a","b","--locale=tg","--format","summary-json"],["compare","a","b","--locale=tg","--format","text"],["compare","a","b","--locale=tg","--locale=ru","--format","html"],["snapshot",root,"--locale=tg"],["inspect","a","--locale=tg","--json"],["inspect","a","--locale",invalid],["inspect","a","--locale=tg","--locale=ru"]]) {
     const result=run(2,review,...args,"--output",output);
     assert.equal(result.stdout,""); assert.ok(!result.stderr.includes(invalid)); assert.ok(!fs.existsSync(output));
   }
