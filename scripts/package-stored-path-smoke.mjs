@@ -51,7 +51,7 @@ try {
   };
 
   const counts = { launchersAndHelp: 0, storedArtifactCommands: 0, savedOutputs: 0, noOverwrite: 0,
-    canonicalParity: 0, docsBytes: 0, docsLinks: 0, installedHandoffSuite: 0, installedHandoffBash: false, installedMarkdownSuite: 0 };
+    canonicalParity: 0, docsBytes: 0, docsLinks: 0, installedHandoffSuite: 0, installedHandoffBash: false, installedMarkdownSuite: 0, installedLanguageChoiceSuite: 0 };
   function run(command, args, cwd, expected = 0) {
     const result = spawnSync(command, args, {
       cwd, env, encoding: "utf8", timeout: 45000, maxBuffer: 8 * 1024 * 1024
@@ -102,7 +102,7 @@ try {
   // the runtime tarball. Assert byte equality for the published docs,
   // and verify the installation/onboarding navigation in the package.
   const docNames = ["README.md","CONTRIBUTING.md","docs/start-here.md","docs/review-languages.md",
-    "docs/report-selection.md","docs/privacy.md","docs/cli-reference.md","docs/benchmark.md","docs/package-portability.md","docs/exit-status-handoff.md"];
+    "docs/report-selection.md","docs/language-choice.md","docs/privacy.md","docs/cli-reference.md","docs/benchmark.md","docs/package-portability.md","docs/exit-status-handoff.md"];
   for (const name of docNames) {
     assert.deepEqual(fs.readFileSync(path.join(installed,name)), fs.readFileSync(path.join(root,name)),name);
     counts.docsBytes++;
@@ -112,6 +112,7 @@ try {
   const onboarding = fs.readFileSync(path.join(installed,"docs/start-here.md"),"utf8");
   const quick = fs.readFileSync(path.join(installed,"docs/review-languages.md"),"utf8");
   const selection = fs.readFileSync(path.join(installed,"docs/report-selection.md"),"utf8");
+  const choice = fs.readFileSync(path.join(installed,"docs/language-choice.md"),"utf8");
   const docsLanguages = ["en","tg","ru","uz","tr","es","fr","de","pt","it","id","az","zh","hi","ja"];
   for (const locale of docsLanguages) {
     assert.ok(readme.includes("(docs/start-here.md#" + locale + ")"));
@@ -119,7 +120,8 @@ try {
     assert.ok(onboarding.includes("(review-languages.md#" + locale + ")"));
     assert.match(quick,new RegExp("^## "+locale+"$","m"));
     assert.ok(selection.includes("(review-languages.md#" + locale + ")"));
-    counts.docsLinks += 3;
+    assert.ok(choice.includes("(review-languages.md#" + locale + ")"));
+    counts.docsLinks += 4;
   }
 
   // Only copies of existing synthetic saved review artifacts become inputs.
@@ -207,6 +209,14 @@ try {
   assert.equal(markdown.status,0,markdown.stderr||markdown.stdout);
   assert.match(markdown.stdout,/conditional single-snapshot Markdown documentation/);
   counts.installedMarkdownSuite++;
+  const languageChoice=spawnSync(process.execPath,["--test",path.join(root,"test","review-language-choice-docs.test.js")],{
+    cwd:working,env:{...env,VEYROST_LANGUAGE_CHOICE_TEST_REVIEW_BIN:review},encoding:"utf8",timeout:60000
+  });
+  assert.ifError(languageChoice.error);
+  assert.equal(languageChoice.signal,null);
+  assert.equal(languageChoice.status,0,languageChoice.stderr||languageChoice.stdout);
+  assert.match(languageChoice.stdout,/actual installed language choice and guide examples/);
+  counts.installedLanguageChoiceSuite++;
   report = {node:process.version,npm:npmVersion,platform:process.platform,arch:process.arch,
     packageVersion:version, unicodeAndSpacePaths:true, counts, actualLauncher:true,
     scope:"offline installed stored-artifact commands only; no scanner or live targets"};

@@ -4,6 +4,7 @@ Use this page after installing VEYROST-DEVKIT and obtaining one or two existing
 local snapshots. It is a decision guide, not another capture tutorial.
 For copyable commands with a translated explanation, see the
 [15-language quick start](review-languages.md).
+[Choose an installed output language](language-choice.md) before selecting a localized artifact.
 For the exact installed options, use `veyrost-review inspect --help` and
 `veyrost-review compare --help`. If optional compact Markdown for one snapshot (`inspect --format markdown`)
 or two snapshots (`compare --format summary-md`) or a preferred

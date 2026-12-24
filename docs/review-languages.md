@@ -4,6 +4,8 @@
 
 [Choose which artifact to share and read the gate first](report-selection.md#the-decision-in-your-language) — concise guidance in the same 15 documentation languages.
 
+[Choose an installed output language](language-choice.md) first; compact and HTML locale support can differ.
+
 These guides do not add runtime translations. Check the installed
 `veyrost-review compare --help` and `veyrost-review inspect --help` for
 format-specific locale choices; older versions may list fewer languages.

@@ -8,6 +8,7 @@ The linked quick starts are for people with existing saved snapshots.
 Documentation covers 15 languages; available HTML and human CLI display
 locales may differ by installed revision. Check command help before using
 localized report options. The new guides include an English fallback.
+[Choose an installed output language](language-choice.md) before using localized commands.
 
 Retain the result when handing off a saved review:
 [POSIX and PowerShell exit-status guide](exit-status-handoff.md).
