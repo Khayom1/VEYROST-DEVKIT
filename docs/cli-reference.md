@@ -15,6 +15,7 @@ For both the scanner and snapshot, a missing target returns exit 2. If the files
 | --format json | Full schema-2 local report, including repository path |
 | --format markdown | Markdown report (md alias also supported) |
 | --format html | Standalone offline HTML report |
+| --locale CODE | HTML interface language (en, tg, ru, uz, tr, es, fr, de, pt); requires --format html |
 | --format svg | Animated SVG card; static with reduced motion |
 | --format badge | Compact SVG badge |
 | --json | Shortcut for --format json |
@@ -25,6 +26,8 @@ For both the scanner and snapshot, a missing target returns exit 2. If the files
 | --version | Print the tool version without scanning; use on its own |
 
 The terminal report previews at most ten recommended next steps and labels the preview when there are more. This display limit does not change the report result or exit code.
+
+Select one HTML locale at generation time; `--locale tg` and `--locale=tg` are equivalent. Omit the option for English. `--locale` is accepted only with `--format html` (scanner and `compare`), and unsupported or repeated locale values return exit 2 before writing a report. Raw evidence is not translated or changed. See [HTML report languages](review.md#html-report-languages).
 
 Choose one report format. Conflicting `--format` and `--json` selections exit 2 without writing a report; equivalent spellings such as `--json --format=json` still work.
 
@@ -75,6 +78,7 @@ file. It still exits 4 after saving a summary for a valid but incomplete snapsho
 | --format json | Structured comparison with counts, buckets, evidence and gate |
 | --format markdown | Markdown review (md alias supported) |
 | --format html | Standalone offline HTML |
+| --locale CODE | HTML interface language (same codes as scanner, requires --format html) |
 | --output FILE, -o FILE | Write a new report instead of stdout |
 | --fail-on LEVEL | critical, high (default), medium, low, info, none |
 | --help, -h | Usage and examples |

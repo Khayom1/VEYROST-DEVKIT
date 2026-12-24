@@ -1,4 +1,5 @@
 import { renderTextSummary } from "./review-summary.js";
+import { htmlText, htmlDocumentLanguage } from "./html-locale.js";
 
 /** Escape terminal controls and bidirectional overrides without concealing their presence. */
 export function safeTerminal(value) {
@@ -7,6 +8,11 @@ export function safeTerminal(value) {
 }
 export function safeHtml(value) {
   return safeTerminal(value).replace(/[&<>"']/g, (character) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[character]);
+}
+export function htmlUi(locale, key, values) { return safeHtml(htmlText(locale, key, values)); }
+export function htmlRaw(locale, value, language = "en") {
+  const text = safeHtml(value);
+  return locale === "en" ? text : '<span lang="' + safeHtml(language) + '">' + text + "</span>";
 }
 export function safeMarkdown(value) {
   return safeTerminal(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
@@ -34,7 +40,12 @@ export const REPORT_NARROW_CSS = ".report-table-scroll{display:contents}.report-
   ".report-table-scroll{display:block;max-width:100%;overflow-x:auto}" +
   ".report-table-scroll:focus-visible{outline:2px solid currentColor;outline-offset:3px}" +
   ".report-table-hint{display:block;margin-block:8px}" +
-  ".report-table-scroll table{min-width:18em}.report-table-scroll th,.report-table-scroll td{overflow-wrap:normal}}";
+  ".report-table-scroll table{min-width:18em}.report-table-scroll th,.report-table-scroll td{overflow-wrap:normal}}" +
+  // Translated headings can be wider than their English equivalents on small screens.
+  "@media screen and (max-width:480px){html:not([lang=en]) .report-table-scroll{display:block;max-width:100%;overflow-x:auto}" +
+  "html:not([lang=en]) .report-table-scroll:focus-visible{outline:2px solid currentColor;outline-offset:3px}" +
+  "html:not([lang=en]) .report-table-hint{display:block;margin-block:8px}" +
+  "html:not([lang=en]) .report-table-scroll td,html:not([lang=en]) .report-table-scroll th{overflow-wrap:normal}}";
 function lightThemeCss(root) {
   const within = (...selectors) => selectors.map(selector => root + " " + selector).join(",");
   return root + "{color-scheme:light;background:#f4f7fb;color:#172335}" +
@@ -56,10 +67,13 @@ export const REPORT_LIGHT_CSS = ".report-theme{display:none}@media screen{body{c
   lightThemeCss("body:has(#report-theme-light:checked)") +
   "}@media screen and (prefers-color-scheme:light){" + lightThemeCss("body:not(:has(#report-theme-dark:checked))") +
   "}}@supports not " + SUPPORTS_THEME_CHOICE + "{@media screen and (prefers-color-scheme:light){" + lightThemeCss("body") + "}}";
-export const REPORT_THEME_CHOICE = '<fieldset class="report-theme"><legend>Report colors</legend>' +
-  '<label><input type="radio" name="report-theme" id="report-theme-system" checked>System</label>' +
-  '<label><input type="radio" name="report-theme" id="report-theme-light">Light</label>' +
-  '<label><input type="radio" name="report-theme" id="report-theme-dark">Dark</label></fieldset>';
+export function reportThemeChoice(locale = "en") {
+  return '<fieldset class="report-theme"><legend>' + htmlUi(locale, "Report colors") + "</legend>" +
+    [["system", "System"], ["light", "Light"], ["dark", "Dark"]].map(([id, label]) =>
+      '<label><input type="radio" name="report-theme" id="report-theme-' + id + '"' + (id === "system" ? " checked" : "") +
+      ">" + htmlUi(locale, label) + "</label>").join("") + "</fieldset>";
+}
+export const REPORT_THEME_CHOICE = reportThemeChoice();
 // Keep printed/PDF evidence readable without background graphics or color ink.
 // Ask the browser to keep each list entry together when it fits on a page.
 export const REPORT_PRINT_CSS = "@media print{" +
@@ -74,16 +88,16 @@ const CHECK_LABELS = new Map([
   ["package", "Package metadata"], ["tests", "Automated tests"], ["ci", "CI workflow"],
   ["project-docs", "Project documentation"], ["changelog", "Changelog"],
 ]);
-export function htmlCheckLabel(id) {
+export function htmlCheckLabel(id, locale = "en") {
   const label = CHECK_LABELS.get(id);
-  if (!label) return safeHtml(id);
-  return label + (label.toLowerCase() === id ? "" : " <small>(" + safeHtml(id) + ")</small>");
+  if (!label) return htmlRaw(locale, id, "");
+  return htmlUi(locale, label) + (label.toLowerCase() === id && locale === "en" ? "" : " <small>(" + htmlRaw(locale, id, "") + ")</small>");
 }
-export function htmlCaptureTime(value) {
-  if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)) return "not available";
+export function htmlCaptureTime(value, locale = "en") {
+  if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)) return htmlUi(locale, "not available");
   const parsed = Date.parse(value);
   const canonical = Number.isFinite(parsed) && new Date(parsed).toISOString();
-  if (canonical !== value && canonical !== value.replace(/Z$/, ".000Z")) return "not available";
+  if (canonical !== value && canonical !== value.replace(/Z$/, ".000Z")) return htmlUi(locale, "not available");
   const display = value.replace("T", " ").replace(/Z$/, " UTC");
   return '<time datetime="' + safeHtml(value) + '">' + safeHtml(display) + "</time>";
 }
@@ -91,18 +105,18 @@ const REPORT_COUNT_FORMAT = new Intl.NumberFormat("en-US");
 export function displayReportCount(value) {
   return Number.isSafeInteger(value) ? REPORT_COUNT_FORMAT.format(value) : String(value ?? "");
 }
-function reportReturnLink(early = false) {
+export function reportReturnLink(locale = "en", early = false) {
   return '<a class="report-return' + (early ? ' report-return-early' : '') +
-    '" href="#report-contents">Back to contents</a>';
+    '" href="#report-contents">' + htmlUi(locale, "Back to contents") + "</a>";
 }
 export const REPORT_RETURN_LINK = reportReturnLink();
 // A long list can take many screens to traverse. Keep its return link reachable from the heading.
-export function earlyReportReturnLink(itemCount) {
-  return itemCount >= 10 ? reportReturnLink(true) : "";
+export function earlyReportReturnLink(itemCount, locale = "en") {
+  return itemCount >= 10 ? reportReturnLink(locale, true) : "";
 }
-export function scrollableReportTable(id, caption, table) {
+export function scrollableReportTable(id, caption, table, locale = "en") {
   const hint = "report-" + safeHtml(id) + "-scroll-help";
-  return '<p class="report-table-hint" id="' + hint + '">Scroll sideways if needed to read all columns (Left/Right keys).</p>' +
+  return '<p class="report-table-hint" id="' + hint + '">' + htmlUi(locale, "Scroll sideways if needed to read all columns (Left/Right keys).") + "</p>" +
     '<div class="report-table-scroll" role="region" aria-label="' + safeHtml(caption) +
     '" aria-describedby="' + hint + '" tabindex="0">' + table + "</div>";
 }
@@ -117,20 +131,26 @@ function findingLine(value, key) {
   return change + finding.severity.toUpperCase() + " " + finding.ruleId + " " + location(finding) +
     " — " + finding.title + ". " + finding.message + " " + finding.recommendation;
 }
-function findingDetail(value, key) {
+function findingDetail(value, key, locale) {
   const finding = key === "worsened" ? value.after : value;
   const severity = (key === "worsened" ? value.before.severity.toUpperCase() + " to " : "") +
     finding.severity.toUpperCase();
   const label = key === "resolved" ? "Previous recommendation:" : "Recommendation:";
-  return '<li class="comparison-finding"><p><strong>' + safeHtml(severity + " — " + finding.title) +
-    "</strong></p><p><small>" + safeHtml(finding.ruleId + " · " + location(finding)) + "</small></p>" +
-    "<p>" + safeHtml(finding.message) + "</p>" +
-    (finding.recommendation ? "<p><strong>" + label + "</strong> " + safeHtml(finding.recommendation) + "</p>" : "") + "</li>";
+  return '<li class="comparison-finding"><p><strong>' + htmlRaw(locale, severity + " — " + finding.title) +
+    "</strong></p><p><small>" + htmlRaw(locale, finding.ruleId + " · " + location(finding), "") + "</small></p>" +
+    "<p>" + htmlRaw(locale, finding.message) + "</p>" +
+    (finding.recommendation ? "<p><strong>" + htmlUi(locale, label) + "</strong> " + htmlRaw(locale, finding.recommendation) + "</p>" : "") + "</li>";
 }
 function decision(result) {
   if (!result.comparable) return "Comparison is provisional. Missing findings are unobserved, never confirmed resolved.";
   if (result.status === "fail") return "Introduced or worsened findings meet the " + result.failOn + " threshold.";
   return "No introduced or worsened findings meet the " + result.failOn + " threshold. Existing debt remains visible.";
+}
+function htmlDecision(result, locale) {
+  if (!result.comparable) return htmlUi(locale, "Comparison is provisional. Missing findings are unobserved, never confirmed resolved.");
+  const key = result.status === "fail" ? "Introduced or worsened findings meet the {threshold} threshold."
+    : "No introduced or worsened findings meet the {threshold} threshold. Existing debt remains visible.";
+  return htmlUi(locale, key, { threshold: result.failOn });
 }
 function coverageSummary(coverage, formatCount = String) {
   return (coverage.complete ? "COMPLETE" : "INCOMPLETE") + " · " +
@@ -146,14 +166,18 @@ function coverageLines(result) {
   }
   return lines;
 }
-function coverageGroups(result) {
+function coverageGroups(result, locale) {
+  const t = (key, values) => htmlUi(locale, key, values);
   return [["before", "Before snapshot"],["after", "After snapshot"]].map(([name,title]) => {
     const { coverage, generatedAt } = result[name];
     const issues = coverage.issues.length
-      ? "<ul>" + coverage.issues.map((issue) => "<li>" + safeHtml(issue.code + " " + issue.path) + "</li>").join("") + "</ul>"
-      : "<p>No coverage issues were recorded.</p>";
-    return '<div class="snapshot-coverage"><h3>' + title + "</h3><p>Captured: " + htmlCaptureTime(generatedAt) +
-      "</p><p>" + safeHtml(coverageSummary(coverage, displayReportCount)) + "</p>" + issues + "</div>";
+      ? "<ul>" + coverage.issues.map((issue) => "<li>" + htmlRaw(locale, issue.code + " " + issue.path, "") + "</li>").join("") + "</ul>"
+      : "<p>" + t("No coverage issues were recorded.") + "</p>";
+    const summary = t("{status} · {read}/{discovered} files read · {bytes} bytes", {
+      status: htmlText(locale, coverage.complete ? "COMPLETE" : "INCOMPLETE"), read: displayReportCount(coverage.counts.filesRead),
+      discovered: displayReportCount(coverage.counts.filesDiscovered), bytes: displayReportCount(coverage.counts.bytesRead) });
+    return '<div class="snapshot-coverage"><h3>' + t(title) + "</h3><p>" + t("Captured:") + " " + htmlCaptureTime(generatedAt, locale) +
+      "</p><p>" + summary + "</p>" + issues + "</div>";
   }).join("");
 }
 function renderText(result) {
@@ -208,14 +232,15 @@ function renderMarkdown(result) {
   lines.push("","Evidence digests detect accidental changes; they do not authenticate a scan.","");
   return lines.join("\n");
 }
-function htmlScoreSummary(score) {
+function htmlScoreSummary(score, locale) {
+  const t = (key, values) => htmlUi(locale, key, values);
   const label = score.provisional ? "Observed scores (provisional)" : "Health score";
   const points = Math.abs(score.delta);
-  const change = score.provisional ? "This is not a verified score change."
-    : score.delta === 0 ? "No change."
-    : (score.delta > 0 ? "Increased by " : "Decreased by ") + points + (points === 1 ? " point." : " points.");
-  return '<p class="score-change"><strong>' + label + ":</strong> Before " + safeHtml(score.before) +
-    "/100; after " + safeHtml(score.after) + "/100. " + change + "</p>";
+  const change = score.provisional ? t("This is not a verified score change.")
+    : score.delta === 0 ? t("No change.")
+    : t((score.delta > 0 ? "Increased by " : "Decreased by ") + "{points}" + (points === 1 ? " point." : " points."), { points });
+  return '<p class="score-change"><strong>' + t(label) + ":</strong> " +
+    t("Before {before}/100; after {after}/100.", { before: score.before, after: score.after }) + " " + change + "</p>";
 }
 const COMPARISON_REASON_HELP = new Map([
   ["BEFORE_INCOMPLETE", "The before snapshot is incomplete. Check its coverage issues and capture the original baseline again."],
@@ -224,61 +249,63 @@ const COMPARISON_REASON_HELP = new Map([
   ["TOOL_VERSION_MISMATCH", "The snapshots use different tool versions. Capture both with the same version."],
   ["CHECK_POLICY_MISMATCH", "The health checks or their weights differ. Capture both snapshots using the same check set and weights."],
 ]);
-function htmlReasons(reasons) {
+function htmlReasons(reasons, locale) {
   if (!reasons.length) return "";
-  return '<p><strong>Why this comparison cannot pass:</strong></p><ul class="comparison-reasons">' +
-    reasons.map((reason) => "<li>" + (COMPARISON_REASON_HELP.get(reason) ?? "Unrecognized comparison reason.") +
-      " <code>" + safeHtml(reason) + "</code></li>").join("") + "</ul>";
+  return '<p><strong>' + htmlUi(locale, "Why this comparison cannot pass:") + '</strong></p><ul class="comparison-reasons">' +
+    reasons.map((reason) => "<li>" + htmlUi(locale, COMPARISON_REASON_HELP.get(reason) ?? "Unrecognized comparison reason.") +
+      " <code>" + htmlRaw(locale, reason, "") + "</code></li>").join("") + "</ul>";
 }
-function renderHtml(result) {
+function renderHtml(result, locale = "en") {
+  const t = (key, values) => htmlUi(locale, key, values);
+  const displayStatus = locale === "en" ? result.status.toUpperCase() : htmlText(locale, result.status.toUpperCase());
   const summary = GROUPS.map(([key,title]) => {
-    const label = safeHtml(title);
+    const label = t(title);
     const count = result[key].length;
     const heading = count ? '<a class="comparison-jump" href="#report-' + key + '">' + label + "</a>" : label;
     return '<tr><th scope="row">' + heading + "</th><td>" + count + "</td></tr>";
   }).join("");
   const links = [["coverage","Coverage"], ...GROUPS, ["checks","Check changes"]].map(([key,title]) =>
-    '<li><a href="#report-' + key + '">' + safeHtml(title) + "</a></li>").join("");
-  const back = REPORT_RETURN_LINK;
-  const sections = GROUPS.map(([key,title]) => '<section><h2 id="report-' + key + '" tabindex="-1">' + safeHtml(title) +
-    (!result.comparable && ["introduced","worsened"].includes(key) ? " (provisional)" : "") +
-    "</h2>" + earlyReportReturnLink(result[key].length) +
-    (result[key].length ? "<ul>" + result[key].map((value) => findingDetail(value, key)).join("") + "</ul>" : "<p>None observed.</p>") + back + "</section>").join("");
+     '<li><a href="#report-' + key + '">' + t(title) + "</a></li>").join("");
+  const back = reportReturnLink(locale);
+  const sections = GROUPS.map(([key,title]) => '<section><h2 id="report-' + key + '" tabindex="-1">' + t(title) +
+    (!result.comparable && ["introduced","worsened"].includes(key) ? t(" (provisional)") : "") +
+    "</h2>" + earlyReportReturnLink(result[key].length, locale) +
+    (result[key].length ? "<ul>" + result[key].map((value) => findingDetail(value, key, locale)).join("") + "</ul>" : "<p>" + t("None observed.") + "</p>") + back + "</section>").join("");
   const checks = result.checks.map((check) => {
-    const points = (value) => value ? value.points + "/" + value.possible + (value.passed ? " PASS" : " REVIEW") : "unobserved";
-    return "<tr><th scope=\"row\">" + htmlCheckLabel(check.id) + "</th><td>" + points(check.before) + "</td><td>" + points(check.after) + "</td><td>" + check.change + "</td></tr>";
+    const points = (value) => value ? value.points + "/" + value.possible + " " + (locale === "en" ? (value.passed ? "PASS" : "REVIEW") : t(value.passed ? "Passed" : "Review")) : t("unobserved");
+    return "<tr><th scope=\"row\">" + htmlCheckLabel(check.id, locale) + "</th><td>" + points(check.before) + "</td><td>" + points(check.after) + "</td><td>" + t(check.change) + "</td></tr>";
   }).join("");
   const checkConfidence = result.comparable ? "" :
-    '<p id="report-check-confidence" class="status">These check changes are provisional until both snapshots are complete and compatible.</p>';
-  return "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
+    '<p id="report-check-confidence" class="status">' + t("These check changes are provisional until both snapshots are complete and compatible.") + "</p>";
+  return "<!doctype html><html lang=\"" + safeHtml(htmlDocumentLanguage(locale)) + "\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
     "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">" +
-    "<title>VEYROST review — " + safeHtml(result.status) + "</title><style>" +
+    "<title>" + t("VEYROST review — {status}", { status: locale === "en" ? result.status : displayStatus }) + "</title><style>" +
     "body{font:1rem/1.6 system-ui,sans-serif;background:#0b1020;color:#e8edf7;margin:auto;max-width:1000px;padding:24px}main{padding:24px;border:1px solid #536680;border-radius:16px}" +
     "h1,h2{color:#9de6ff}.status{border-left:6px solid #ffcb76;padding:12px;background:#18243a}table{width:100%;border-collapse:collapse}caption{text-align:left;font-weight:600;padding:8px}th,td{text-align:left;padding:8px;border-bottom:1px solid #536680}" +
     "li,p,td,th{overflow-wrap:anywhere}section{margin-top:32px}small{color:#c1cde0}" +
     ".comparison-finding{margin-block:0 16px}.comparison-finding p{margin:0 0 4px}" +
     "nav ul{display:flex;flex-wrap:wrap;gap:8px 20px;padding:0;list-style:none}nav a,.report-return,.comparison-jump{color:#9de6ff;text-underline-offset:.18em}" +
     "nav a:focus-visible,.report-return:focus-visible,.comparison-jump:focus-visible,h2:focus-visible{outline:2px solid #ffcb76;outline-offset:3px}@media(prefers-reduced-motion:reduce){*{animation:none}}" +
-    REPORT_NARROW_CSS + REPORT_LIGHT_CSS + REPORT_PRINT_CSS + "@media print{.snapshot-coverage h3{break-after:avoid}.comparison-jump{color:inherit;text-decoration:none}}" + "</style></head><body><main><h1>VEYROST review — " + safeHtml(result.status.toUpperCase()) + "</h1>" +
-    "<p class=\"status\">" + safeHtml(decision(result)) + "</p><p>Exit " + result.exitCode + " · threshold " + safeHtml(result.failOn) +
-    "</p>" + htmlScoreSummary(result.score) +
-    htmlReasons(result.reasons) +
-    '<nav aria-label="Report contents"><h2 id="report-contents" tabindex="-1">In this report</h2><ul>' + links + "</ul></nav>" +
-    REPORT_THEME_CHOICE +
-    scrollableReportTable("occurrences", "Finding occurrences", "<table><caption>Finding occurrences</caption><thead><tr><th scope=\"col\">Classification</th><th scope=\"col\">Count</th></tr></thead><tbody>" + summary + "</tbody></table>") +
-    '<h2 id="report-coverage" tabindex="-1">Coverage</h2>' +
-    earlyReportReturnLink(result.before.coverage.issues.length + result.after.coverage.issues.length) +
-    coverageGroups(result) + back + sections +
-    '<h2 id="report-checks" tabindex="-1">Check changes' + (result.comparable ? "" : " (provisional)") + "</h2>" +
-    checkConfidence + scrollableReportTable("checks", "Before and after check results", (result.comparable ? "<table>" : '<table aria-describedby="report-check-confidence">') +
-    '<caption>Before and after check results</caption><thead><tr><th scope="col">Check</th>' +
-    "<th scope=\"col\">Before</th><th scope=\"col\">After</th><th scope=\"col\">Change</th></tr></thead><tbody>" + checks +
-    "</tbody></table>") + back + "<p><small>Generated locally. Evidence digests detect accidental changes; they do not authenticate a scan. Scores are advisory.</small></p></main></body></html>\n";
+    REPORT_NARROW_CSS + REPORT_LIGHT_CSS + REPORT_PRINT_CSS + "@media print{.snapshot-coverage h3{break-after:avoid}.comparison-jump{color:inherit;text-decoration:none}}" + "</style></head><body><main><h1>" + t("VEYROST review — {status}", { status: displayStatus }) + "</h1>" +
+    "<p class=\"status\">" + htmlDecision(result, locale) + "</p><p>" + t("Exit {exit} · threshold {threshold}", { exit: result.exitCode, threshold: result.failOn }) +
+    "</p>" + htmlScoreSummary(result.score, locale) +
+    htmlReasons(result.reasons, locale) + (locale === "en" ? "" : '<p class="report-source-language">' + t("Raw findings, messages and identifiers remain in their original language.") + "</p>") +
+    '<nav aria-label="' + t("Report contents") + '"><h2 id="report-contents" tabindex="-1">' + t("In this report") + '</h2><ul>' + links + "</ul></nav>" +
+    reportThemeChoice(locale) +
+    scrollableReportTable("occurrences", htmlText(locale, "Finding occurrences"), "<table><caption>" + t("Finding occurrences") + "</caption><thead><tr><th scope=\"col\">" + t("Classification") + "</th><th scope=\"col\">" + t("Count") + "</th></tr></thead><tbody>" + summary + "</tbody></table>", locale) +
+    '<h2 id="report-coverage" tabindex="-1">' + t("Coverage") + '</h2>' +
+    earlyReportReturnLink(result.before.coverage.issues.length + result.after.coverage.issues.length, locale) +
+    coverageGroups(result, locale) + back + sections +
+    '<h2 id="report-checks" tabindex="-1">' + t("Check changes") + (result.comparable ? "" : t(" (provisional)")) + "</h2>" +
+    checkConfidence + scrollableReportTable("checks", htmlText(locale, "Before and after check results"), (result.comparable ? "<table>" : '<table aria-describedby="report-check-confidence">') +
+    '<caption>' + t("Before and after check results") + '</caption><thead><tr><th scope="col">' + t("Check") + '</th>' +
+    "<th scope=\"col\">" + t("Before") + "</th><th scope=\"col\">" + t("After") + "</th><th scope=\"col\">" + t("Change") + "</th></tr></thead><tbody>" + checks +
+    "</tbody></table>", locale) + back + "<p><small>" + t("Generated locally. Evidence digests detect accidental changes; they do not authenticate a scan. Scores are advisory.") + "</small></p></main></body></html>\n";
 }
-export function renderComparison(result, format = "text") {
+export function renderComparison(result, format = "text", locale = "en") {
   if (format === "json") return JSON.stringify(result,null,2) + "\n";
   if (format === "markdown" || format === "md") return renderMarkdown(result);
-  if (format === "html") return renderHtml(result);
+  if (format === "html") return renderHtml(result, locale);
   if (format === "summary") return renderTextSummary(result, decision(result));
   if (format === "text" || format === "terminal") return renderText(result);
   throw new TypeError("Unsupported comparison format.");

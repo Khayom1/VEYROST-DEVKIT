@@ -1,0 +1,117 @@
+#!/usr/bin/env node
+// Offline acceptance of real CLI HTML reports. Requires the same optional local
+// Playwright setup as report-browser-smoke.mjs; not a runtime dependency.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { HTML_LOCALES, htmlDocumentLanguage, htmlText } from "../src/html-locale.js";
+
+const repo = path.dirname(fileURLToPath(new URL("../package.json", import.meta.url)));
+if (!process.env.DEVKIT_PLAYWRIGHT_DIR) throw new Error("Set DEVKIT_PLAYWRIGHT_DIR to a temporary pinned Playwright installation.");
+const require = createRequire(path.join(path.resolve(process.env.DEVKIT_PLAYWRIGHT_DIR), "package.json"));
+const { chromium } = require("playwright");
+const temp = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "devkit-i18n-browser-"));
+const project = path.join(temp,"project"), config = path.join(temp,"budget.json");
+const before = path.join(temp,"before.json"), after = path.join(temp,"after.json");
+let browser, remote=0, pages=0, keyboard=0, scrolls=0, printPages=0, pdfs=0;
+const files=[];
+const run=(status,bin,args)=>{
+  const result=spawnSync(process.execPath,[path.join(repo,"src",bin),...args],{encoding:"utf8",timeout:10000});
+  assert.ifError(result.error);assert.equal(result.status,status,result.stderr || result.stdout);return result.stdout;
+};
+const save=(name,html,locale,comparison,partial)=>{
+  const file=path.join(temp,name+".html");fs.writeFileSync(file,html,{flag:"wx"});files.push({name,file,locale,comparison,partial});
+};
+const normalize=value=>value.replace(/\s+/g," ").trim();
+try {
+  fs.mkdirSync(project);fs.writeFileSync(path.join(project,"README.md"),"# Ordinary workshop notes\n");
+  fs.writeFileSync(config,JSON.stringify({maxFileBytes:128}));
+  run(0,"review-cli.js",["snapshot",project,"--config",config,"--output",before]);
+  const complete=JSON.parse(run(0,"cli.js",[project,"--config",config,"--format","json"]));
+  const completeReview=JSON.parse(run(0,"review-cli.js",["compare",before,before,"--format","json"]));
+  for (const locale of HTML_LOCALES) {
+    save("scan-"+locale,run(0,"cli.js",[project,"--config",config,"--format","html","--locale",locale]),locale,false,false);
+    save("compare-"+locale,run(0,"review-cli.js",["compare",before,before,"--format","html","--locale",locale]),locale,true,false);
+  }
+  fs.writeFileSync(path.join(project,"notes.md"),"Ordinary workshop notes.\n".repeat(24));
+  run(4,"review-cli.js",["snapshot",project,"--config",config,"--output",after]);
+  const incomplete=JSON.parse(run(4,"cli.js",[project,"--config",config,"--format","json"]));
+  const incompleteReview=JSON.parse(run(4,"review-cli.js",["compare",before,after,"--format","json"]));
+  for (const locale of HTML_LOCALES) {
+    save("scan-partial-"+locale,run(4,"cli.js",[project,"--config",config,"--format","html","--locale",locale]),locale,false,true);
+    save("compare-partial-"+locale,run(4,"review-cli.js",["compare",before,after,"--format","html","--locale",locale]),locale,true,true);
+  }
+  browser=await chromium.launch({headless:true});
+  const hasPdfText=spawnSync("pdftotext",["-v"],{encoding:"utf8"}).status===0;
+  for (const [width,size] of [[320,16],[320,32],[640,16],[1280,16]]) {
+    const context=await browser.newContext({viewport:{width,height:800},offline:true,serviceWorkers:"block"});
+    await context.route(/^https?:/i, r=>{remote++;return r.abort();});
+    for (const {file,name,locale,comparison,partial} of files) {
+      const page=await context.newPage();
+      try {
+        const errors=[];page.on("pageerror",error=>errors.push(error.message));
+        const cdp=await context.newCDPSession(page);await cdp.send("Page.setFontSizes",{fontSizes:{standard:size,fixed:Math.round(size*.75)}});
+        await page.goto(pathToFileURL(file).href,{waitUntil:"load",timeout:10000});
+        const t=key=>htmlText(locale,key), label=name+" at "+width+"/"+size;
+        assert.equal(await page.locator("html").getAttribute("lang"),htmlDocumentLanguage(locale),label);
+        const nav=page.getByRole("navigation",{name:t("Report contents"),exact:true});assert.equal(await nav.count(),1,label);
+        assert.equal(await page.getByRole("heading",{name:t("In this report"),exact:true}).count(),1,label);
+        assert.equal(await page.getByRole("group",{name:t("Report colors"),exact:true}).count(),1,label);
+        const theme=page.getByRole("group",{name:t("Report colors"),exact:true});
+        await theme.getByRole("radio",{name:t("Light"),exact:true}).check();
+        await theme.getByRole("radio",{name:t("Dark"),exact:true}).check();
+        assert.ok(await theme.getByRole("radio",{name:t("Dark"),exact:true}).isChecked());
+        const metrics=await page.evaluate(()=>({doc:document.documentElement.scrollWidth,body:document.body.scrollWidth,root:parseFloat(getComputedStyle(document.documentElement).fontSize)}));
+        assert.equal(metrics.root,size,label+" uses requested font size");
+        assert.ok(metrics.doc<=width+1&&metrics.body<=width+1,label+" reflows without page overflow: "+JSON.stringify(metrics));
+        const body=await page.locator("body").innerText();
+        assert.ok(body.includes(t(partial?"INCOMPLETE":"COMPLETE")),label+" retains coverage status");
+        const source=partial?incomplete:complete;
+        const finding=comparison?(partial?incompleteReview:completeReview).persisting[0]:source.findings[0];
+        const evidence=await page.locator("main p").allTextContents();
+        assert.ok(evidence.includes(finding.message),label+" preserves actual English evidence");
+        if(locale!=="en") {
+          assert.ok(body.includes(t("Raw findings, messages and identifiers remain in their original language.")));
+          assert.ok(await page.locator('span[lang="en"]').count()>0,label+" has source-language fallback");
+        }
+        const link=nav.locator('a[href="#report-coverage"]');await link.focus();await page.keyboard.press("Enter");
+        await page.waitForFunction(()=>location.hash==="#report-coverage");
+        assert.equal(await page.locator(":focus").getAttribute("id"),"report-coverage");
+        const back=page.locator('.report-return[href="#report-contents"]').first();
+        assert.equal(await back.innerText(),t("Back to contents"));await back.focus();await page.keyboard.press("Enter");
+        await page.waitForFunction(()=>location.hash==="#report-contents");assert.equal(await page.locator(":focus").getAttribute("id"),"report-contents");keyboard++;
+        for (const region of await page.locator(".report-table-scroll").all()) {
+          const overflow=await region.evaluate(el=>getComputedStyle(el).display!=="contents"&&el.scrollWidth>el.clientWidth+1);
+          if(overflow){
+            const id=await region.getAttribute("aria-describedby");assert.ok(id&&await page.locator("#"+id).isVisible());
+            assert.equal(await page.locator("#"+id).innerText(),t("Scroll sideways if needed to read all columns (Left/Right keys)."));
+            await region.focus();await page.keyboard.press("ArrowRight");await page.waitForFunction(()=>document.activeElement.scrollLeft>0);
+            assert.equal(await page.evaluate(()=>window.scrollX),0);scrolls++;
+          }
+        }
+        if(width===320&&size===16){
+          const visibleEvidence=await page.locator("main").evaluate(main=>[...main.children].filter(el=>!el.matches("nav,.report-return,.report-theme,.report-table-hint")).flatMap(el=>el.tagName==="SECTION"?[...el.children].filter(child=>!child.matches(".report-return")).map(child=>child.innerText.replace(/\s+/g," ").trim()):[el.innerText.replace(/\s+/g," ").trim()]));
+          await page.emulateMedia({media:"print"});
+          assert.equal(await theme.isVisible(),false);
+          assert.ok(await page.locator(".report-table-scroll").evaluateAll(regions=>regions.every(region=>getComputedStyle(region).display==="contents")));
+          const printEvidence=await page.locator("main").evaluate(main=>[...main.children].filter(el=>!el.matches("nav,.report-return,.report-theme,.report-table-hint")).flatMap(el=>el.tagName==="SECTION"?[...el.children].filter(child=>!child.matches(".report-return")).map(child=>child.innerText.replace(/\s+/g," ").trim()):[el.innerText.replace(/\s+/g," ").trim()]));
+          assert.deepEqual(printEvidence,visibleEvidence,label+" print retains evidence");printPages++;
+          if(hasPdfText&&comparison&&partial){
+            const pdf=path.join(temp,name+".pdf");await page.pdf({path:pdf,format:"A4",preferCSSPageSize:true});
+            const extracted=spawnSync("pdftotext",[pdf,"-"],{encoding:"utf8",timeout:10000});assert.equal(extracted.status,0,extracted.stderr);
+            assert.ok(normalize(extracted.stdout).includes(t("Before snapshot")),label+" PDF retains translated heading");
+            assert.ok(normalize(extracted.stdout).includes("AFTER_INCOMPLETE"),label+" PDF retains original reason code");pdfs++;
+          }
+        }
+        assert.deepEqual(errors,[]);pages++;
+      } finally {await page.close();}
+    }
+    await context.close();
+  }
+  assert.equal(remote,0,"standalone localized reports make no network requests");
+  console.log(JSON.stringify({status:"passed",locales:HTML_LOCALES,pages,keyboard,scrolls,printPages,pdfs,remote,chromium:browser.version(),limitations:"Linux/Chromium emulated viewports and PDF; not physical devices, native screen readers or other browser engines"}));
+} finally {if(browser)await browser.close();fs.rmSync(temp,{recursive:true,force:true});}

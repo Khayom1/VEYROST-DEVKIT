@@ -176,6 +176,14 @@ Keep JSON for automation and HTML for people without capturing the project again
 
 The format does not change the decision. If a comparison fails its threshold or is provisional, it can still save its report with exit 1 or 4. Run the two commands separately if your shell stops after the first nonzero exit, and keep their exit codes.
 
+### HTML report languages
+
+Use `--format html --locale CODE` when generating a scanner or comparison report. Supported codes are `en` (English, default), `tg` (Tajik), `ru` (Russian), `uz` (Uzbek in Latin script), `tr` (Turkish), `es` (Spanish), `fr` (French), `de` (German) and `pt` (Portuguese).
+
+    veyrost-review compare before.json after.json --format html --locale uz --output review-uz.html
+
+The selected language is embedded in the standalone HTML document (including accessible navigation and color controls). This does not recapture a snapshot or change its contents, the chosen policy, counts, status, score, threshold or exit code. Existing finding titles, messages, recommendations and identifiers are not translated; English generated prose is marked as English and the report explains this distinction. Paths and identifiers are retained literally, with no language assumed for arbitrary file names. Terminal, Markdown, JSON, SVG, badge, snapshot/inspect output and command help remain unchanged/English. Generate a new filename to share a different interface language; the CLI does not overwrite existing reports. No external resources or translation service are used.
+
 ### Read HTML reports with larger text
 
 Open the HTML file directly in a local browser. Use the browser's default text-size setting to enlarge it. Where the Report colors control is available, choose System, Light, or Dark for the current report. System follows the browser's color preference; a new report starts with System rather than storing a choice from another file.

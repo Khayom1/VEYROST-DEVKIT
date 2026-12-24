@@ -21,10 +21,10 @@ process.stdout.on("error", error => {
   // A downstream reader closed early. Keep an existing scan failure status.
   process.exitCode ||= 1;
 });
-function render(report, format) {
+function render(report, format, locale) {
   if (format==="json") return JSON.stringify(report,null,2) + "\n";
   if (format==="markdown" || format==="md") return renderMarkdown(report);
-  if (format==="html") return renderHtml(report);
+  if (format==="html") return renderHtml(report, locale);
   if (format==="svg") return renderSvg(report);
   if (format==="badge") return renderBadge(report.summary.score,report.summary.grade,report.coverage);
   return formatTerminal(report);
@@ -46,7 +46,7 @@ try {
     try { config=loadConfig(root,options.config); }
     catch (error) { throw new UsageError(describeConfigError(error)); }
     const report=analyzeRepository(root,config);
-    const output=validateOutputSize(render(report,options.format));
+    const output=validateOutputSize(render(report,options.format,options.locale));
     if (options.output) console.log("Report written to "+safeTerminal(writeOutput(options.output,output,{forbiddenRoots:[root]})));
     else process.stdout.write(output.endsWith("\n")?output:output+"\n");
     process.exitCode=getExitCode(report,options.strict,config.failOn);
