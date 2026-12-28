@@ -4,7 +4,8 @@ export function renderMarkdown(report) {
   const provisional = coverageStatus(report) !== "COMPLETE";
   const lines = ["# " + e(report.tool) + " — Repository Health", "", "> " + e(coverageNotice(report)), "",
     "Generated: " + e(report.generatedAt), "", "## Summary", "", "| Metric | Result |", "|---|---:|",
-    "| " + (provisional ? "Observed score (provisional)" : "Health score") + " | **" + e(s.score) + "/100 (" + e(s.grade) + ")** |",
+    "| " + (provisional ? "Observed score (provisional)" : "Health score") + " | **" + e(s.score) +
+      (provisional ? "/100** (grade not verified)" : "/100 (" + e(s.grade) + ")**") + " |",
     "| Files enumerated | " + e(s.filesScanned) + " |",
     "| Checks passed | " + e(s.checksPassed) + "/" + e(s.checksTotal) + " |",
     "| Findings | " + e(s.findings) + " |"];

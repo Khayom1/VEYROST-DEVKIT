@@ -57,3 +57,21 @@ test("Markdown keeps finding numbers when some entries have no next step", () =>
   assert.match(steps, /2\. \*\*Finding 3:\*\* Update the example\./);
   assert.doesNotMatch(steps, /Finding 1:/);
 });
+
+
+test("Markdown never presents an incomplete or unknown scan grade as verified", () => {
+  const report = {
+    tool: "VEYROST-DEVKIT", generatedAt: "2026-12-28T00:00:00Z",
+    summary: { score: 97, grade: "A", filesScanned: 1, checksPassed: 1, checksTotal: 1, findings: 0 },
+    checks: [], findings: [],
+  };
+  const incomplete = { complete: false, counts: { filesRead: 1, bytesRead: 12 },
+    issues: [{ code: "fixture", path: "fixture.txt" }] };
+  for (const coverage of [undefined, incomplete]) {
+    const rendered = renderMarkdown({ ...report, coverage });
+    assert.match(rendered, /Observed score \(provisional\) \| \*\*97\/100\*\* \(grade not verified\)/);
+    assert.doesNotMatch(rendered, /97\/100 \(A\)/);
+  }
+  const complete = { ...incomplete, complete: true, issues: [] };
+  assert.match(renderMarkdown({ ...report, coverage: complete }), /Health score \| \*\*97\/100 \(A\)\*\*/);
+});
