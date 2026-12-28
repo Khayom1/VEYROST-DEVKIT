@@ -122,6 +122,11 @@ Incomplete has priority over finding thresholds and failOn none. A comparison ne
 ## Configuration
 
 The default filename is veyrost.config.json in the target repository. An explicit --config path is resolved against that repository unless absolute. A user-selected external config remains bounded and must be a readable UTF-8 regular file; symlink config files are refused. Missing default config uses defaults. Missing explicit config, malformed JSON, unsupported keys or invalid values return 2.
+If an explicitly selected config is reported missing even though it exists
+in the shell directory, remember that the target directory is the base.
+Use the path relative to that target or the absolute path to the intended
+file; do not copy it into the project just to resolve the error. A missing
+explicit file never silently falls back to defaults or creates an artifact.
 
 Relative paths do not all use the same starting directory. For example, from the parent of `project/`:
 

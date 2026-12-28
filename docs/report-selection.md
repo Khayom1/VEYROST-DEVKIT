@@ -57,6 +57,15 @@ repeatable handoff. A timestamp and version describe the observation, not
 its authenticity or current project state. Do not substitute the current
 time or installed tool version when an older artifact lacks that metadata.
 
+A scan scorecard with `INCOMPLETE` reports a known coverage problem;
+`UNKNOWN` on newer revisions means verifiable coverage metadata is absent.
+Both withhold the verified letter grade. In standalone SVG and badges the
+provisional observed score remains in the accessible description rather than
+as a visually final grade. In HTML the provisional score remains visible
+with a qualification. Neither status permits a clean gate, and a badge is
+not a substitute for the full evidence. Older images may combine incomplete
+and unknown under one label; inspect the original report when in doubt.
+
 ## Read the decision before the numbers
 
 For a local POSIX or PowerShell terminal handoff, see the
