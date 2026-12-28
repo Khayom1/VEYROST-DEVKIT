@@ -123,7 +123,14 @@ A change can pass comparison while the project still fails the strict scanner. F
 
 ## Choose the HTML report language
 
-Both the scanner and saved-snapshot comparison can generate an offline HTML interface in English (`en`, default), Tajik (`tg`), Russian (`ru`), Uzbek Latin (`uz`), Turkish (`tr`), Spanish (`es`), French (`fr`), German (`de`) and Portuguese (`pt`). Select a language explicitly when generating the report:
+The scanner and saved-snapshot comparison provide an offline HTML interface. The original nine interface locales are English (`en`, default), Tajik (`tg`), Russian (`ru`), Uzbek Latin (`uz`), Turkish (`tr`), Spanish (`es`), French (`fr`), German (`de`) and Portuguese (`pt`).
+
+Newer source revisions may also list Italian (`it`), Indonesian (`id`), Azerbaijani Latin (`az`), Simplified Chinese (`zh`), Hindi (`hi`) and Japanese (`ja`). Translated installation guides do not establish installed interface support. Check the actual help for the command you will use:
+
+    veyrost-devkit --help
+    veyrost-review compare --help
+
+Choose a code listed for HTML reports in that help. These examples use base interface locales:
 
     veyrost-devkit ./project --format html --locale tg --output ./project-report-tg.html
     veyrost-review compare ./before.json ./after.json --format html --locale ru --output ./review-ru.html
