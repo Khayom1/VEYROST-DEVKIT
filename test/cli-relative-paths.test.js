@@ -46,3 +46,11 @@ test("relative config starts at the target while evidence paths start at the she
   assert.equal(read(comparison).status, "pass");
   assert.equal(fs.existsSync(path.join(project, "review-artifacts")), false);
 });
+
+test("scanner help explains the two relative path bases", () => {
+  const result = spawnSync(process.execPath, [scanner, "--help"], {encoding: "utf8", timeout: 10000});
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /Relative --config paths start at the target directory\./);
+  assert.match(result.stdout, /Relative --output paths start at the current working directory\./);
+});

@@ -27,6 +27,8 @@ export function renderHelp() {
     "  veyrost-devkit --json -- -project",
     "",
     "Choose one report format; conflicting --format/--json options are rejected.",
+    "Relative --config paths start at the target directory.",
+    "Relative --output paths start at the current working directory.",
     "Output parent directories must exist. Existing files and output symlinks are refused.",
     "Exit: 0 below threshold; 1 findings/strict; 2 invalid use; 3 internal; 4 incomplete.",
     "Use veyrost-review --help for portable snapshots and before/after review.",
