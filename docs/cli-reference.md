@@ -189,4 +189,11 @@ with administrator privileges. Recent revisions distinguish denied access
 from an unavailable parent; older revisions may show a more generic output
 error. A failed save returns exit 2 and is not a passing review.
 
+Recent revisions also distinguish a read-only filesystem from full storage
+or an exhausted storage quota. For read-only output, choose another writable
+existing local directory; do not change permissions on the scanned source.
+For full storage or quota, free space only in files you intend to remove or
+choose another destination. A failed publication does not replace existing
+evidence and cannot establish a successful scan or review.
+
 Snapshot and scanner output must be outside the scanned repository. Compare inputs contain no absolute root, so comparison output cannot enforce a former scan boundary; use the same external artifacts directory. No existing source or evidence file is overwritten.
