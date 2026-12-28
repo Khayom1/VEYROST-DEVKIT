@@ -103,6 +103,8 @@ The original scanner and formats remain available:
 
 In these examples the output is beside, not inside, the scanned project directory. The scanner gates all observed findings at the configured threshold; the review command gates changes between complete compatible snapshots.
 
+For a whole-project visual scorecard, use the scanner's SVG or badge format. For a small before/after handoff, use the review command's compact comparison formats instead. The [artifact selection guide](docs/report-selection.md#choose-between-a-scanner-and-a-saved-review) explains which metadata travels with each report and why it cannot replace the original evidence.
+
 For shell scripts, recent source revisions support an explicit quiet save. First check that `veyrost-devkit --help` lists `--quiet-save`, then use:
 
     veyrost-devkit ./project --json --output ./project-report.json --quiet-save
