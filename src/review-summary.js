@@ -4,15 +4,22 @@ function coverageLine(label, coverage) {
   return `${label} coverage: ${status} · ${filesRead}/${filesDiscovered} files read · ${bytesRead} bytes`;
 }
 
+// Keep both observed scores, but never present an incomparable delta as verified progress.
+export function humanScoreChange(score) {
+  const pair = `${score.before} → ${score.after}`;
+  if (score.provisional) return pair + " [PROVISIONAL] — This is not a verified score change.";
+  const delta = score.delta >= 0 ? "+" + score.delta : score.delta;
+  return pair + " (" + delta + ")";
+}
+
 // Use the already computed comparison, never recompute a gate from the display.
 export function renderTextSummary(result, decision) {
   const { score, counts, before, after, reasons } = result;
-  const delta = score.delta >= 0 ? "+" + score.delta : score.delta;
   return [
     "VEYROST REVIEW — " + result.status.toUpperCase(),
     decision,
     `Exit code: ${result.exitCode} · threshold: ${result.failOn}`,
-    `Score: ${score.before} → ${score.after} (${delta})${score.provisional ? " [PROVISIONAL]" : ""}`,
+    "Score: " + humanScoreChange(score),
     `Introduced ${counts.introduced} · worsened ${counts.worsened} · persisting ${counts.persisting} · resolved ${counts.resolved} · unobserved ${counts.unobserved}`,
     ...(reasons.length ? ["Reasons: " + reasons.join(", ")] : []),
     coverageLine("Before", before.coverage),

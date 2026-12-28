@@ -63,6 +63,23 @@ test("comparison HTML describes score changes in words and marks incomplete obse
     assert.ok(plain.includes(movement(json.score.delta)), plain);
     if (exit === 4) assert.doesNotMatch(plain, /increased|decreased|no change/i);
     const text = run(exit, ...compare, "text");
-    assert.ok(text.includes("Score: " + json.score.before + " → " + json.score.after));
+    const summaryText = run(exit, ...compare, "summary");
+    const markdown = run(exit, ...compare, "markdown");
+    const scoreLines = [text, summaryText, markdown].map(output =>
+      output.split("\n").find(line => /^(?:Score:|\*\*Score:\*\*) /.test(line)));
+    for (const line of scoreLines) {
+      assert.ok(line, "human report contains a score line");
+      assert.ok(line.includes(json.score.before + " → " + json.score.after), line);
+      if (exit === 4) {
+        assert.match(line, /provisional/i);
+        assert.match(line, /not a verified score change/);
+        assert.doesNotMatch(line, /\([+-]\d+\)/);
+      } else {
+        assert.doesNotMatch(line, /provisional|not a verified score change/i);
+      }
+    }
+    const delta = json.score.delta >= 0 ? "+" + json.score.delta : String(json.score.delta);
+    if (exit !== 4) for (const line of scoreLines.slice(0, 2)) assert.ok(line.includes("(" + delta + ")"));
+    assert.equal(JSON.parse(run(exit, ...compare, "json")).score.delta, json.score.delta);
   }
 });

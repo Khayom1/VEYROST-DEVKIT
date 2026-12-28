@@ -1,4 +1,4 @@
-import { renderTextSummary, renderJsonSummary } from "./review-summary.js";
+import { renderTextSummary, renderJsonSummary, humanScoreChange } from "./review-summary.js";
 import { htmlText, htmlDocumentLanguage, htmlLocaleFontCss } from "./html-locale.js";
 
 /** Escape terminal controls and bidirectional overrides without concealing their presence. */
@@ -239,8 +239,7 @@ function coverageGroups(result, locale) {
 function renderText(result) {
   const lines = ["VEYROST REVIEW — " + result.status.toUpperCase(),decision(result),
     "Exit code: " + result.exitCode + " · threshold: " + result.failOn,
-    "Score: " + result.score.before + " → " + result.score.after + " (" + (result.score.delta >= 0 ? "+" : "") +
-      result.score.delta + ")" + (result.score.provisional ? " [PROVISIONAL]" : ""),
+    "Score: " + humanScoreChange(result.score),
     "Introduced " + result.counts.introduced + " · worsened " + result.counts.worsened +
       " · persisting " + result.counts.persisting + " · resolved " + result.counts.resolved + " · unobserved " + result.counts.unobserved];
   if (result.reasons.length) lines.push("Reasons: " + result.reasons.join(", "));
@@ -261,7 +260,7 @@ function renderText(result) {
 function renderMarkdown(result) {
   const lines = ["# VEYROST review — " + result.status.toUpperCase(),"",decision(result),"",
     "**Exit code:** " + result.exitCode + " · **Threshold:** " + result.failOn,
-    "**Score:** " + result.score.before + " → " + result.score.after + (result.score.provisional ? " (provisional)" : ""),"",
+    "**Score:** " + (result.score.provisional ? humanScoreChange(result.score) : result.score.before + " → " + result.score.after),"",
     "| Classification | Occurrences |","|---|---:|"];
   for (const [key,title] of GROUPS) lines.push("| " + safeMarkdown(title) + " | " + result[key].length + " |");
   if (result.reasons.length) lines.push("","**Reasons:** " + result.reasons.map(safeMarkdown).join(", "));
