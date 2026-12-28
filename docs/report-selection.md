@@ -62,8 +62,11 @@ A scan scorecard with `INCOMPLETE` reports a known coverage problem;
 Both withhold the verified letter grade. In standalone SVG and badges the
 provisional observed score remains in the accessible description rather than
 as a visually final grade. In HTML the provisional score remains visible
-with a qualification. Neither status permits a clean gate, and a badge is
-not a substitute for the full evidence. Older images may combine incomplete
+with a qualification. Newer Markdown and terminal scanner reports also
+retain the observed number but mark the letter grade as unverified.
+If an older renderer still displays a letter beside a provisional score,
+do not treat it as a verified grade. Neither status permits a clean gate,
+and a badge is not a substitute for the full evidence. Older images may combine incomplete
 and unknown under one label; inspect the original report when in doubt.
 
 ## Read the decision before the numbers
