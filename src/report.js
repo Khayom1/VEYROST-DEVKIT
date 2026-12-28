@@ -12,8 +12,12 @@ export function formatTerminal(report) {
   const findingCount=s.findings ?? report.findings?.length ?? 0;
   const highCount=(s.severity?.critical ?? 0)+(s.severity?.high ?? 0);
   const provisional=coverageStatus(report)!=="COMPLETE";
-  const capturedAt = typeof report.generatedAt === "string" ? Date.parse(report.generatedAt) : NaN;
-  const captureLabel = Number.isFinite(capturedAt) ? new Date(capturedAt).toISOString() : "not available";
+  const recorded = report.generatedAt;
+  const capturedAt = typeof recorded === "string" &&
+    /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(recorded) ? Date.parse(recorded) : NaN;
+  const canonical = Number.isFinite(capturedAt) && new Date(capturedAt).toISOString();
+  const captureLabel = canonical && (canonical === recorded || canonical === recorded.replace(/Z$/, ".000Z"))
+    ? canonical : "not available";
   const lines=["","VEYROST-DEVKIT — Repository Health Report","========================================",
     "Captured (UTC): "+captureLabel,
     "Tool version: "+safeTerminal(report.version || "not available"),
