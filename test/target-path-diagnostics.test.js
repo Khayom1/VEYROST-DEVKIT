@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { describeTargetStatError } from "../src/target-diagnostic.js";
 
 for (const [entry, extra, prefix] of [
   ["cli.js", [], "VEYROST-DEVKIT"],
@@ -40,3 +41,16 @@ for (const [entry, extra, prefix] of [
     }
   });
 }
+
+test("target access errors are actionable without exposing paths or OS details", () => {
+  for (const code of ["EACCES", "EPERM"]) {
+    assert.equal(describeTargetStatError({ code, message: "private OS detail" }),
+      "Target directory access was denied. Check that you have permission to read it.");
+  }
+  assert.equal(describeTargetStatError({code: "ELOOP", message: "private OS detail"}),
+    "Target path contains a symbolic-link loop. Choose a path without a loop.");
+  assert.equal(describeTargetStatError({code: "ENAMETOOLONG"}),
+    "Target path is too long for the operating system. Use a shorter path.");
+  assert.equal(describeTargetStatError({code: "EIO", message: "private OS detail"}),
+    "Target directory is unavailable.");
+});
