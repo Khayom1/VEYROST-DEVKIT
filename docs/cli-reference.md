@@ -34,6 +34,15 @@ On revisions that list `--quiet-save` in scanner help, use it with one explicit 
 
 Choose one report format. Conflicting `--format` and `--json` selections exit 2 without writing a report; equivalent spellings such as `--json --format=json` still work.
 
+Switches such as `--json`, `--strict`, `--help` and `--version` do not take
+values. Omit a switch to disable it: `--strict=false` and `--json=true` are
+invalid, not boolean assignments. To choose JSON, pass `--json` or
+`--format=json`. To choose ordinary scanning, omit `--strict`. Newer
+revisions name the offending switch without printing its supplied value;
+older revisions may report an unknown option. Either form of the error
+returns exit 2 before scanning or saving. This does not change the meaning
+of an explicit path following the `--` separator.
+
 Use `--` to end options before a dash-prefixed DIRECTORY; place options before the separator. For dash-prefixed output filenames, use `--output=-report.json`, `-o=-report.json`, or `--output ./-report.json` from outside the scanned directory. Separated option values cannot consume another option or the separator itself. Empty option values and unknown arguments are errors. Unknown options, unsupported format values and extra positional arguments receive a usage hint without repeating the arbitrary supplied text. Specify `--config` only once: a repeated configuration argument returns exit 2 instead of silently choosing the last file. Specify the output option only once: repeats of either alias return exit 2 without writing a file.
 
 If the receiving program closes a stdout pipe before the scanner finishes writing, the scanner stops without a stack trace. It returns 1 if the scan otherwise succeeded, or keeps the existing nonzero result.

@@ -102,6 +102,19 @@ It keeps the result with the report rather than treating a save notice as a pass
    of threshold-matching regressions is not a universal quality rating.
    The `score.provisional` flag and incomplete/unobserved markers matter.
 
+   A numerical difference between observed scores is not a verified
+   improvement or regression when `score.provisional` is true. Recent
+   full text, compact text (`summary`) and full Markdown comparison
+   renderers retain both observed scores and explicitly state
+   "This is not a verified score change." without displaying a signed
+   delta for that case. HTML gives the same qualification. Older text
+   renderers may show the arithmetic difference beside a provisional
+   marker; do not interpret it as verified progress. Machine JSON keeps
+   the existing numeric `score.delta` and `score.provisional` fields.
+   In automation, check `comparable` and `score.provisional` before
+   interpreting a delta, rather than extracting a number from human
+   report text. The comparison gate and exit status are unchanged.
+
 ### A small, verified example
 
 These are excerpts from ordinary synthetic documentation-only fixtures, not
