@@ -103,6 +103,16 @@ The original scanner and formats remain available:
 
 In these examples the output is beside, not inside, the scanned project directory. The scanner gates all observed findings at the configured threshold; the review command gates changes between complete compatible snapshots.
 
+### Choose the gate that matches your goal
+
+| Goal | Command | What a passing exit means |
+|---|---|---|
+| Check the whole observed project | `veyrost-devkit ./project` | Complete scan; no finding meets the configured threshold (high by default). |
+| Require a stricter baseline | `veyrost-devkit ./project --strict` | Complete scan; score at least 80 and no low-or-higher finding. |
+| Review a specific change | `veyrost-review compare before.json after.json --fail-on low` | Complete compatible snapshots; no introduced or worsened finding at low or higher. |
+
+A change can pass comparison while the project still fails the strict scanner. For example, repairing a README can resolve a documentation finding without paying down unrelated existing debt. The [local regression test](test/review-vs-strict-scan.test.js) exercises that exact distinction on a synthetic project. Incomplete evidence returns exit 4 rather than success. See [exit codes](docs/cli-reference.md#exit-codes) before automating either gate.
+
 ## Choose the HTML report language
 
 Both the scanner and saved-snapshot comparison can generate an offline HTML interface in English (`en`, default), Tajik (`tg`), Russian (`ru`), Uzbek Latin (`uz`), Turkish (`tr`), Spanish (`es`), French (`fr`), German (`de`) and Portuguese (`pt`). Select a language explicitly when generating the report:
