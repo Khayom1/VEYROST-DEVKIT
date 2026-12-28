@@ -55,6 +55,9 @@ export function loadConfig(root, explicitPath = null) {
   try { fs.lstatSync(selected); }
   catch (error) {
     if (!explicitPath && error.code === "ENOENT") return defaultConfig();
+    if (explicitPath && error.code === "ENOENT") {
+      throw new ConfigurationError("Configuration file is unavailable. Relative --config paths are resolved from the target directory; use an absolute path for a file elsewhere.");
+    }
     throw new ConfigurationError("Configuration file is unavailable.");
   }
   // An explicit external configuration is operator-selected, but remains bounded
