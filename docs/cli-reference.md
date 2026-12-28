@@ -187,7 +187,13 @@ outside the scanned repository for scanner or snapshot output. Use a new
 filename instead of changing permissions on the source project or retrying
 with administrator privileges. Recent revisions distinguish denied access
 from an unavailable parent; older revisions may show a more generic output
-error. A failed save returns exit 2 and is not a passing review.
+error. On a revision with bounded parent-recheck diagnostics, the
+same guidance is used if the parent becomes unavailable or inaccessible
+between initial validation and the write's second parent check. That
+second-check failure occurs before a temporary artifact is opened; the
+diagnostic does not echo the private parent path. Select a stable,
+existing local destination rather than retrying with elevated access.
+A failed save returns exit 2 and is not a passing review.
 
 Recent revisions also distinguish a read-only filesystem from full storage
 or an exhausted storage quota. For read-only output, choose another writable
