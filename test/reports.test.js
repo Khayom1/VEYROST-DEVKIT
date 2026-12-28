@@ -35,10 +35,10 @@ test("SVG report and badge contain accessible labels and bounded values",()=>{
   const complete = { complete: true, issues: [] };
   const svg = renderSvg({ ...sample, coverage: complete });
   assert.match(svg, /role="img" aria-labelledby="title" aria-describedby="desc"/);
-  assert.match(svg, /<title id="title">VEYROST-DEVKIT health score<\/title><desc id="desc">Repository health score 88 out of 100, grade B\.<\/desc>/);
+  assert.match(svg, /<title id="title">VEYROST-DEVKIT health score<\/title><desc id="desc">Repository health score 88 out of 100, grade B\. Captured UTC: 2026-11-11T10:00:00\.000Z · Tool version: not available<\/desc>/);
   const incomplete = renderSvg(sample);
   assert.match(incomplete, /<title id="title">Incomplete VEYROST-DEVKIT health scorecard<\/title>/);
-  assert.match(incomplete, /<desc id="desc">INCOMPLETE scan\. Provisional observed score 88 out of 100\. No verified grade was assigned\.<\/desc>/);
+  assert.match(incomplete, /<desc id="desc">INCOMPLETE scan\. Provisional observed score 88 out of 100\. No verified grade was assigned\. Captured UTC: 2026-11-11T10:00:00\.000Z · Tool version: not available<\/desc>/);
   assert.match(renderBadge(140,"A"),/100\/100/);
 });
 

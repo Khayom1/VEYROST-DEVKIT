@@ -1,4 +1,10 @@
 import { safeHtml as escapeHtml, coverageStatus } from "./review-render.js";
+function recordedCaptureTime(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)) return "not available";
+  const parsed = Date.parse(value);
+  const canonical = Number.isFinite(parsed) && new Date(parsed).toISOString();
+  return canonical === value || canonical === value.replace(/Z$/, ".000Z") ? canonical : "not available";
+}
 export function renderSvg(report) {
   const score = Math.max(0, Math.min(100, Number(report.summary.score) || 0));
   const complete = coverageStatus(report) === "COMPLETE";
@@ -7,6 +13,9 @@ export function renderSvg(report) {
   const accessibleName = complete ? title + " health score" : "Incomplete " + title + " health scorecard";
   const accessibleDetail = complete ? "Repository health score " + score + " out of 100, grade " + grade + "." :
     "INCOMPLETE scan. Provisional observed score " + score + " out of 100. No verified grade was assigned.";
+  // Keep the compact card bounded; only display a recorded version in its normal token form.
+  const version = typeof report.version === "string" && /^[0-9][0-9A-Za-z.+-]{0,31}$/.test(report.version) ? report.version : "not available";
+  const provenance = "Captured UTC: " + recordedCaptureTime(report.generatedAt) + " · Tool version: " + version;
   const label = complete ? escapeHtml(report.summary.label || "Repository health") : "INCOMPLETE SCAN";
   const circumference = 2 * Math.PI * 112;
   const dash = complete ? (score / 100) * circumference : 0;
@@ -16,7 +25,7 @@ export function renderSvg(report) {
   // Mobile browsers can scale a wide layout viewport down to a small touch display.
   // Forced colors uses the system palette; a narrow track and thick arc remain distinct without hue.
   return '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-labelledby="title" aria-describedby="desc">' +
-    '<title id="title">' + accessibleName + '</title><desc id="desc">' + accessibleDetail + '</desc>' +
+    '<title id="title">' + accessibleName + '</title><desc id="desc">' + accessibleDetail + ' ' + escapeHtml(provenance) + '</desc>' +
     '<style>svg:root{max-width:100%;height:auto}@media screen and (max-width:480px),screen and (pointer:coarse){.score-status-label{font-size:42px;font-weight:600}}' +
     '@media(forced-colors:active){.score-background{fill:Canvas}text{fill:CanvasText}.score-frame,.score-track,.score-arc{stroke:CanvasText}.score-track{stroke-width:4}.score-decoration{display:none}}' +
     '@keyframes scoreReveal{from{stroke-dasharray:0 ' + circumference + '}to{stroke-dasharray:' + dash + ' ' + circumference + '}}@keyframes pulse{0%,100%{r:8px}50%{r:13px}}@media(prefers-reduced-motion:no-preference){.score-arc{animation:scoreReveal 1.4s ease-out both}.pulse{animation:pulse 2.2s ease-in-out 2}}@media(prefers-reduced-motion:reduce){.score-arc,.pulse{animation:none}}</style>' +
@@ -33,6 +42,7 @@ export function renderSvg(report) {
     '<text x="470" y="350" fill="#ffffff" font-family="system-ui,sans-serif" font-size="92" font-weight="800">' + grade + '</text>' +
     '<text class="score-status-label" x="470" y="396" fill="#8ee7e0" font-family="system-ui,sans-serif" font-size="24">' + label + '</text>' +
     '<text x="64" y="490" fill="#8197b5" font-family="system-ui,sans-serif" font-size="16">' + escapeHtml(report.summary.filesScanned) + ' FILES · ' + escapeHtml(report.summary.checksPassed) + '/' + escapeHtml(report.summary.checksTotal) + ' CHECKS PASSED · GENERATED LOCALLY</text>' +
+    '<text class="score-provenance" x="64" y="515" fill="#c1cde0" font-family="system-ui,sans-serif" font-size="16">' + escapeHtml(provenance) + '</text>' +
     '<path class="score-decoration" d="M0 180H960" stroke="#294361" opacity=".6"/><path class="score-decoration" d="M35 0V540" stroke="#294361" opacity=".4"/>' +
     '<circle class="pulse score-decoration" cx="790" cy="110" r="8" fill="#74e6d3"/>' +
     '</svg>';
