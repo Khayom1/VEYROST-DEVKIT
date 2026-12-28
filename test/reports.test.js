@@ -37,8 +37,8 @@ test("SVG report and badge contain accessible labels and bounded values",()=>{
   assert.match(svg, /role="img" aria-labelledby="title" aria-describedby="desc"/);
   assert.match(svg, /<title id="title">VEYROST-DEVKIT health score<\/title><desc id="desc">Repository health score 88 out of 100, grade B\. Captured UTC: 2026-11-11T10:00:00\.000Z · Tool version: not available<\/desc>/);
   const incomplete = renderSvg(sample);
-  assert.match(incomplete, /<title id="title">Incomplete VEYROST-DEVKIT health scorecard<\/title>/);
-  assert.match(incomplete, /<desc id="desc">INCOMPLETE scan\. Provisional observed score 88 out of 100\. No verified grade was assigned\. Captured UTC: 2026-11-11T10:00:00\.000Z · Tool version: not available<\/desc>/);
+  assert.match(incomplete, /<title id="title">Unknown coverage: VEYROST-DEVKIT health scorecard<\/title>/);
+  assert.match(incomplete, /<desc id="desc">UNKNOWN coverage\. Provisional observed score 88 out of 100\. No verified grade was assigned\. Captured UTC: 2026-11-11T10:00:00\.000Z · Tool version: not available<\/desc>/);
   assert.match(renderBadge(140,"A"),/100\/100/);
 });
 
@@ -63,5 +63,28 @@ test("standalone SVG retains intrinsic dimensions and a readable small-screen st
   assert.match(svg, /svg:root\{max-width:100%;height:auto\}/);
   assert.match(svg, /\.score-status-label\{font-size:42px;font-weight:600\}/);
   assert.match(svg, /<text class="score-status-label"[^>]*>Good<\/text>/);
-  assert.match(renderSvg(sample), /<text class="score-status-label"[^>]*>INCOMPLETE SCAN<\/text>/);
+  assert.match(renderSvg(sample), /<text class="score-status-label"[^>]*>UNKNOWN COVERAGE<\/text>/);
+});
+
+test("scorecard and badge distinguish unknown coverage from confirmed partial coverage", () => {
+  const cases = [
+    [undefined, "UNKNOWN"],
+    [{complete:false,issues:[{code:"LIMIT"}]}, "INCOMPLETE"],
+    [{complete:true,issues:[]}, "COMPLETE"]
+  ];
+  for (const [coverage, status] of cases) {
+    const svg = renderSvg({...sample, coverage});
+    const badge = renderBadge(sample.summary.score, sample.summary.grade, coverage);
+    if (status === "COMPLETE") {
+      assert.match(badge, /88\/100 B<\/text>/);
+      assert.match(svg, /Repository health score 88 out of 100, grade B/);
+    } else {
+      const label = status === "UNKNOWN" ? "UNKNOWN COVERAGE" : "INCOMPLETE SCAN";
+      assert.match(svg, new RegExp('<text class="score-status-label"[^>]*>'+label+'</text>'));
+      assert.match(svg, /No verified grade was assigned/);
+      assert.match(badge, new RegExp('aria-label="'+status+' coverage, provisional observed score 88/100"'));
+      assert.match(badge, new RegExp('>'+status+'</text>'));
+      assert.doesNotMatch(badge, /88\/100 B/);
+    }
+  }
 });

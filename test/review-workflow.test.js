@@ -621,7 +621,7 @@ test("full SVG score covers the actual circle circumference and missing coverage
   const circumference=2*Math.PI*112;
   assert.ok(svg.includes('stroke-dasharray="'+circumference+" "+circumference+'"'));
   delete source.coverage;
-  assert.match(renderSvg(source),/INCOMPLETE/);
+  assert.match(renderSvg(source),/UNKNOWN COVERAGE/);
   assert.equal(summarizeReport(source).status,"incomplete");
 });
 

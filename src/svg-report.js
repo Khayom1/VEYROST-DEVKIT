@@ -7,16 +7,19 @@ function recordedCaptureTime(value) {
 }
 export function renderSvg(report) {
   const score = Math.max(0, Math.min(100, Number(report.summary.score) || 0));
-  const complete = coverageStatus(report) === "COMPLETE";
+  const status = coverageStatus(report);
+  const complete = status === "COMPLETE";
   const grade = complete ? escapeHtml(report.summary.grade) : "?";
   const title = escapeHtml(report.tool);
-  const accessibleName = complete ? title + " health score" : "Incomplete " + title + " health scorecard";
+  const accessibleName = complete ? title + " health score" :
+    (status === "UNKNOWN" ? "Unknown coverage: " : "Incomplete ") + title + " health scorecard";
   const accessibleDetail = complete ? "Repository health score " + score + " out of 100, grade " + grade + "." :
-    "INCOMPLETE scan. Provisional observed score " + score + " out of 100. No verified grade was assigned.";
+    (status === "UNKNOWN" ? "UNKNOWN coverage. " : "INCOMPLETE scan. ") +
+    "Provisional observed score " + score + " out of 100. No verified grade was assigned.";
   // Keep the compact card bounded; only display a recorded version in its normal token form.
   const version = typeof report.version === "string" && /^[0-9][0-9A-Za-z.+-]{0,31}$/.test(report.version) ? report.version : "not available";
   const provenance = "Captured UTC: " + recordedCaptureTime(report.generatedAt) + " · Tool version: " + version;
-  const label = complete ? escapeHtml(report.summary.label || "Repository health") : "INCOMPLETE SCAN";
+  const label = complete ? escapeHtml(report.summary.label || "Repository health") : status === "UNKNOWN" ? "UNKNOWN COVERAGE" : "INCOMPLETE SCAN";
   const circumference = 2 * Math.PI * 112;
   const dash = complete ? (score / 100) * circumference : 0;
   // A round cap paints a dot even for a zero-length SVG dash. Keep only the track in that state.
