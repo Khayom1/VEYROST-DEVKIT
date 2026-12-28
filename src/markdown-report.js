@@ -1,9 +1,16 @@
 import { safeMarkdown as e, coverageNotice, coverageStatus } from "./review-render.js";
+function captureTime(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)) return "not available";
+  const parsed = Date.parse(value);
+  const canonical = Number.isFinite(parsed) && new Date(parsed).toISOString();
+  return canonical === value || canonical === value.replace(/Z$/, ".000Z") ? canonical : "not available";
+}
 export function renderMarkdown(report) {
   const s = report.summary;
   const provisional = coverageStatus(report) !== "COMPLETE";
   const lines = ["# " + e(report.tool) + " — Repository Health", "", "> " + e(coverageNotice(report)), "",
-    "Generated: " + e(report.generatedAt), "", "## Summary", "", "| Metric | Result |", "|---|---:|",
+    "Captured (UTC): " + captureTime(report.generatedAt), "",
+    "Tool version: " + e(report.version || "not available"), "", "## Summary", "", "| Metric | Result |", "|---|---:|",
     "| " + (provisional ? "Observed score (provisional)" : "Health score") + " | **" + e(s.score) + "/100 (" + e(s.grade) + ")** |",
     "| Files enumerated | " + e(s.filesScanned) + " |",
     "| Checks passed | " + e(s.checksPassed) + "/" + e(s.checksTotal) + " |",
