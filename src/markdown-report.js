@@ -24,7 +24,8 @@ export function renderMarkdown(report) {
   const actions = available.slice(0,12);
   if (provisional) lines.push("Resolve coverage issues and scan again before using a gate.", "");
   if (!actions.length) {
-    if (!provisional) lines.push("Keep checks passing and review changes regularly.");
+    if (report.findings.length) lines.push("Review the observed findings; no specific recommendations were recorded.");
+    else if (!provisional) lines.push("Keep checks passing and review changes regularly.");
   } else {
     if (available.length > actions.length) lines.push("Only the first 12 available recommendations are shown below, in finding order.", "");
     actions.forEach(({item, number}, i) => lines.push((i+1) + ". **Finding " + number + ":** " + e(item.recommendation)));
