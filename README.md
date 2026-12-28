@@ -137,7 +137,7 @@ The language choice translates interface headings, labels, navigation, status ex
 
 Create a bounded JSON configuration in the target project or pass an explicit file. See [CLI reference](docs/cli-reference.md) for every limit, default, hard cap and exit code, and [the example configuration](examples/veyrost.config.json).
 
-The public health score is normalized to 0–100 across nine checks worth 105 possible raw points. A changelog contributes five raw points. A score is a maintenance aid, not a security certification; incomplete scans have only provisional observed scores. See [Scoring](docs/scoring.md).
+The public health score is normalized to 0–100 across nine checks worth 105 possible raw points. A changelog contributes five raw points. A score is a maintenance aid, not a security certification; incomplete scans or reports without verifiable coverage metadata have only provisional observed scores. See [Scoring](docs/scoring.md).
 
 "Complete" means complete for the declared local policy. Default excluded directories, root ignore patterns, unsupported file types and symlink exclusions still limit scope. The tool does not inspect Git history, execute tests, validate live credentials or certify security.
 
