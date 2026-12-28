@@ -6,6 +6,12 @@ export class OutputError extends Error {
   constructor(message) { super(message); this.name = "OutputError"; }
 }
 
+function outputStorageDiagnostic(code) {
+  if (code === "EROFS") return "Output filesystem is read-only. Choose a writable existing local directory.";
+  if (code === "ENOSPC" || code === "EDQUOT") return "Output storage is full or its quota is exhausted. Free space or choose another existing local directory.";
+  return null;
+}
+
 function sameFile(a, b) { return a.dev === b.dev && a.ino === b.ino; }
 function inside(root, target) {
   const relative = path.relative(root, target);
@@ -51,6 +57,8 @@ export function validateOutputPath(filePath, options = {}) {
   } catch (error) {
     if (error instanceof OutputError) throw error;
     if (error?.code === "EACCES" || error?.code === "EPERM") throw new OutputError("Output path access was denied. Choose a writable existing local directory.");
+    const storage = outputStorageDiagnostic(error?.code);
+    if (storage) throw new OutputError(storage);
     throw new OutputError("Output directory is unavailable. Create an existing directory without symbolic links and try again.");
   }
 }
@@ -85,6 +93,8 @@ export function writeOutput(filePath, content, options = {}) {
     if (error instanceof OutputError) throw error;
     if (error.code === "EEXIST") throw new OutputError("Output already exists. Choose a new filename; files are never overwritten.");
     if (error?.code === "EACCES" || error?.code === "EPERM") throw new OutputError("Output path access was denied. Choose a writable existing local directory.");
+    const storage = outputStorageDiagnostic(error?.code);
+    if (storage) throw new OutputError(storage);
     throw new OutputError("Could not publish output safely. Use an existing local directory that supports hard links.");
   } finally {
     if (descriptor !== null) fs.closeSync(descriptor);
