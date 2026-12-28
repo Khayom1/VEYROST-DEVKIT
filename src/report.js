@@ -18,7 +18,8 @@ export function formatTerminal(report) {
     "Captured (UTC): "+captureLabel,
     "Tool version: "+safeTerminal(report.version || "not available"),
     coverageNotice(report),
-    (provisional?"Observed score (provisional): ":"Health score: ")+safeTerminal(s.score)+"/100 (Grade "+safeTerminal(s.grade)+")",
+    (provisional?"Observed score (provisional): ":"Health score: ")+safeTerminal(s.score)+
+      (provisional?"/100 (grade not verified)":"/100 (Grade "+safeTerminal(s.grade)+")"),
     "Files enumerated: "+safeTerminal(s.filesScanned),
     "Findings: "+findingCount+" ("+highCount+" high/critical)"];
   if(report.coverage) {

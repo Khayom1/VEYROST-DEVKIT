@@ -182,4 +182,11 @@ Snapshots use a versioned envelope and schema-2 report. Input files are at most 
 
 Outputs are at most 64 MiB. Use --output with a new filename and an existing local parent directory. Directory-style output paths such as `report.json/`, `report.json/.`, `.`, `..` and `missing/child/..` are rejected with exit 2 before normalization and do not create a file. The writer refuses existing destinations, output symlinks and symlink parents, and publishes only a complete temporary file using an atomic hard link. There is no overwrite flag. Keep the destination directory stable while writing; choose another local directory if its filesystem does not support hard links.
 
+If output access is denied, choose a writable, existing local directory
+outside the scanned repository for scanner or snapshot output. Use a new
+filename instead of changing permissions on the source project or retrying
+with administrator privileges. Recent revisions distinguish denied access
+from an unavailable parent; older revisions may show a more generic output
+error. A failed save returns exit 2 and is not a passing review.
+
 Snapshot and scanner output must be outside the scanned repository. Compare inputs contain no absolute root, so comparison output cannot enforce a former scan boundary; use the same external artifacts directory. No existing source or evidence file is overwritten.
