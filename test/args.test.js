@@ -124,3 +124,15 @@ test("scanner writes a dash-prefixed report through the attached short output op
   assert.equal(run("-o=project/inside.json").status,2);
   assert(!fs.existsSync(path.join(repository,"inside.json")));
 });
+
+test("report help names the supported text and Markdown aliases",()=>{
+  const cli = fileURLToPath(new URL("../src/cli.js", import.meta.url));
+  const result = spawnSync(process.execPath,[cli,"--help"],{encoding:"utf8",timeout:10000});
+  assert.ifError(result.error);
+  assert.equal(result.status,0,result.stderr);
+  assert.match(result.stdout,/Aliases: terminal = text; md = markdown/);
+  for (const [alias,canonical] of [["terminal","text"],["md","markdown"]]) {
+    assert.equal(parseArgs(["--format",alias]).format,alias);
+    assert.equal(parseArgs(["--format",alias,"--format",canonical]).format,canonical);
+  }
+});

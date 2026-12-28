@@ -9,6 +9,7 @@ export function renderHelp() {
     "",
     "Options:",
     "  --format <type>    text, json, markdown, html, svg, badge",
+    "                     Aliases: terminal = text; md = markdown",
     "  --locale <code>    HTML interface: " + HTML_LOCALE_LIST + " (default en; --format html required)",
     "  --json             Shortcut for --format json",
     "  --output <file>, -o <file>  Write one NEW file outside the scanned directory (specify once)",
