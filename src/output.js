@@ -12,6 +12,14 @@ function outputStorageDiagnostic(code) {
   return null;
 }
 
+function outputPathError(error) {
+  if (error instanceof OutputError) return error;
+  if (error?.code === "EACCES" || error?.code === "EPERM") return new OutputError("Output path access was denied. Choose a writable existing local directory.");
+  const storage = outputStorageDiagnostic(error?.code);
+  if (storage) return new OutputError(storage);
+  return new OutputError("Output directory is unavailable. Create an existing directory without symbolic links and try again.");
+}
+
 function sameFile(a, b) { return a.dev === b.dev && a.ino === b.ino; }
 function inside(root, target) {
   const relative = path.relative(root, target);
@@ -55,11 +63,7 @@ export function validateOutputPath(filePath, options = {}) {
     }
     return target;
   } catch (error) {
-    if (error instanceof OutputError) throw error;
-    if (error?.code === "EACCES" || error?.code === "EPERM") throw new OutputError("Output path access was denied. Choose a writable existing local directory.");
-    const storage = outputStorageDiagnostic(error?.code);
-    if (storage) throw new OutputError(storage);
-    throw new OutputError("Output directory is unavailable. Create an existing directory without symbolic links and try again.");
+    throw outputPathError(error);
   }
 }
 
@@ -74,7 +78,9 @@ export function writeOutput(filePath, content, options = {}) {
   const target = validateOutputPath(filePath, options);
   const parent = path.dirname(target);
   const text = validateOutputSize(content);
-  const initialParent = checkParents(parent);
+  let initialParent;
+  try { initialParent = checkParents(parent); }
+  catch (error) { throw outputPathError(error); }
   const temporary = path.join(parent, ".veyrost-" + randomBytes(12).toString("hex") + ".tmp");
   let descriptor = null;
   try {
