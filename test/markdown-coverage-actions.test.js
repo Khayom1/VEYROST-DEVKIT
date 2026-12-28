@@ -35,3 +35,14 @@ test("complete coverage retains existing recommendation and clean-report guidanc
   assert.doesNotMatch(steps, /Resolve coverage issues/);
   assert.match(nextSteps({...report, coverage: complete, findings: []}), /Keep checks passing/);
 });
+
+test("observed findings without a recommendation still invite review", () => {
+  const complete = {...coverage, complete: true, issues: []};
+  const findings = [{severity: "info", title: "Example", message: "Ordinary note."}];
+  const steps = nextSteps({...report, coverage: complete, findings});
+  assert.match(steps, /Review the observed findings; no specific recommendations were recorded\./);
+  assert.doesNotMatch(steps, /Keep checks passing/);
+  const incomplete = nextSteps({...report, coverage, findings});
+  assert.match(incomplete, /Resolve coverage issues/);
+  assert.match(incomplete, /Review the observed findings/);
+});
