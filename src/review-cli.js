@@ -145,6 +145,9 @@ export function parseReviewArgs(argv) {
     [result.before,result.after] = positional;
     if (result.before === "") throw new UsageError("BEFORE.json path cannot be empty.");
     if (result.after === "") throw new UsageError("AFTER.json path cannot be empty.");
+    if (["svg","badge"].includes(result.format)) {
+      throw new UsageError("SVG score cards and badges are whole-project scanner formats. Run veyrost-devkit --help.");
+    }
     if (!["text","terminal","summary","summary-md","summary-json","json","markdown","md","html"].includes(result.format)) throw new UsageError("Comparison format must be text, summary, summary-md, summary-json, json, markdown or html.");
     if (result.locale !== undefined && !["html","summary","summary-md"].includes(result.format)) throw new UsageError("--locale requires --format html or summary (or summary-md).");
     if (result.locale !== undefined) {

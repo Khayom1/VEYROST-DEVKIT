@@ -21,6 +21,9 @@ export function parseArgs(argv) {
   let afterSeparator = false;
   let chosenFormat;
   function selectFormat(format) {
+    if (["summary","summary-md","summary-json"].includes(format)) {
+      throw new Error("Compact comparison summaries require veyrost-review compare. Run veyrost-review compare --help.");
+    }
     if (!reportFormats.has(format)) throw new Error("Unsupported format. Use --help for report formats.");
     const canonical = canonicalFormat(format);
     if (chosenFormat !== undefined && chosenFormat !== canonical) {
