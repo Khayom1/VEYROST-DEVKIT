@@ -20,6 +20,7 @@ For both the scanner and snapshot, a missing target returns exit 2. If the files
 | --format badge | Compact SVG badge |
 | --json | Shortcut for --format json |
 | --output FILE, -o FILE | Write one new file outside DIRECTORY; parent must already exist |
+| --quiet-save | With --output, omit the save acknowledgment; errors and exit codes remain (check installed help) |
 | --config FILE | Read bounded JSON config; relative to DIRECTORY unless absolute |
 | --strict | Fail on low-or-higher findings or score below 80; incomplete still returns 4 |
 | --help, -h | Usage and examples |
@@ -28,6 +29,8 @@ For both the scanner and snapshot, a missing target returns exit 2. If the files
 The terminal report previews at most ten recommended next steps and labels the preview when there are more. This display limit does not change the report result or exit code.
 
 Select one HTML locale at generation time; `--locale tg` and `--locale=tg` are equivalent. Omit the option for English. `--locale` is accepted only with `--format html` (scanner and `compare`), and unsupported or repeated locale values return exit 2 before writing a report. Raw evidence is not translated or changed. See [HTML report languages](review.md#html-report-languages).
+
+On revisions that list `--quiet-save` in scanner help, use it with one explicit `--output FILE`. No acknowledgment is written to stdout; the complete or incomplete report is still published with its normal exit status. Invalid options or output failures still return exit 2 and diagnostics. This does not sanitize report contents or permit overwriting an existing file. Without this flag, the destination acknowledgment is unchanged.
 
 Choose one report format. Conflicting `--format` and `--json` selections exit 2 without writing a report; equivalent spellings such as `--json --format=json` still work.
 
