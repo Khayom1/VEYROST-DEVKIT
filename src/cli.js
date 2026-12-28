@@ -47,7 +47,10 @@ try {
     catch (error) { throw new UsageError(describeConfigError(error)); }
     const report=analyzeRepository(root,config);
     const output=validateOutputSize(render(report,options.format,options.locale));
-    if (options.output) console.log("Report written to "+safeTerminal(writeOutput(options.output,output,{forbiddenRoots:[root]})));
+    if (options.output) {
+      const saved = writeOutput(options.output,output,{forbiddenRoots:[root]});
+      if (!options.quietSave) console.log("Report written to "+safeTerminal(saved));
+    }
     else process.stdout.write(output.endsWith("\n")?output:output+"\n");
     process.exitCode=getExitCode(report,options.strict,config.failOn);
   }

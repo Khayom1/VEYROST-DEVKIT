@@ -41,6 +41,11 @@ export function parseArgs(argv) {
     if (arg === "--version") throw new Error("Use --version by itself.");
     if (arg==="--help" || arg==="-h") result.help=true;
     else if (arg==="--strict") result.strict=true;
+    else if (arg==="--quiet-save" || arg.startsWith("--quiet-save=")) {
+      if (arg!=="--quiet-save") throw new Error("--quiet-save does not take a value.");
+      if (result.quietSave) throw new Error("Specify --quiet-save only once.");
+      result.quietSave=true;
+    }
     else if (arg === "--fail-on" || arg.startsWith("--fail-on=")) {
       throw new Error("Set failOn in veyrost.config.json or a --config file; --fail-on belongs to veyrost-review compare.");
     }
@@ -65,6 +70,7 @@ export function parseArgs(argv) {
     }
     else throw new Error("Unknown option. Use --help for supported options.");
   }
+  if (result.quietSave && !result.output && !result.help) throw new Error("--quiet-save requires --output FILE.");
   if (result.locale !== undefined && result.format !== "html" && !result.help) throw new Error("--locale requires --format html.");
   return result;
 }
