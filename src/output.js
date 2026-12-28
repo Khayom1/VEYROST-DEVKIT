@@ -50,6 +50,7 @@ export function validateOutputPath(filePath, options = {}) {
     return target;
   } catch (error) {
     if (error instanceof OutputError) throw error;
+    if (error?.code === "EACCES" || error?.code === "EPERM") throw new OutputError("Output path access was denied. Choose a writable existing local directory.");
     throw new OutputError("Output directory is unavailable. Create an existing directory without symbolic links and try again.");
   }
 }
@@ -83,6 +84,7 @@ export function writeOutput(filePath, content, options = {}) {
   } catch (error) {
     if (error instanceof OutputError) throw error;
     if (error.code === "EEXIST") throw new OutputError("Output already exists. Choose a new filename; files are never overwritten.");
+    if (error?.code === "EACCES" || error?.code === "EPERM") throw new OutputError("Output path access was denied. Choose a writable existing local directory.");
     throw new OutputError("Could not publish output safely. Use an existing local directory that supports hard links.");
   } finally {
     if (descriptor !== null) fs.closeSync(descriptor);
