@@ -11,7 +11,7 @@ export function renderMarkdown(report) {
   const lines = ["# " + e(report.tool) + " — Repository Health", "", "> " + e(coverageNotice(report)), "",
     "Captured (UTC): " + captureTime(report.generatedAt), "",
     "Tool version: " + e(report.version || "not available"), "", "## Summary", "", "| Metric | Result |", "|---|---:|",
-    "| " + (provisional ? "Observed score (provisional)" : "Health score") + " | **" + e(s.score) + "/100 (" + e(s.grade) + ")** |",
+    "| " + (provisional ? "Observed score (provisional)" : "Health score") + " | **" + e(s.score) + "/100 (" + (provisional ? "grade not verified" : e(s.grade)) + ")** |",
     "| Files enumerated | " + e(s.filesScanned) + " |",
     "| Checks passed | " + e(s.checksPassed) + "/" + e(s.checksTotal) + " |",
     "| Findings | " + e(s.findings) + " |"];
