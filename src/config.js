@@ -58,7 +58,19 @@ export function loadConfig(root, explicitPath = null) {
     if (explicitPath && error.code === "ENOENT") {
       throw new ConfigurationError("Configuration file is unavailable. Relative --config paths are resolved from the target directory; use an absolute path for a file elsewhere.");
     }
-    throw new ConfigurationError("Configuration file is unavailable.");
+    switch (error.code) {
+      case "ENOTDIR":
+        throw new ConfigurationError("A component of the configuration path is not a directory. Check the path.");
+      case "ENAMETOOLONG":
+        throw new ConfigurationError("Configuration path is too long for the operating system. Use a shorter path.");
+      case "EACCES":
+      case "EPERM":
+        throw new ConfigurationError("Configuration file access was denied. Check that you have permission to read it.");
+      case "ELOOP":
+        throw new ConfigurationError("Configuration path contains a symbolic-link loop. Choose a path without a loop.");
+      default:
+        throw new ConfigurationError("Configuration file is unavailable.");
+    }
   }
   // An explicit external configuration is operator-selected, but remains bounded
   // and cannot be a symlink. Repository-default configuration stays under root.
