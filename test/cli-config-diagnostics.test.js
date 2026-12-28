@@ -12,7 +12,7 @@ const commands = [
   {name:"snapshot", args:["src/review-cli.js","snapshot"], prefix:"VEYROST REVIEW"}
 ];
 const cases = [
-  {name:"missing", contents:null, message:"Configuration file is unavailable."},
+  {name:"missing", contents:null, message:"Configuration file is unavailable. Relative --config paths are resolved from the target directory; use an absolute path for a file elsewhere."},
   {name:"malformed", contents:`{"limit": ${privateMarker}`, message:"Configuration is not valid JSON."},
   {name:"oversized", contents:" ".repeat(65537), message:"Configuration exceeds the 65536-byte limit."},
   {name:"invalid-value", contents:JSON.stringify({maxFiles:privateMarker}),
@@ -44,6 +44,19 @@ for (const {name, args, prefix} of commands) {
       assert.equal(result.stdout, "");
       assert.equal(fs.existsSync(artifact), false);
     }
+    const callerConfig = path.join(cwd, "caller-only.json");
+    fs.writeFileSync(callerConfig, JSON.stringify({maxFiles: 100}));
+    const unresolved = run("--config", "caller-only.json");
+    assert.equal(unresolved.status, 2);
+    assert.match(unresolved.stderr, /Relative --config paths are resolved from the target directory/);
+    assert.doesNotMatch(unresolved.stderr, /caller-only/);
+    assert.equal(fs.existsSync(artifact), false);
+    const absolute = run("--config", callerConfig);
+    assert.equal(absolute.status, 0, absolute.stderr);
+    assert.ok(fs.existsSync(artifact));
+    fs.unlinkSync(artifact);
+    assert.equal(fs.readFileSync(callerConfig, "utf8"), JSON.stringify({maxFiles: 100}));
+
     // A missing implicit config remains valid; no override is required.
     const result = run();
     assert.ifError(result.error);
