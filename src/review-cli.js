@@ -25,6 +25,10 @@ function isCompactHumanReview(options) {
   return options.command === "inspect" ? ["text","markdown"].includes(options.format) :
     options.command === "compare" && ["summary","summary-md"].includes(options.format);
 }
+function rejectAttachedSwitch(arg) {
+  const match = /^(--help|-h|--version|--json)=/.exec(arg);
+  if (match) throw new UsageError(match[1] + " does not take a value.");
+}
 function requireValue(option, value, separated) {
   if (!value || (separated && value.startsWith("-"))) throw new UsageError(option + " requires a value (use = or ./ for dash-prefixed paths).");
   return value;
@@ -32,6 +36,7 @@ function requireValue(option, value, separated) {
 export function parseReviewArgs(argv) {
   const result = {command:null,target:".",input:null,before:null,after:null,output:null,config:null,format:"text",failOn:"high",help:false,version:false};
   if (!argv.length) { result.help = true; return result; }
+  rejectAttachedSwitch(argv[0]);
   if (argv.length === 1 && ["--help","-h"].includes(argv[0])) { result.help = true; return result; }
   if (argv[0] === "--version") {
     if (argv.length !== 1) throw new UsageError(standaloneVersion);
@@ -53,6 +58,7 @@ export function parseReviewArgs(argv) {
   if (result.command === "guide") {
     for (let index = 1; index < argv.length; index += 1) {
       const arg = argv[index];
+      rejectAttachedSwitch(arg);
       if (["--help","-h"].includes(arg)) { result.help = true; continue; }
       if (arg === "--locales") {
         if (result.listLocales) throw new UsageError("An option was supplied more than once.");
@@ -81,6 +87,7 @@ export function parseReviewArgs(argv) {
   for (let index = 1; index < argv.length; index += 1) {
     const arg = argv[index];
     if (!afterSeparator && arg === "--") { afterSeparator = true; continue; }
+    if (!afterSeparator) rejectAttachedSwitch(arg);
     if (!afterSeparator && arg === "--version") throw new UsageError(standaloneVersion);
     if (!afterSeparator && ["--help","-h"].includes(arg)) { result.help = true; continue; }
     if (!afterSeparator && arg.startsWith("-")) {
