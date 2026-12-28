@@ -20,7 +20,7 @@ export function formatTerminal(report) {
     ? canonical : "not available";
   const lines=["","VEYROST-DEVKIT — Repository Health Report","========================================",
     "Captured (UTC): "+captureLabel,
-    "Tool version: "+safeTerminal(report.version || "not available"),
+    "Tool version: "+safeTerminal(typeof report.version === "string" && report.version.trim() ? report.version : "not available"),
     coverageNotice(report),
     (provisional?"Observed score (provisional): ":"Health score: ")+safeTerminal(s.score)+
       (provisional?"/100 (grade not verified)":"/100 (Grade "+safeTerminal(s.grade)+")"),
