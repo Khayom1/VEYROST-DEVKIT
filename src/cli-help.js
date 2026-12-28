@@ -30,7 +30,10 @@ export function renderHelp() {
     "Relative --config paths start at the target directory.",
     "Relative --output paths start at the current working directory.",
     "Output parent directories must exist. Existing files and output symlinks are refused.",
-    "Exit: 0 below threshold; 1 findings/strict; 2 invalid use; 3 internal; 4 incomplete.",
+    "Exit 0: complete scan passes the configured finding gate (default: high).",
+    "Exit 1: finding gate or strict score fails; 2: invalid use; 3: internal error.",
+    "Exit 4: incomplete scan, even when failOn is none or --strict is set.",
+    "Exit 0 does not mean no findings. Set failOn in the configuration file.",
     "Use veyrost-review --help for portable snapshots and before/after review.",
     "Scanning is local. Results are advisory and heuristic."
   ].join("\n");
