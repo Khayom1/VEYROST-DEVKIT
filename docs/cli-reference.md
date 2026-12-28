@@ -128,6 +128,25 @@ Use the path relative to that target or the absolute path to the intended
 file; do not copy it into the project just to resolve the error. A missing
 explicit file never silently falls back to defaults or creates an artifact.
 
+### Recover from configuration path errors
+
+The scanner and snapshot command use the same configuration loader. A
+configuration path failure returns exit 2 before a report or snapshot is
+published. Recent source revisions distinguish these cases:
+
+| Diagnostic | What to check |
+|---|---|
+| A component of the configuration path is not a directory | A parent component may be a regular file. Select the actual configuration file in an existing directory. |
+| Configuration path is too long | Use a shorter existing path to the same intended file. |
+| Configuration file access was denied | Confirm that the intended file is readable using the normal account and permissions. |
+| Configuration path contains a symbolic-link loop | Choose a direct path without a loop; the config file itself must not be a symlink. |
+
+Older versions may say only that the configuration is unavailable. Do not
+change scan limits, use elevated privileges, or replace a configuration
+just to make an error disappear. Once the path is corrected, use a new
+output filename. The diagnostic does not repeat the selected path or the
+operating-system error text.
+
 Relative paths do not all use the same starting directory. For example, from the parent of `project/`:
 
     mkdir review-artifacts
