@@ -1,0 +1,26 @@
+# Choose the right report artifact
+
+## Choose between a scanner and a saved review
+
+The scanner reads a selected project now. A saved review reads only
+previously captured evidence. Choose the command before choosing its output
+format:
+
+| Need | Command | Important limitation |
+|---|---|---|
+| Full report or image scorecard of one current project | `veyrost-devkit ./project --format svg` (or text, JSON, Markdown, HTML, badge) | Not a before/after gate. |
+| Compact before/after decision | `veyrost-review compare before.json after.json --format summary-json` | No individual findings or file paths in the compact artifact. |
+| Inspect one saved snapshot | `veyrost-review inspect before.json --json` | No scanner run or comparison decision. |
+
+The scanner's SVG and badge formats do not belong to `compare`; compact
+comparison summaries do not belong to the scanner. Check installed help
+before copying a command.
+
+Recent source revisions record capture time and the producing tool version
+in full scanner text, JSON, Markdown, HTML and standalone SVG scorecards.
+The small SVG badge is only an aggregate indicator; it does not carry the
+same provenance. Use the original structured report or snapshot for a
+repeatable handoff. A timestamp and version describe the observation, not
+its authenticity or current project state. Do not substitute the current
+time or installed tool version when an older artifact lacks that metadata.
+
