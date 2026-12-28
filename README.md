@@ -103,6 +103,12 @@ The original scanner and formats remain available:
 
 In these examples the output is beside, not inside, the scanned project directory. The scanner gates all observed findings at the configured threshold; the review command gates changes between complete compatible snapshots.
 
+For shell scripts, recent source revisions support an explicit quiet save. First check that `veyrost-devkit --help` lists `--quiet-save`, then use:
+
+    veyrost-devkit ./project --json --output ./project-report.json --quiet-save
+
+This writes the same full report without printing its destination to stdout. Diagnostics and exit codes remain active, including exit 4 for incomplete evidence. This option does not redact the saved report; it still contains the repository path. If installed help does not list the option, omit it and retain the normal save acknowledgment.
+
 ### Choose the gate that matches your goal
 
 | Goal | Command | What a passing exit means |
