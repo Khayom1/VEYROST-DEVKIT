@@ -13,6 +13,7 @@ export function renderHelp() {
     "  --locale <code>    HTML interface: " + HTML_LOCALE_LIST + " (default en; --format html required)",
     "  --json             Shortcut for --format json",
     "  --output <file>, -o <file>  Write one NEW file outside the scanned directory (specify once)",
+    "  --quiet-save       With --output, omit the save acknowledgment; errors and exit codes remain",
     "  --config <file>    Load one JSON configuration file (specify once)",
     "  --strict           Fail on low+ findings or a score below 80",
     "  --help, -h         Show this help",
