@@ -23,3 +23,30 @@ test("incomplete and legacy reports never become a clean gate",()=>{
   assert.equal(getExitCode(inconsistent),EXIT_CODES.INCOMPLETE);
   assert.equal(getExitCode(report("high"),false,"none"),EXIT_CODES.OK);
 });
+
+test("all documented scanner severity gates are inclusive, including strict override and score boundary",()=>{
+  const blocking = {
+    critical: ["critical"],
+    high: ["critical", "high"],
+    medium: ["critical", "high", "medium"],
+    low: ["critical", "high", "medium", "low"],
+    none: [],
+  };
+  for (const [threshold, severities] of Object.entries(blocking)) {
+    for (const severity of [null, "critical", "high", "medium", "low", "info"]) {
+      for (const score of [79, 80]) {
+        for (const strict of [false, true]) {
+          const expected = strict ? score === 79 || blocking.low.includes(severity) :
+            severities.includes(severity);
+          const fixture = report(severity, score);
+          assert.equal(getExitCode(fixture, strict, threshold),
+            expected ? EXIT_CODES.FINDINGS : EXIT_CODES.OK,
+            JSON.stringify({severity, score, strict, threshold}));
+          const partial = {...fixture, coverage: {complete:false, issues:[]}};
+          assert.equal(getExitCode(partial, strict, threshold), EXIT_CODES.INCOMPLETE,
+            "coverage takes priority even when the threshold is disabled");
+        }
+      }
+    }
+  }
+});
