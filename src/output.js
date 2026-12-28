@@ -36,7 +36,11 @@ export function validateOutputPath(filePath, options = {}) {
   const parent = path.dirname(target);
   try {
     checkParents(parent);
-    try { fs.lstatSync(target); throw new OutputError("Output already exists. Choose a new filename; files are never overwritten."); }
+    try {
+      const existing = fs.lstatSync(target);
+      if (existing.isDirectory()) throw new OutputError("Output is an existing directory. Choose a new filename in an allowed output directory.");
+      throw new OutputError("Output already exists. Choose a new filename; files are never overwritten.");
+    }
     catch (error) { if (error.code !== "ENOENT") throw error; }
     for (const root of options.forbiddenRoots || []) {
       if (inside(fs.realpathSync(root), fs.realpathSync(parent)) || inside(fs.realpathSync(root), target)) {
