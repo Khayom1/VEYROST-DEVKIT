@@ -230,4 +230,23 @@ For full storage or quota, free space only in files you intend to remove or
 choose another destination. A failed publication does not replace existing
 evidence and cannot establish a successful scan or review.
 
+If the operating system reports an overlong output path (`ENAMETOOLONG`),
+newer revisions explain that the directory or filename must be shorter.
+Older revisions may instead report an unavailable output directory or a
+generic publication failure. Path limits depend on the operating system
+and filesystem; there is no fixed portable maximum filename length.
+Choose a shorter new filename in the same allowed existing directory,
+or an existing shorter directory outside the scanned project. For example,
+from the parent of the project and an existing `artifacts` directory:
+
+```sh
+veyrost-devkit ./project --json --output ./artifacts/review.json
+veyrost-review snapshot ./project --output ./artifacts/before.json
+```
+
+Run either command with a filename that does not already exist. The
+shorter path does not relax the no-overwrite rule, output size limit, or
+scan coverage policy. Retain the original exit status; correcting a path
+is not proof that the next scan passes its configured gate.
+
 Snapshot and scanner output must be outside the scanned repository. Compare inputs contain no absolute root, so comparison output cannot enforce a former scan boundary; use the same external artifacts directory. No existing source or evidence file is overwritten.
