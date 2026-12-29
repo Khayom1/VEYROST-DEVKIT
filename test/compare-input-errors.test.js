@@ -31,8 +31,8 @@ test("compare identifies the rejected input position without echoing paths or co
   for (const [before, after, label, reason] of [
     [bad, good, "BEFORE.json", "input is not valid JSON"],
     [good, bad, "AFTER.json", "input is not valid JSON"],
-    [missing, good, "BEFORE.json", "input could not be read safely"],
-    [good, missing, "AFTER.json", "input could not be read safely"]
+    [missing, good, "BEFORE.json", "input path was not found; check that the snapshot exists"],
+    [good, missing, "AFTER.json", "input path was not found; check that the snapshot exists"]
   ]) {
     const result = run(["compare", before, after, "--format", "json", "--output", output]);
     assert.equal(result.status, 2, result.stderr);
@@ -64,5 +64,24 @@ test("compare identifies an explicitly empty snapshot path before opening either
     assert.equal(result.stdout, "");
     assert.equal(result.stderr, "VEYROST REVIEW: " + label + " path cannot be empty.\n");
     assert.equal(fs.existsSync(output), false);
+  }
+});
+
+test("inspect distinguishes unavailable snapshot paths without exposing filenames", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "veyrost-inspect-path-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const file = path.join(root, "private-file-marker.json");
+  fs.writeFileSync(file, "{}");
+  const cases = [
+    [path.join(root, "private-missing-marker.json"), /input path was not found/],
+    [path.join(file, "private-child-marker"), /a component of the input path is not a directory/]
+  ];
+  for (const [input, message] of cases) {
+    const result = run(["inspect", input, "--json"]);
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /^VEYROST REVIEW: SNAPSHOT\.json: Invalid snapshot:/);
+    assert.match(result.stderr, message);
+    assert.doesNotMatch(result.stderr, /private-|veyrost-inspect-path-/);
   }
 });

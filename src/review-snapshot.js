@@ -218,7 +218,20 @@ export function readSnapshot(filename) {
   let descriptor = null;
   try {
     const absolute = path.resolve(filename);
-    const beforePath = fs.lstatSync(absolute);
+    let beforePath;
+    try { beforePath = fs.lstatSync(absolute); }
+    catch (error) {
+      // Describe only the initial path lookup; later failures may be races.
+      // Never expose the OS message, path or other local input.
+      switch (error?.code) {
+        case "ENOENT": invalid("input path was not found; check that the snapshot exists"); break;
+        case "ENOTDIR": invalid("a component of the input path is not a directory"); break;
+        case "EACCES":
+        case "EPERM": invalid("input path access was denied; check read permissions"); break;
+        case "ENAMETOOLONG": invalid("input path is too long; use a shorter path"); break;
+        default: throw error;
+      }
+    }
     if (!beforePath.isFile() || beforePath.isSymbolicLink()) invalid("input must be a regular file, not a symbolic link");
     descriptor = fs.openSync(absolute, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
     const before = fs.fstatSync(descriptor);
