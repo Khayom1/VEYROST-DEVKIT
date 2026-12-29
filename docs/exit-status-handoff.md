@@ -102,6 +102,27 @@ On older installed revisions that do not list the flag, omit it and use
 the ordinary save example. This page does not assert the option is part of
 a published package or main branch; use the actual installed help.
 
+## Distinguish a delivery failure from the gate result
+
+If a terminal consumer closes the output pipe, an otherwise successful
+review returns 1; a previously determined nonzero outcome is retained.
+That 1 does not by itself prove that findings met the threshold.
+Newer source revisions also handle output storage errors such as a full
+disk, an exhausted quota, a read-only destination or an I/O error:
+an otherwise successful review returns 2, and an already determined
+nonzero status remains unchanged. A bounded diagnostic is written to
+stderr when available. Older versions may handle these failures differently.
+
+In either case the terminal output may be incomplete. In particular,
+exit 4 still means the evidence was incomplete or incompatible; a failure
+to deliver its output does not turn it into a pass. If an artifact was
+published before its terminal acknowledgment failed, verify the artifact
+separately; do not assume it was lost or that the saved file is new.
+Retain the original exit code and error, keep both input snapshots,
+and choose a fresh allowed output filename when repeating the same review.
+Do not change the finding threshold or suppress a nonzero code to obtain a
+successful-looking result.
+
 ## Immediate status in your language
 
 The common commands above stay in their original syntax. Choose your

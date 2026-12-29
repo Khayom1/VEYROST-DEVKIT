@@ -44,6 +44,12 @@ test("local exit-status handoff documentation keeps exact safe examples and 15 l
   assert.deepEqual(fences("powershell"),[psBlock]);
   assert.match(document,/PowerShell terminal \(syntax example, not native-tested\)/);
   assert.match(document,/Only if that help explicitly lists `--quiet-save`/);
+  assert.match(document,/a previously determined nonzero outcome is retained/);
+  assert.match(document,/That 1 does not by itself prove that findings met the threshold/);
+  assert.match(document,/an otherwise successful review returns 2, and an already determined/);
+  assert.match(document,/terminal output may be incomplete/);
+  assert.match(document,/verify the artifact\s+separately/);
+
   const translated=document.split("## Immediate status in your language")[1].split("## Repeat the local evidence check")[0];
   assert.deepEqual([...translated.matchAll(/\(review-languages\.md#([a-z]{2})\)/g)].map(m=>m[1]),locales);
   for(const line of translated.split("\n").filter(line=>line.startsWith("| ["))){
