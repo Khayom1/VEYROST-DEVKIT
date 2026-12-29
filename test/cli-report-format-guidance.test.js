@@ -30,3 +30,35 @@ test("known report formats on the wrong CLI point to the correct command before 
     assert.equal(fs.existsSync(path.join(cwd, "unwritten.report")), false);
   }
 });
+
+test("format aliases in installed help produce equivalent reports without bypassing conflicts", t => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "veyrost-format-aliases-"));
+  t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(cwd, "README.md"), "# Fixture\n");
+  const run = args => {
+    const result = spawnSync(process.execPath, [scan, ...args], {
+      cwd, encoding: "utf8", timeout: 10000
+    });
+    assert.ifError(result.error);
+    return result;
+  };
+  const help = run(["--help"]);
+  assert.equal(help.status, 0);
+  assert.match(help.stdout, /terminal = text; md = markdown/);
+  for (const [canonical, alias] of [["text", "terminal"], ["markdown", "md"]]) {
+    const baseline = run([".", "--format", canonical]);
+    const alternate = run([".", "--format", alias]);
+    const multiple = run([".", "--format", canonical, "--format", alias]);
+    assert.notEqual(baseline.stdout, "");
+    assert.equal(alternate.status, baseline.status);
+    assert.equal(multiple.status, baseline.status);
+    // Report generation timestamps may differ between invocations.
+    const normalize = value => value.replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z/g, "TIMESTAMP");
+    assert.equal(normalize(alternate.stdout), normalize(baseline.stdout));
+    assert.equal(normalize(multiple.stdout), normalize(baseline.stdout));
+  }
+  const conflict = run([".", "--format", "md", "--json"]);
+  assert.equal(conflict.status, 2);
+  assert.equal(conflict.stdout, "");
+  assert.match(conflict.stderr, /Choose one report format/);
+});
