@@ -18,7 +18,7 @@ export function renderSnapshotInspection({ report }, asJson = false) {
     "Tool: " + tool + " " + version,
     "Coverage: " + (coverage.complete ? "COMPLETE for the declared policy" : "INCOMPLETE"),
     "Files read: " + filesRead + "/" + filesDiscovered + " · " + bytesRead + " bytes",
-    "Score: " + summary.score + "/100 (" + summary.grade + ")" + (coverage.complete ? "" : " [PROVISIONAL]"),
+    "Score: " + summary.score + "/100 (" + (coverage.complete ? summary.grade : "grade not verified") + ")" + (coverage.complete ? "" : " [PROVISIONAL]"),
     "Findings recorded: " + summary.findings,
     "Coverage issues recorded: " + coverage.issues.length,
     "Valid snapshot structure and integrity. This does not verify authenticity or run a comparison.",

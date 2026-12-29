@@ -36,7 +36,7 @@ test("inspect validates one saved snapshot and gives a brief summary without pat
   assert.ok(result.stdout.includes("Captured (UTC): " + report.generatedAt));
   assert.ok(result.stdout.includes("Tool: " + report.tool + " " + report.version));
   assert.match(result.stdout, /^Coverage: COMPLETE for the declared policy$/m);
-  assert.ok(result.stdout.includes("Score: " + report.summary.score + "/100"));
+  assert.ok(result.stdout.includes("Score: " + report.summary.score + "/100 (" + report.summary.grade + ")"));
   assert.ok(result.stdout.includes("Findings recorded: " + report.summary.findings));
   assert.match(result.stdout, /does not verify authenticity or run a comparison/i);
   assert.doesNotMatch(result.stdout, /README|private-name|example project|sha256/i);
@@ -56,6 +56,8 @@ test("inspect prints the incomplete status of valid saved evidence, without sugg
   assert.equal(result.stderr, "");
   assert.match(result.stdout, /^Coverage: INCOMPLETE$/m);
   assert.match(result.stdout, /^Score: .*provisional/im);
+  assert.ok(result.stdout.includes("Score: " + report.summary.score + "/100 (grade not verified) [PROVISIONAL]"));
+  assert.ok(!result.stdout.includes("/100 (" + report.summary.grade + ")"));
   assert.ok(result.stdout.includes("Coverage issues recorded: " + report.coverage.issues.length));
   assert.doesNotMatch(result.stdout, /ordinary second file|README|PASS|exits 0/i);
 });
