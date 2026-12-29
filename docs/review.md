@@ -196,6 +196,30 @@ A complete scanner report can contain more suggested next steps than its termina
 
 Read the explicit COMPLETE or INCOMPLETE notice and retain the command's exit code. A report can be complete and still show a shortened recap; an incomplete report remains incomplete even if every available recommendation fits. The display limit does not change coverage or turn an exit 4 into a success.
 
+#### Locate the finding behind a next step
+
+The recommendation index is not a finding ID. Some findings may have no
+recommendation, and multiple distinct findings can have identical advice.
+Recent terminal and Markdown scanner renderers include a `Finding N`
+reference next to each displayed recommendation, where N is the
+one-based position in that report's finding list. Follow that reference
+to read its rule, location and recorded explanation. Older terminal
+versions may show only the numbered recommendation list.
+
+Markdown displays at most twelve available recommendations; the
+terminal displays at most ten. Neither removes the underlying findings.
+For a complete structured list, choose the scanner's JSON format.
+For example, from the parent of a local project:
+
+    veyrost-devkit ./project --format markdown
+    veyrost-devkit ./project --format json
+
+These are separate scans; results can change between runs if the working
+tree changes. A finding number is not a stable reference across reports
+or captures. Use the same report for the recommendation and its finding;
+for repeatable before/after work, keep the original snapshots and compare
+them. Review detailed artifacts locally before sharing.
+
 ### Share or automate an aggregate comparison outcome
 
 When a handoff or script needs only the existing comparison decision and
