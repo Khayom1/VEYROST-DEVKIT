@@ -253,11 +253,18 @@ export function readSnapshot(filename) {
     try { decoded = new TextDecoder("utf-8", {fatal:true}).decode(bytes.subarray(0, used)); }
     catch { invalid("input is not valid UTF-8"); }
     try { parsed = JSON.parse(decoded); } catch { invalid("input is not valid JSON"); }
-    return validateSnapshot(parsed);
+    const snapshot = validateSnapshot(parsed);
+    // A failed close may already have released the descriptor. Do not retry.
+    const completedDescriptor = descriptor;
+    descriptor = null;
+    try { fs.closeSync(completedDescriptor); } catch { invalid("input could not be closed safely"); }
+    return snapshot;
   } catch (error) {
     if (error instanceof SnapshotError) throw error;
     throw new SnapshotError("Invalid snapshot: input could not be read safely.");
   } finally {
-    if (descriptor !== null) fs.closeSync(descriptor);
+    if (descriptor !== null) {
+      try { fs.closeSync(descriptor); } catch { /* Preserve the original input diagnosis. */ }
+    }
   }
 }
