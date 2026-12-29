@@ -37,17 +37,17 @@ export function formatTerminal(report) {
   for(const check of report.checks) lines.push((check.passed?"PASS":"REVIEW")+"  "+safeTerminal(check.id || check.name)+" ("+check.points+"/"+check.possible+")");
   if(report.findings?.length) {
     lines.push("","Findings:");
-    for(const item of report.findings) lines.push(safeTerminal((item.severity || "info").toUpperCase()+" "+(item.ruleId || item.type || "")+" "+
+    for(const [index,item] of report.findings.entries()) lines.push("Finding "+(index+1)+": "+safeTerminal((item.severity || "info").toUpperCase()+" "+(item.ruleId || item.type || "")+" "+
       (item.location?.file || "repository")+(item.location?.line?":"+item.location.line:"")+" — "+(item.title || "")+". "+(item.message || "")));
   } else lines.push("","No findings were observed within the inspected scope.");
-  const actions=report.findings?.filter((item)=>item.recommendation) || [];
+  const actions=report.findings?.map((item,index)=>({item,number:index+1})).filter(({item})=>item.recommendation) || [];
   if(actions.length) {
     const preview = actions.slice(0,10);
     const heading = actions.length > preview.length
       ? "Recommended next steps (showing "+preview.length+" of "+actions.length+"):"
       : "Recommended next steps:";
     lines.push("",heading);
-    preview.forEach((item,i)=>lines.push((i+1)+". "+safeTerminal(item.recommendation)));
+    preview.forEach(({item,number},i)=>lines.push((i+1)+". Finding "+number+": "+safeTerminal(item.recommendation)));
   }
   lines.push("");
   return lines.join("\n");
