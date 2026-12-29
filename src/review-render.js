@@ -279,7 +279,10 @@ function renderMarkdown(result) {
     "**Exit code:** " + result.exitCode + " · **Threshold:** " + result.failOn,
     "**Score:** " + (result.score.provisional ? humanScoreChange(result.score) : result.score.before + " → " + result.score.after),"",
     "| Classification | Occurrences |","|---|---:|"];
-  for (const [key,title] of GROUPS) lines.push("| " + safeMarkdown(title) + " | " + result[key].length + " |");
+  for (const [key,title] of GROUPS) {
+    const label = title + (!result.comparable && ["introduced","worsened"].includes(key) ? " (provisional)" : "");
+    lines.push("| " + safeMarkdown(label) + " | " + result[key].length + " |");
+  }
   if (result.reasons.length) lines.push("","**Reasons:** " + result.reasons.map(safeMarkdown).join(", "));
   lines.push("","## Coverage","");
   // Keep existing coverage details under their corresponding snapshot heading.
@@ -369,7 +372,7 @@ function renderHtml(result, locale = "en") {
     : title;
   const titleName = titleMarkup === title ? "" : ' aria-label="' + title + '"';
   const summary = GROUPS.map(([key,title]) => {
-    const label = t(title);
+    const label = t(title) + (!result.comparable && ["introduced","worsened"].includes(key) ? t(" (provisional)") : "");
     const count = result[key].length;
     const heading = count ? '<a class="comparison-jump" href="#report-' + key + '">' + label + "</a>" : label;
     return '<tr><th scope="row">' + heading + "</th><td>" + count + "</td></tr>";
