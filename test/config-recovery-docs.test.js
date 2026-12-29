@@ -96,3 +96,53 @@ for(const [entry, extra] of [["cli.js",[]],["review-cli.js",["snapshot"]]]) {
     for(const [name,contents] of fixtures) assert.deepEqual(fs.readFileSync(path.join(cwd,name)),contents);
   });
 }
+
+test("configuration file-type recovery preserves the refused object",()=>{
+  for(const diagnostic of [
+    "Configuration must be a regular file, not a directory or special file.",
+    "Configuration must be a regular file, not a symbolic link.",
+    "Configuration must be a regular file inside the target repository, not a symbolic link."
+  ])assert.ok(cliRef.includes(diagnostic));
+  assert.match(cliRef,/The refused directory or link is not read as JSON or\s+replaced/);
+  assert.match(cliRef,/Do not remove a link or change filesystem permissions/);
+});
+
+for(const [entry, extra] of [["cli.js",[]],["review-cli.js",["snapshot"]]]) {
+  test(entry+" accepts the deliberately selected regular file after refusal",t=>{
+    const cwd=fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()),"devkit-type-guide-"));
+    t.after(()=>fs.rmSync(cwd,{recursive:true,force:true}));
+    const project=path.join(cwd,"project");
+    const directory=path.join(cwd,"fixture-private-directory");
+    fs.mkdirSync(project);fs.mkdirSync(directory);
+    fs.writeFileSync(path.join(project,"README.md"),"# Local fixture\n");
+    const config=path.join(directory,"settings.json");
+    const content='{"maxFiles":20}';
+    fs.writeFileSync(config,content);
+    const cli=fileURLToPath(new URL("../src/"+entry,import.meta.url));
+    const run=(options,output)=>spawnSync(process.execPath,[cli,...extra,"project",...options,"--output",output],{cwd,encoding:"utf8",timeout:10000});
+    function checkRefusal(result) {
+      assert.ifError(result.error);
+      assert.equal(result.status,2,result.stderr);
+      assert.equal(result.stdout,"");
+      assert.match(result.stderr,/regular file/);
+      assert.doesNotMatch(result.stderr,/fixture-private-directory/);
+      assert.equal(fs.existsSync(path.join(cwd,"failed.json")),false);
+    }
+    checkRefusal(run(["--config",directory],"failed.json"));
+    const alias=path.join(project,"veyrost.config.json");
+    if(process.platform!=="win32") {
+      fs.symlinkSync(config,alias);
+      checkRefusal(run([],"failed.json"));
+      checkRefusal(run(["--config",alias],"failed.json"));
+      assert.equal(fs.lstatSync(alias).isSymbolicLink(),true);
+    }
+    const recovered=run(["--config",config],"recovered.json");
+    assert.ifError(recovered.error);
+    assert.equal(recovered.status,0,recovered.stderr);
+    assert.equal(recovered.stderr,"");
+    assert.ok(fs.statSync(path.join(cwd,"recovered.json")).size>0);
+    assert.equal(fs.readFileSync(config,"utf8"),content);
+    assert.equal(fs.statSync(directory).isDirectory(),true);
+    if(process.platform!=="win32")assert.equal(fs.lstatSync(alias).isSymbolicLink(),true);
+  });
+}
