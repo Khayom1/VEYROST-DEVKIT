@@ -54,3 +54,50 @@ for (const [module, extra, prefix] of [
     assert.equal(fs.readFileSync(path.join(project,"private-fixture"),"utf8"),"unchanged");
   });
 }
+
+for (const [module, extra, prefix] of [
+  ["cli.js", [], "VEYROST-DEVKIT"], ["review-cli.js", ["snapshot"], "VEYROST REVIEW"]
+]) {
+  test(module + " rejects a configuration that changes during its bounded read", t => {
+    const cwd = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "veyrost-config-changing-"));
+    t.after(() => fs.rmSync(cwd,{recursive:true,force:true}));
+    const project = path.join(cwd,"project");
+    fs.mkdirSync(project);
+    fs.writeFileSync(path.join(project,"README.md"),"# Local fixture\n");
+    const selected = path.join(cwd,"fixture-private-config.json");
+    const initial = '{"maxFiles":20}';
+    fs.writeFileSync(selected,initial);
+    const cli = new URL("../src/"+module,import.meta.url).href;
+    const script = `
+      import fs from "node:fs";
+      const selected = ${JSON.stringify(selected)};
+      const open = fs.openSync, read = fs.readSync;
+      let selectedFd, changed = false;
+      fs.openSync = (file,...args) => {
+        const fd = open(file,...args);
+        if (file === selected) selectedFd = fd;
+        return fd;
+      };
+      fs.readSync = (fd,...args) => {
+        const bytes = read(fd,...args);
+        if (fd === selectedFd && !changed) {
+          changed = true;
+          fs.appendFileSync(selected," ");
+        }
+        return bytes;
+      };
+      process.argv = [process.execPath,${JSON.stringify(fileURLToPath(cli))},...${JSON.stringify(extra)},
+        "project","--config",selected,"--output","report.json"];
+      try { await import(${JSON.stringify(cli)}); }
+      finally { fs.openSync = open; fs.readSync = read; }
+    `;
+    const result = spawnSync(process.execPath,["--input-type=module","-e",script],
+      {cwd,encoding:"utf8",timeout:10000});
+    assert.ifError(result.error);
+    assert.equal(result.status,2,result.stderr);
+    assert.equal(result.stdout,"");
+    assert.equal(result.stderr,prefix+": Configuration changed while it was being read. Stop editing the file before retrying.\n");
+    assert.equal(fs.existsSync(path.join(cwd,"report.json")),false);
+    assert.equal(fs.readFileSync(selected,"utf8"),initial+" ");
+  });
+}
