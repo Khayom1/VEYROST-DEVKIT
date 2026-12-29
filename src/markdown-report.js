@@ -1,13 +1,9 @@
-import { safeMarkdown as e, coverageNotice, coverageStatus, displayReportCount } from "./review-render.js";
+import { safeMarkdown as e, coverageNotice, coverageStatus, coverageCount } from "./review-render.js";
 function captureTime(value) {
   if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)) return "not available";
   const parsed = Date.parse(value);
   const canonical = Number.isFinite(parsed) && new Date(parsed).toISOString();
   return canonical === value || canonical === value.replace(/Z$/, ".000Z") ? canonical : "not available";
-}
-// Missing measurements are not zero and must not be guessed from summary fields.
-function coverageCount(value) {
-  return Number.isSafeInteger(value) && value >= 0 ? displayReportCount(value) : "not available";
 }
 export function renderMarkdown(report) {
   const s = report.summary;

@@ -32,6 +32,26 @@ version of the reader. If the version is unavailable, use the original
 artifact and capture a new observation when you need verified provenance;
 do not edit the old report to fill in the missing value.
 
+### Understand recorded coverage counts
+
+Recent terminal and Markdown scan reports distinguish files read from
+enumerated files and bytes read, using `not available` for missing or
+invalid counts rather than a guessed zero. The canonical numeric fields
+remain `coverage.counts.filesRead`, `coverage.counts.filesDiscovered`
+and `coverage.counts.bytesRead` in the original JSON.
+
+These numbers are observations, not a success ratio. A complete declared
+scan may read one of two enumerated files when the other is an unsupported
+asset excluded from text inspection by policy. Conversely, a file may
+have been read but fail strict UTF-8 decoding; equal read and enumerated
+counts can still describe incomplete coverage. Inspect the explicit
+`coverage.complete`, `coverage.issues`, `unsupportedFiles` and
+`failedReads` fields before drawing conclusions. The words "No coverage
+issues were recorded" report the issue list; they do not independently
+certify completeness. Older human output may omit the denominator or
+display unknown fields differently. Use the original JSON, not a ratio
+derived from human-formatted numbers, in an automated gate.
+
 A scan scorecard with `INCOMPLETE` reports a known coverage problem;
 `UNKNOWN` on newer revisions means verifiable coverage metadata is absent.
 Both withhold the verified letter grade. In standalone SVG and badges the
