@@ -17,6 +17,7 @@ test("SVG never invents a score or grade from absent or invalid measurements", (
       assert.doesNotMatch(desc, /\d+ out of 100|grade F\b/);
       assert.match(svg, /class="score-arc" visibility="hidden"/);
       assert.match(svg, /font-size="64" font-weight="800">\?<\/text>/);
+      assert.match(svg, /<text x="270" y="370"[^>]*>NOT AVAILABLE<\/text>/);
       assert.match(svg, /font-size="92" font-weight="800">\?<\/text>/);
       if (coverage?.complete === true) assert.match(svg, /SCORE UNAVAILABLE/);
       else assert.match(svg, coverage ? /INCOMPLETE SCAN/ : /UNKNOWN COVERAGE/);
@@ -29,4 +30,15 @@ test("a genuinely recorded zero remains a zero, not unavailable", () => {
   assert.match(svg, /Repository health score 0 out of 100, grade F/);
   assert.match(svg, /font-size="64" font-weight="800">0<\/text>/);
   assert.doesNotMatch(svg, /SCORE UNAVAILABLE/);
+  assert.match(svg, /<text x="270" y="370"[^>]*>OUT OF 100<\/text>/);
+});
+
+test("SVG visible score caption distinguishes withheld provisional evidence from a verified or absent score", () => {
+  for (const coverage of [undefined, {complete:false, issues:[{code:"LIMIT"}]}]) {
+    const svg = renderSvg({...report, coverage, summary:{...report.summary, score:88}});
+    assert.match(svg, /<text x="270" y="370"[^>]*>NOT VERIFIED<\/text>/);
+    assert.match(svg, /Provisional observed score 88 out of 100/);
+    assert.match(svg, /font-size="64" font-weight="800">\?<\/text>/);
+    assert.doesNotMatch(svg, /<text x="270" y="370"[^>]*>OUT OF 100<\/text>/);
+  }
 });

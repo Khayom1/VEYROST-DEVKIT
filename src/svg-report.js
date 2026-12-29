@@ -14,6 +14,9 @@ export function renderSvg(report) {
   const verifiedScore = complete && scoreAvailable;
   const gradeAvailable = verifiedScore && isRecordedGrade(report.summary.grade);
   const grade = gradeAvailable ? escapeHtml(report.summary.grade) : "?";
+  // A withheld provisional score is not a verified numeric result, even if
+  // the underlying observation is recorded in the accessible description.
+  const scoreCaption = verifiedScore ? "OUT OF 100" : scoreAvailable ? "NOT VERIFIED" : "NOT AVAILABLE";
   const title = escapeHtml(report.tool);
   const accessibleName = complete ? title + (verifiedScore ? " health score" : " health score unavailable") :
     (status === "UNKNOWN" ? "Unknown coverage: " : "Incomplete ") + title + " health scorecard";
@@ -59,7 +62,7 @@ export function renderSvg(report) {
     '<text x="64" y="144" fill="#f4f8ff" font-family="system-ui,sans-serif" font-weight="700" font-size="42">' + title + '</text>' +
     '<circle class="score-track" cx="270" cy="324" r="112" stroke="#263d59" stroke-width="18" fill="none"/><circle cx="270" cy="324" r="112" class="score-arc"' + arcVisibility + ' stroke="url(#accent)" stroke-width="18" fill="none" stroke-linecap="round" stroke-dasharray="' + dash + ' ' + circumference + '" transform="rotate(-90 270 324)"></circle>' +
     '<text x="270" y="332" fill="#ffffff" text-anchor="middle" font-family="system-ui,sans-serif" font-size="64" font-weight="800">' + (verifiedScore ? score : '?') + '</text>' +
-    '<text x="270" y="370" fill="#9db4d0" text-anchor="middle" font-family="system-ui,sans-serif" font-size="18">' + (scoreAvailable ? 'OUT OF 100' : 'NOT AVAILABLE') + '</text>' +
+    '<text x="270" y="370" fill="#9db4d0" text-anchor="middle" font-family="system-ui,sans-serif" font-size="18">' + scoreCaption + '</text>' +
     '<text x="470" y="264" fill="#a9bfdc" font-family="system-ui,sans-serif" font-size="22">HEALTH GRADE</text>' +
     '<text x="470" y="350" fill="#ffffff" font-family="system-ui,sans-serif" font-size="92" font-weight="800">' + grade + '</text>' +
     '<text class="score-status-label" x="470" y="396" fill="#8ee7e0" font-family="system-ui,sans-serif" font-size="24">' + label + '</text>' +

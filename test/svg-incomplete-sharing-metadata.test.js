@@ -38,6 +38,7 @@ test("an incomplete visual report still carries the provisional score in accessi
     assert.match(visual, /<text[^>]*>[^<]*INCOMPLETE/i, "the visible artwork discloses incomplete coverage");
     if (format === "svg") {
       assert.match(visual, new RegExp("<desc[^>]*>[^<]*provisional observed score " + score + "\\b", "i"));
+      assert.match(visual, /<text x="270" y="370"[^>]*>NOT VERIFIED<\/text>/);
       const {filesRead, filesDiscovered}=data.coverage.counts;
       assert.ok(filesRead < filesDiscovered);
       assert.ok(visual.includes(filesRead + "/" + filesDiscovered + " FILES READ"));
