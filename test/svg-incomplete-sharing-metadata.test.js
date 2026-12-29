@@ -14,9 +14,9 @@ test("an incomplete visual report still carries the provisional score in accessi
   const project = path.join(root, "project");
   fs.mkdirSync(project);
   fs.writeFileSync(path.join(project, "README.md"), "# Ordinary local project\n");
-  fs.writeFileSync(path.join(project, "notes.md"), "# Ordinary local notes\n");
-  const config = path.join(root, "one-file-limit.json");
-  fs.writeFileSync(config, '{"maxFiles":1}\n');
+  fs.writeFileSync(path.join(project, "notes.md"), "# Ordinary local notes\n".repeat(10));
+  const config = path.join(root, "one-byte-bound.json");
+  fs.writeFileSync(config, '{"maxFileBytes":64}\n');
 
   const run = (format, ...options) => {
     const result = spawnSync(process.execPath, [scanner, project, "--config", config,
@@ -38,6 +38,11 @@ test("an incomplete visual report still carries the provisional score in accessi
     assert.match(visual, /<text[^>]*>[^<]*INCOMPLETE/i, "the visible artwork discloses incomplete coverage");
     if (format === "svg") {
       assert.match(visual, new RegExp("<desc[^>]*>[^<]*provisional observed score " + score + "\\b", "i"));
+      const {filesRead, filesDiscovered}=data.coverage.counts;
+      assert.ok(filesRead < filesDiscovered);
+      assert.ok(visual.includes(filesRead + "/" + filesDiscovered + " FILES READ"));
+      assert.ok(visual.includes("Files enumerated: " + filesDiscovered + ". Files read: " + filesRead + "."));
+
     } else {
       assert.match(visual, new RegExp('aria-label="[^"]*provisional observed score ' + score + '/100', "i"));
     }

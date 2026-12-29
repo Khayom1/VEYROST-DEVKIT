@@ -88,3 +88,13 @@ test("scorecard and badge distinguish unknown coverage from confirmed partial co
     }
   }
 });
+
+test("SVG coverage footer distinguishes recorded reads, zero and unavailable",()=>{
+  for(const [read,label] of [[5,"5"],[0,"0"],[undefined,"not available"],[null,"not available"],[-1,"not available"],["5","not available"]]){
+    const report={...sample,coverage:{complete:false,issues:[{code:"LIMIT"}],counts:{filesRead:read,filesDiscovered:12}}};
+    const svg=renderSvg(report);
+    assert.ok(svg.includes(label+"/12 FILES READ"));
+    assert.ok(svg.includes("Files enumerated: 12. Files read: "+label+"."));
+    assert.match(svg,/No verified grade was assigned/);
+  }
+});

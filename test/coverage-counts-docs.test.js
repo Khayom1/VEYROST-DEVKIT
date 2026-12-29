@@ -13,6 +13,10 @@ test("documented coverage count examples do not imply completeness from a ratio"
   assert.match(guide, /These numbers are observations, not a success ratio/);
   assert.match(guide, /`coverage.counts.filesRead`, `coverage.counts.filesDiscovered`/);
   assert.match(guide, /equal read and enumerated\s+counts can still describe incomplete coverage/);
+  assert.match(guide,/1\/2 FILES READ/);
+  assert.match(guide,/A missing read count is not\s+a zero count/);
+  assert.match(guide,/smaller badge does not carry the full coverage counts/);
+
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "devkit-coverage-docs-"));
   t.after(() => fs.rmSync(root, {recursive: true, force: true}));
   for (const [name, files] of [
@@ -34,6 +38,17 @@ test("documented coverage count examples do not imply completeness from a ratio"
   assert.equal(complete.counts.filesRead, 1);
   assert.equal(complete.counts.filesDiscovered, 2);
   assert.equal(complete.counts.unsupportedFiles, 1);
+  const svg = spawnSync(process.execPath,[scan,"complete","--format","svg"],{cwd:root,encoding:"utf8",timeout:10000});
+  assert.ifError(svg.error);assert.equal(svg.status,0,svg.stderr);
+  if (svg.stdout.includes("FILES READ")) {
+    assert.ok(svg.stdout.includes("1/2 FILES READ"));
+    assert.ok(svg.stdout.includes("Files enumerated: 2. Files read: 1."));
+  } else {
+    // Older renderer still shows the recorded enumeration, not a read count.
+    assert.match(svg.stdout,/2 FILES ·/);
+    assert.doesNotMatch(svg.stdout,/Files read: 2/);
+  }
+
   const partial = read("incomplete", 4);
   assert.equal(partial.complete, false);
   assert.equal(partial.counts.filesRead, partial.counts.filesDiscovered);
