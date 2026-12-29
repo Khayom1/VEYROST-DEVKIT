@@ -39,3 +39,41 @@ test("scanner stdout closes quietly for version and JSON", {
     assert.deepEqual(await closedStdout(cwd, ["--json"]), { code: 4, signal: null, stderr: "" });
   });
 });
+
+// Wait for the stderr consumer to close before starting the actual scanner.
+async function closedStderr(cwd, args) {
+  const wrapper = [
+    'import { pathToFileURL } from "node:url";',
+    "for await (const chunk of process.stdin) { if (chunk.length) break; }",
+    "await import(pathToFileURL(process.argv[1]));"
+  ].join("\n");
+  const child = spawn(process.execPath, ["--input-type=module", "-e", wrapper, "--", cli, ...args], {
+    cwd, stdio: ["pipe", "pipe", "pipe"], timeout: 10000
+  });
+  child.stdin.on("error", () => {});
+  child.stdout.setEncoding("utf8");
+  let stdout = "";
+  child.stdout.on("data", chunk => { stdout += chunk; });
+  const completed = once(child, "close");
+  const pipeClosed = once(child.stderr, "close");
+  child.stderr.destroy();
+  await pipeClosed;
+  child.stdin.end("start");
+  const [code, signal] = await completed;
+  return { code, signal, stdout };
+}
+
+test("scanner preserves usage exit when the diagnostic pipe closes", {
+  skip: process.platform === "win32" && "closed stderr error codes differ on Windows"
+}, async t => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "veyrost-stderr-pipe-"));
+  t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(cwd, "README.md"), "# Local fixture\n");
+  for (const args of [["--unknown-option"], ["missing-directory", "--json"],
+    [".", "--json", "--output", "inside.json"]]) {
+    await t.test(args.join(" "), async () => {
+      assert.deepEqual(await closedStderr(cwd, args), { code: 2, signal: null, stdout: "" });
+      assert.deepEqual(fs.readdirSync(cwd), ["README.md"]);
+    });
+  }
+});
