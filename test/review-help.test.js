@@ -153,3 +153,16 @@ test("the review executable exits without a stack trace when its stdout reader c
   assert.equal(status, 1);
   assert.equal(stderr, "");
 });
+
+test("saved review help explains relative path bases and literal dash-first arguments", () => {
+  const snapshot = help(["snapshot", "--help"]);
+  const inspect = help(["inspect", "--help"]);
+  const compare = help(["compare", "--help"]);
+  assert.match(snapshot, /Relative --output paths start at the current working directory/);
+  assert.match(snapshot, /relative to DIRECTORY, unless absolute/);
+  assert.match(snapshot, /Put options before -- for a dash-prefixed directory/);
+  assert.match(inspect, /Relative snapshot and output paths start at the current working directory/);
+  assert.match(compare, /Relative snapshot and output paths start at the current working directory/);
+  assert.match(compare, /Put options before -- for dash-prefixed snapshot filenames/);
+  assert.match(compare, /before and after are used in the supplied order/i);
+});
