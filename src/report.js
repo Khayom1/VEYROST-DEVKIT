@@ -12,6 +12,7 @@ export function formatTerminal(report) {
   const findingCount=s.findings ?? report.findings?.length ?? 0;
   const highCount=(s.severity?.critical ?? 0)+(s.severity?.high ?? 0);
   const provisional=coverageStatus(report)!=="COMPLETE";
+  const scoreAvailable=Number.isFinite(s.score) && s.score >= 0 && s.score <= 100;
   const recorded = report.generatedAt;
   const capturedAt = typeof recorded === "string" &&
     /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(recorded) ? Date.parse(recorded) : NaN;
@@ -22,8 +23,9 @@ export function formatTerminal(report) {
     "Captured (UTC): "+captureLabel,
     "Tool version: "+safeTerminal(typeof report.version === "string" && report.version.trim() ? report.version : "not available"),
     coverageNotice(report),
-    (provisional?"Observed score (provisional): ":"Health score: ")+safeTerminal(s.score)+
-      (provisional?"/100 (grade not verified)":"/100 (Grade "+safeTerminal(s.grade)+")"),
+    (provisional?"Observed score (provisional): ":"Health score: ")+(scoreAvailable
+      ? safeTerminal(s.score)+(provisional?"/100 (grade not verified)":"/100 (Grade "+safeTerminal(s.grade)+")")
+      : "not available (grade not available)"),
     "Files enumerated: "+safeTerminal(s.filesScanned),
     "Findings: "+findingCount+" ("+highCount+" high/critical)"];
   if(report.coverage) {

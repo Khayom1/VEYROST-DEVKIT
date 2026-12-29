@@ -16,6 +16,7 @@ export function renderHtml(report, locale = "en") {
     : "";
   const status = coverageStatus(report);
   const provisional = status !== "COMPLETE";
+  const scoreAvailable = Number.isFinite(s.score) && s.score >= 0 && s.score <= 100;
   // A direct contents/fragment jump can put the top coverage warning far off-screen.
   // Qualify the detailed section's heading and accessible description without
   // calling individual observed findings inaccurate or changing their data.
@@ -47,7 +48,9 @@ export function renderHtml(report, locale = "en") {
     "nav a:focus-visible,.report-return:focus-visible,h2:focus-visible{outline:2px solid #ffcb76;outline-offset:3px}" + REPORT_NARROW_CSS + REPORT_LIGHT_CSS + REPORT_PRINT_CSS + "@media print{.score{font-size:11pt;break-inside:avoid}.score-value{font-size:24pt}.score-grade,.report-section-coverage{font-size:11pt}}" + htmlLocaleFontCss(locale) + (locale === "hi" ? HINDI_SCAN_PRINT_CSS : "") + "</style></head><body><main><h1>" + e(report.tool) + "</h1><p>" + t("Repository health report") + " · " + t("Captured:") + " " + htmlCaptureTime(report.generatedAt, locale) +
     " · " + t("Tool version:") + ' <span class="report-tool-version">' +
     (typeof report.version === "string" && report.version.trim() ? e(report.version) : t("not available")) + "</span>" +
-    "</p><p class=\"coverage\">" + t(coverageNotice(report)) + "</p><p class=\"score\"><span class=\"score-value\">" + e(s.score) + "/100</span> <small class=\"score-grade\">" + (provisional ? t("Provisional score; grade not verified") : t("Grade") + " " + e(s.grade)) +
+    "</p><p class=\"coverage\">" + t(coverageNotice(report)) + "</p><p class=\"score\"><span class=\"score-value\">" + (scoreAvailable ? e(s.score) + "/100" : t("not available")) + "</span> <small class=\"score-grade\">" +
+    (!scoreAvailable ? t("Grade") + ": " + t("not available") :
+      provisional ? t("Provisional score; grade not verified") : t("Grade") + " " + e(s.grade)) +
     "</small></p><p>" + t("{files} files enumerated · {passed}/{total} checks passed · {findings} findings", { files: displayReportCount(s.filesScanned), passed: displayReportCount(s.checksPassed), total: displayReportCount(s.checksTotal), findings: displayReportCount(s.findings) }) + "</p>" + severitySummary +
     (locale === "en" ? "" : '<p class="report-source-language">' + t("Raw findings, messages and identifiers remain in their original language.") + "</p>") + contents + reportThemeChoice(locale) + coverage +
     '<h2 id="report-checks" tabindex="-1">' + sectionHeading("checks", "Checks") + '</h2>' +
