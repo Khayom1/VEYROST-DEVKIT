@@ -183,3 +183,47 @@ for(const [entry, extra] of [["cli.js",[]],["review-cli.js",["snapshot"]]]) {
     assert.equal(fs.readFileSync(config,"utf8"),'{"maxFiles":30}');
   });
 }
+
+test("disappeared configuration guidance warns against an unintended default-policy rerun",()=>{
+  assert.match(cliRef,/Configuration disappeared before it could be read\. Restore the file before retrying\./);
+  assert.match(cliRef,/failed attempt exits 2 without publishing evidence/);
+  assert.match(cliRef,/would legitimately use built-in defaults/);
+  assert.match(cliRef,/Do not retry without the file or remove `--config`/);
+  assert.match(cliRef,/confirm the limits in the independently captured result/);
+});
+
+for(const [entry, extra] of [["cli.js",[]],["review-cli.js",["snapshot"]]]) {
+  test(entry+" restored default configuration retains intended policy",t=>{
+    const cwd=fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()),"devkit-restored-policy-"));
+    t.after(()=>fs.rmSync(cwd,{recursive:true,force:true}));
+    const project=path.join(cwd,"project");
+    fs.mkdirSync(project);
+    fs.writeFileSync(path.join(project,"README.md"),"# Local fixture\n");
+    const config=path.join(project,"veyrost.config.json");
+    const intended='{"maxFiles":20}';
+    fs.writeFileSync(config,intended);
+    const cli=fileURLToPath(new URL("../src/"+entry,import.meta.url));
+    const capture=(output)=> {
+      const result=spawnSync(process.execPath,[cli,...extra,"project",
+        ...(entry==="cli.js"?["--format","json"]:[]),"--output",output],{cwd,encoding:"utf8",timeout:10000});
+      assert.ifError(result.error);
+      assert.equal(result.status,0,result.stderr);
+      const bytes=fs.readFileSync(path.join(cwd,output));
+      const value=JSON.parse(bytes.toString("utf8"));
+      return {bytes,limits:(entry==="cli.js"?value:value.report).coverage.limits};
+    };
+    const before=capture("before.json");
+    assert.equal(before.limits.maxFiles,20);
+    // Controlled fixture: demonstrate why a later missing-default capture
+    // is not a recovery of the intended policy.
+    fs.unlinkSync(config);
+    const missing=capture("without-policy.json");
+    assert.notEqual(missing.limits.maxFiles,20);
+    fs.writeFileSync(config,intended);
+    const restored=capture("restored.json");
+    assert.deepEqual(restored.limits,before.limits);
+    assert.deepEqual(fs.readFileSync(path.join(cwd,"before.json")),before.bytes);
+    assert.deepEqual(fs.readFileSync(path.join(cwd,"without-policy.json")),missing.bytes);
+    assert.equal(fs.readFileSync(config,"utf8"),intended);
+  });
+}
