@@ -85,3 +85,38 @@ test("inspect distinguishes unavailable snapshot paths without exposing filename
     assert.doesNotMatch(result.stderr, /private-|veyrost-inspect-path-/);
   }
 });
+
+test("a snapshot path with a symlink loop reports a bounded error before opening", async (t) => {
+  const { runReview } = await import("../src/review-cli.js");
+  const selected = path.resolve("private-loop-fixture", "saved.json");
+  const original = fs.lstatSync;
+  const lookup = t.mock.method(fs, "lstatSync", (target, ...args) => {
+    if (target === selected) throw Object.assign(new Error("private OS path " + selected), {code: "ELOOP"});
+    return original(target, ...args);
+  });
+  const open = fs.openSync;
+  const opened = t.mock.method(fs, "openSync", (target, ...args) => {
+    assert.notEqual(target, selected, "looped input must not be opened");
+    return open(target, ...args);
+  });
+  try {
+    for (const [args, label] of [
+      [["inspect", selected, "--json"], "SNAPSHOT.json"],
+      [["compare", selected, "never-read.json", "--json"], "BEFORE.json"]
+    ]) {
+      let stdout = "", stderr = "";
+      const status = runReview(args, {
+        stdout: {write: value => {stdout += value;}},
+        stderr: {write: value => {stderr += value;}}
+      });
+      assert.equal(status, 2);
+      assert.equal(stdout, "");
+      assert.equal(stderr, "VEYROST REVIEW: " + label +
+        ": Invalid snapshot: input path contains a symbolic-link loop; choose a path without a loop.\n");
+      assert.doesNotMatch(stderr, /private-loop-fixture|never-read|private OS path/);
+    }
+  } finally {
+    lookup.mock.restore();
+    opened.mock.restore();
+  }
+});

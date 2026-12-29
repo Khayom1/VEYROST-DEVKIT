@@ -58,10 +58,21 @@ directory containing `review-artifacts/`, use:
 The output name must be new. If you are already inside `review-artifacts/`,
 omit that directory prefix for all three paths.
 
-Recent input diagnostics may distinguish a missing path, a non-directory
-component, denied access or an overlong path. Older revisions may report
-only that the input could not be read safely. Check the intended path
-under the normal account; do not change permissions or substitute a
+Recent input diagnostics distinguish initial path lookup errors from
+invalid snapshot contents. Use the fixed diagnostic to recover the intended
+file, not a different report:
+
+| Diagnostic excerpt | Local recovery |
+| --- | --- |
+| `input path was not found` | Check the shell directory and the intended saved filename. |
+| `a component of the input path is not a directory` | Correct the path; one of its parent components may be a file. |
+| `input path access was denied` | Use the normal account with authorized read access to the saved file. |
+| `input path is too long` | Choose a shorter path that still identifies the same trusted evidence. |
+| `input path contains a symbolic-link loop` | On versions with explicit loop guidance, use the regular original file through a path without a loop. |
+
+Older revisions may report only that the input could not be read safely.
+A path diagnostic does not mean the snapshot JSON or digest was checked.
+Do not change permissions, bypass a path restriction or substitute a
 different snapshot to silence an error. If the file is malformed, obtain
 an intact copy of the original evidence. A regular file is required, not
 a symbolic link. Preserve the trusted baseline and candidate roles: a

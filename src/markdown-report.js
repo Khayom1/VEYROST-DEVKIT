@@ -8,11 +8,13 @@ function captureTime(value) {
 export function renderMarkdown(report) {
   const s = report.summary;
   const provisional = coverageStatus(report) !== "COMPLETE";
+  const scoreAvailable = Number.isFinite(s.score) && s.score >= 0 && s.score <= 100;
   const lines = ["# " + e(report.tool) + " — Repository Health", "", "> " + e(coverageNotice(report)), "",
     "Captured (UTC): " + captureTime(report.generatedAt), "",
     "Tool version: " + e(typeof report.version === "string" && report.version.trim() ? report.version : "not available"), "", "## Summary", "", "| Metric | Result |", "|---|---:|",
-    "| " + (provisional ? "Observed score (provisional)" : "Health score") + " | **" + e(s.score) +
-      (provisional ? "/100** (grade not verified)" : "/100 (" + e(s.grade) + ")**") + " |",
+    "| " + (provisional ? "Observed score (provisional)" : "Health score") + " | " +
+      (scoreAvailable ? "**" + e(s.score) + (provisional ? "/100** (grade not verified)" : "/100 (" + e(s.grade) + ")**") :
+        "**not available** (grade not available)") + " |",
     "| Files enumerated | " + e(s.filesScanned) + " |",
     "| Checks passed | " + e(s.checksPassed) + "/" + e(s.checksTotal) + " |",
     "| Findings | " + e(s.findings) + " |"];
