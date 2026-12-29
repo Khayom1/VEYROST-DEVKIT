@@ -149,6 +149,15 @@ published. Recent source revisions distinguish these cases:
 | Configuration path is too long | Use a shorter existing path to the same intended file. |
 | Configuration file access was denied | Confirm that the intended file is readable using the normal account and permissions. |
 | Configuration path contains a symbolic-link loop | Choose a direct path without a loop; the config file itself must not be a symlink. |
+| Configuration must be a regular file, not a directory or special file. | Select the intended JSON file, not the directory containing it or another file type. |
+| Configuration must be a regular file, not a symbolic link. | Select the actual readable configuration file explicitly, after verifying that it is the intended file. |
+| Configuration must be a regular file inside the target repository, not a symbolic link. | The repository-default configuration cannot be a symlink. Select an intended regular file using an explicit `--config` path if needed. |
+
+Older versions may describe the last three errors as requiring a readable
+UTF-8 regular file. The refused directory or link is not read as JSON or
+replaced. Do not remove a link or change filesystem permissions to make
+a scan pass; verify the actual configuration you want to use instead.
+
 
 Older versions may say only that the configuration is unavailable. Do not
 change scan limits, use elevated privileges, or replace a configuration

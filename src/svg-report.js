@@ -24,6 +24,12 @@ export function renderSvg(report) {
   // Keep the compact card bounded; only display a recorded version in its normal token form.
   const version = typeof report.version === "string" && /^[0-9][0-9A-Za-z.+-]{0,31}$/.test(report.version) ? report.version : "not available";
   const provenance = "Captured UTC: " + recordedCaptureTime(report.generatedAt) + " · Tool version: " + version;
+  // The card is one accessible image. Include the visible footer's recorded
+  // counts in its description, retaining unavailable fields rather than zero.
+  const files = coverageCount(report.summary.filesScanned);
+  const passed = coverageCount(report.summary.checksPassed);
+  const total = coverageCount(report.summary.checksTotal);
+  const countDescription = ". Files enumerated: " + files + ". Checks passed: " + passed + " of " + total + ". Generated locally.";
   const label = complete ? (verifiedScore ? (gradeAvailable ? escapeHtml(report.summary.label || "Repository health") : "GRADE UNAVAILABLE") : "SCORE UNAVAILABLE") : status === "UNKNOWN" ? "UNKNOWN COVERAGE" : "INCOMPLETE SCAN";
   const circumference = 2 * Math.PI * 112;
   const dash = verifiedScore ? (score / 100) * circumference : 0;
@@ -33,7 +39,7 @@ export function renderSvg(report) {
   // Mobile browsers can scale a wide layout viewport down to a small touch display.
   // Forced colors uses the system palette; a narrow track and thick arc remain distinct without hue.
   return '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-labelledby="title" aria-describedby="desc">' +
-    '<title id="title">' + accessibleName + '</title><desc id="desc">' + accessibleDetail + ' ' + escapeHtml(provenance) + '</desc>' +
+    '<title id="title">' + accessibleName + '</title><desc id="desc">' + accessibleDetail + ' ' + escapeHtml(provenance + countDescription) + '</desc>' +
     '<style>svg:root{max-width:100%;height:auto}@media screen and (max-width:480px),screen and (pointer:coarse){.score-status-label{font-size:42px;font-weight:600}}' +
     '@media(forced-colors:active){.score-background{fill:Canvas}text{fill:CanvasText}.score-frame,.score-track,.score-arc{stroke:CanvasText}.score-track{stroke-width:4}.score-decoration{display:none}}' +
     '@keyframes scoreReveal{from{stroke-dasharray:0 ' + circumference + '}to{stroke-dasharray:' + dash + ' ' + circumference + '}}@keyframes pulse{0%,100%{r:8px}50%{r:13px}}@media(prefers-reduced-motion:no-preference){.score-arc{animation:scoreReveal 1.4s ease-out both}.pulse{animation:pulse 2.2s ease-in-out 2}}@media(prefers-reduced-motion:reduce){.score-arc,.pulse{animation:none}}</style>' +
@@ -49,7 +55,7 @@ export function renderSvg(report) {
     '<text x="470" y="264" fill="#a9bfdc" font-family="system-ui,sans-serif" font-size="22">HEALTH GRADE</text>' +
     '<text x="470" y="350" fill="#ffffff" font-family="system-ui,sans-serif" font-size="92" font-weight="800">' + grade + '</text>' +
     '<text class="score-status-label" x="470" y="396" fill="#8ee7e0" font-family="system-ui,sans-serif" font-size="24">' + label + '</text>' +
-    '<text x="64" y="490" fill="#8197b5" font-family="system-ui,sans-serif" font-size="16">' + coverageCount(report.summary.filesScanned) + ' FILES · ' + coverageCount(report.summary.checksPassed) + '/' + coverageCount(report.summary.checksTotal) + ' CHECKS PASSED · GENERATED LOCALLY</text>' +
+    '<text x="64" y="490" fill="#8197b5" font-family="system-ui,sans-serif" font-size="16">' + files + ' FILES · ' + passed + '/' + total + ' CHECKS PASSED · GENERATED LOCALLY</text>' +
     '<text class="score-provenance" x="64" y="515" fill="#c1cde0" font-family="system-ui,sans-serif" font-size="16">' + escapeHtml(provenance) + '</text>' +
     '<path class="score-decoration" d="M0 180H960" stroke="#294361" opacity=".6"/><path class="score-decoration" d="M35 0V540" stroke="#294361" opacity=".4"/>' +
     '<circle class="pulse score-decoration" cx="790" cy="110" r="8" fill="#74e6d3"/>' +
