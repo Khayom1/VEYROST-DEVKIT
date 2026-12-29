@@ -135,6 +135,15 @@ export function parseReviewArgs(argv) {
       if (flag === "--format" && result.command === "inspect" && !["text","json","markdown"].includes(result.format)) {
         throw new UsageError("Inspect format must be text (default), json (compact summary), or markdown. --json is a shortcut for --format json. Run veyrost-review inspect --help.");
       }
+      if (field === "format" && result.command === "compare") {
+        if (["svg","badge"].includes(result.format)) {
+          throw new UsageError("SVG score cards and badges are whole-project scanner formats. Run veyrost-devkit --help.");
+        }
+        if (!["text","terminal","summary","summary-md","summary-json","json","markdown","md","html"].includes(result.format)) throw new UsageError("Comparison format must be text, summary, summary-md, summary-json, json, markdown or html.");
+      }
+      if (field === "failOn") {
+        if (!["critical","high","medium","low","info","none"].includes(result.failOn)) throw new UsageError("fail-on must be critical, high, medium, low, info or none.");
+      }
       if (field === "locale" && !isReviewLocale(result.locale) && !isHtmlLocale(result.locale)) {
         throw new UsageError("Report locale must be one of: " + reportLocaleList + ".");
       }
@@ -157,16 +166,11 @@ export function parseReviewArgs(argv) {
     [result.before,result.after] = positional;
     if (result.before === "") throw new UsageError("BEFORE.json path cannot be empty.");
     if (result.after === "") throw new UsageError("AFTER.json path cannot be empty.");
-    if (["svg","badge"].includes(result.format)) {
-      throw new UsageError("SVG score cards and badges are whole-project scanner formats. Run veyrost-devkit --help.");
-    }
-    if (!["text","terminal","summary","summary-md","summary-json","json","markdown","md","html"].includes(result.format)) throw new UsageError("Comparison format must be text, summary, summary-md, summary-json, json, markdown or html.");
     if (result.locale !== undefined && !["html","summary","summary-md"].includes(result.format)) throw new UsageError("--locale requires --format html or summary (or summary-md).");
     if (result.locale !== undefined) {
       if (result.format === "html" && !isHtmlLocale(result.locale)) throw new UsageError("HTML locale must be one of: " + HTML_LOCALE_LIST + ".");
       if (result.format !== "html" && !isReviewLocale(result.locale)) throw new UsageError("Review locale must be one of: " + REVIEW_LOCALE_LIST + ".");
     }
-    if (!["critical","high","medium","low","info","none"].includes(result.failOn)) throw new UsageError("fail-on must be critical, high, medium, low, info or none.");
   }
   if (result.quietSave && (!result.output || !isCompactHumanReview(result))) {
     throw new UsageError("--quiet-save requires --output FILE with inspect text or Markdown, or compare --format summary or summary-md.");
