@@ -35,10 +35,10 @@ test("SVG report and badge contain accessible labels and bounded values",()=>{
   const complete = { complete: true, issues: [] };
   const svg = renderSvg({ ...sample, coverage: complete });
   assert.match(svg, /role="img" aria-labelledby="title" aria-describedby="desc"/);
-  assert.match(svg, /<title id="title">VEYROST-DEVKIT health score<\/title><desc id="desc">Repository health score 88 out of 100, grade B\. Captured UTC: 2026-11-11T10:00:00\.000Z · Tool version: not available<\/desc>/);
+  assert.match(svg, /<title id="title">VEYROST-DEVKIT health score<\/title><desc id="desc">Repository health score 88 out of 100, grade B\. Captured UTC: 2026-11-11T10:00:00\.000Z · Tool version: not available\. Files enumerated: 12\. Checks passed: 4 of 5\. Generated locally\.<\/desc>/);
   const incomplete = renderSvg(sample);
   assert.match(incomplete, /<title id="title">Unknown coverage: VEYROST-DEVKIT health scorecard<\/title>/);
-  assert.match(incomplete, /<desc id="desc">UNKNOWN coverage\. Provisional observed score 88 out of 100\. No verified grade was assigned\. Captured UTC: 2026-11-11T10:00:00\.000Z · Tool version: not available<\/desc>/);
+  assert.match(incomplete, /<desc id="desc">UNKNOWN coverage\. Provisional observed score 88 out of 100\. No verified grade was assigned\. Captured UTC: 2026-11-11T10:00:00\.000Z · Tool version: not available\. Files enumerated: 12\. Checks passed: 4 of 5\. Generated locally\.<\/desc>/);
   assert.match(renderBadge(140,"A"),/recorded score not available/);
 });
 

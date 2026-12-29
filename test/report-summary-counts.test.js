@@ -37,3 +37,22 @@ test("human report summaries distinguish unavailable counts from recorded zero",
   assert.match(renderMarkdown(fixture),/Files enumerated \| 0/);
   assert.match(renderSvg(fixture),/0 FILES · 0\/0 CHECKS PASSED/);
 });
+
+test("SVG description exposes the same recorded counts as the visible footer",()=>{
+  for(const counts of [
+    {filesScanned:0,checksPassed:0,checksTotal:0},
+    {filesScanned:1234,checksPassed:7,checksTotal:9},
+    {filesScanned:undefined,checksPassed:"private-marker",checksTotal:-1}
+  ]){
+    const fixture={...report,summary:{...report.summary,...counts}};
+    const svg=renderSvg(fixture);
+    const desc=svg.match(/<desc id="desc">([^<]+)<\/desc>/)[1];
+    const expected=counts.filesScanned===0 ?
+      "Files enumerated: 0. Checks passed: 0 of 0. Generated locally." :
+      counts.filesScanned===1234 ?
+        "Files enumerated: 1,234. Checks passed: 7 of 9. Generated locally." :
+        "Files enumerated: not available. Checks passed: not available of not available. Generated locally.";
+    assert.ok(desc.includes(expected),desc);
+    assert.doesNotMatch(desc,/private-marker|undefined|NaN/);
+  }
+});
