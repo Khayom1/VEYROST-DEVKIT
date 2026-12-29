@@ -1,5 +1,5 @@
 import { isRecordedGrade } from "./score-explain.js";
-import { safeHtml as escapeHtml, coverageStatus } from "./review-render.js";
+import { safeHtml as escapeHtml, coverageStatus, coverageCount } from "./review-render.js";
 function recordedCaptureTime(value) {
   if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)) return "not available";
   const parsed = Date.parse(value);
@@ -49,7 +49,7 @@ export function renderSvg(report) {
     '<text x="470" y="264" fill="#a9bfdc" font-family="system-ui,sans-serif" font-size="22">HEALTH GRADE</text>' +
     '<text x="470" y="350" fill="#ffffff" font-family="system-ui,sans-serif" font-size="92" font-weight="800">' + grade + '</text>' +
     '<text class="score-status-label" x="470" y="396" fill="#8ee7e0" font-family="system-ui,sans-serif" font-size="24">' + label + '</text>' +
-    '<text x="64" y="490" fill="#8197b5" font-family="system-ui,sans-serif" font-size="16">' + escapeHtml(report.summary.filesScanned) + ' FILES · ' + escapeHtml(report.summary.checksPassed) + '/' + escapeHtml(report.summary.checksTotal) + ' CHECKS PASSED · GENERATED LOCALLY</text>' +
+    '<text x="64" y="490" fill="#8197b5" font-family="system-ui,sans-serif" font-size="16">' + coverageCount(report.summary.filesScanned) + ' FILES · ' + coverageCount(report.summary.checksPassed) + '/' + coverageCount(report.summary.checksTotal) + ' CHECKS PASSED · GENERATED LOCALLY</text>' +
     '<text class="score-provenance" x="64" y="515" fill="#c1cde0" font-family="system-ui,sans-serif" font-size="16">' + escapeHtml(provenance) + '</text>' +
     '<path class="score-decoration" d="M0 180H960" stroke="#294361" opacity=".6"/><path class="score-decoration" d="M35 0V540" stroke="#294361" opacity=".4"/>' +
     '<circle class="pulse score-decoration" cx="790" cy="110" r="8" fill="#74e6d3"/>' +
