@@ -27,6 +27,12 @@ test("the destination filename does not choose a scanner or comparison report fo
   };
   const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 
+  const explicit = /Output filename extensions do not select a format\. Use --format \(default text\) or --json\./;
+  assert.match(run(scanner, ["--help"]).stdout, explicit);
+  assert.match(run(review, ["inspect", "--help"]).stdout, /Output filename extensions do not select a format\. Inspect uses text \(default\) or --json\./);
+  assert.match(run(review, ["compare", "--help"]).stdout, explicit);
+  assert.match(run(review, ["snapshot", "--help"]).stdout, /Snapshot evidence is always JSON; no format flag is needed\. Its filename extension does not select a format\./);
+
   run(scanner, [project, "--output", "scanner-looking.json"]);
   assert.match(read("scanner-looking.json"), /VEYROST/);
   assert.throws(() => JSON.parse(read("scanner-looking.json")), SyntaxError);
@@ -36,6 +42,14 @@ test("the destination filename does not choose a scanner or comparison report fo
   // A snapshot is always its portable JSON envelope regardless of its name.
   run(review, ["snapshot", project, "--output", "capture.data"]);
   assert.equal(JSON.parse(read("capture.data")).kind, "veyrost-review-snapshot");
+
+  const inspect = ["inspect", "capture.data"];
+  run(review, [...inspect, "--output", "inspection-looking.json"]);
+  assert.throws(() => JSON.parse(read("inspection-looking.json")), SyntaxError);
+  run(review, [...inspect, "--json", "--output", "inspection.data"]);
+  const compact=JSON.parse(read("inspection.data"));
+  assert.ok(compact.coverage);
+  assert.notEqual(compact.kind, "veyrost-review-snapshot");
 
   const compare = ["compare", "capture.data", "capture.data"];
   const streamed = run(review, compare);

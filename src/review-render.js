@@ -212,7 +212,8 @@ function renderText(result) {
     if (!result[key].length) lines.push("  None observed.");
     for (const value of result[key]) lines.push("  " + safeTerminal(findingLine(value,key)));
   }
-  lines.push("","Checks:");
+  lines.push("","Checks:" + (result.comparable ? "" : " [PROVISIONAL]"));
+  if (!result.comparable) lines.push("  These check changes are provisional until both snapshots are complete and compatible.");
   for (const check of result.checks) {
     const points = (value) => value ? value.points + "/" + value.possible + (value.passed ? " PASS" : " REVIEW") : "unobserved";
     lines.push("  " + safeTerminal(check.id) + ": " + points(check.before) + " → " + points(check.after) + " [" + check.change + "]");
@@ -242,7 +243,9 @@ function renderMarkdown(result) {
     if (!result[key].length) lines.push("None observed.");
     for (const value of result[key]) lines.push("- " + safeMarkdown(findingLine(value,key)));
   }
-  lines.push("","## Check changes","","| Check | Before | After | Change |","|---|---:|---:|---|");
+  lines.push("", "## Check changes" + (result.comparable ? "" : " (provisional)"), "");
+  if (!result.comparable) lines.push("> These check changes are provisional until both snapshots are complete and compatible.", "");
+  lines.push("| Check | Before | After | Change |", "|---|---:|---:|---|");
   for (const check of result.checks) {
     const points = (value) => value ? value.points + "/" + value.possible + (value.passed ? " PASS" : " REVIEW") : "unobserved";
     lines.push("| " + markdownCheckLabel(check.id) + " | " + points(check.before) + " | " + points(check.after) + " | " + check.change + " |");

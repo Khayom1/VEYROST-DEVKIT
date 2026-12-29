@@ -124,7 +124,33 @@ The comparison gate and the full-project scanner answer different questions. If 
 
 Every occurrence counts. Two identical credentials on one line remain two occurrences. Adding a third creates one introduced occurrence. Stable fingerprints ignore line numbers, so inserting lines does not fabricate changes. Matching material at the same path remains stable; a credential rotation changes its fingerprint. PEM identity covers its bounded block, with whitespace normalized so line wrapping alone does not create new risk. Rename detection is intentionally conservative: moving a file produces introduced/resolved occurrences. The tool does not infer Git rename history.
 
-If either side is incomplete, or the policies/versions/check weights differ, the comparison returns 4. Introduced/worsened and score/check changes are labelled provisional, and missing findings enter unobserved rather than resolved. Do not use this provisional classification as proof that a risk was introduced or removed.
+If either side is incomplete, or the policies/versions/check weights differ, the comparison returns 4. Introduced/worsened and score/check changes are provisional, and missing findings enter unobserved rather than resolved. Do not use this provisional classification as proof that a risk was introduced or removed.
+
+### Read before/after check rows with their confidence
+
+A detailed comparison contains recorded check IDs, before/after raw
+points and a change classification such as `improved`, `worsened` or
+`unchanged`. The aggregate `counts.checkImprovements` and
+`counts.checkRegressions` count these check classifications; they do not
+count new or removed findings or define the finding threshold.
+
+When `comparable` is false, the classifications and aggregate check
+counts are observed differences, not verified improvements or regressions.
+For example, a complete baseline may record 15/15 README points and a
+complete candidate only 12/15, but different ignore policies yield exit
+4, even if both captures completed. A `worsened` row is still visible
+in the JSON. Recapture the intended original baseline and candidate with
+the same policy before using the difference as a definite check change.
+
+Detailed HTML and newer detailed Markdown/terminal renderers place a
+provisional marker and caveat beside the check table/list. Older reports
+may omit the marker there even though the overall comparison is
+provisional. In either case, consult the comparison's recorded
+`comparable`, `score.provisional`, `reasons` and `exitCode` fields.
+A standalone copy of a check table is not a gate result. Keep its
+confidence and reason context with any excerpts that are necessary
+to share. See [scoring](scoring.md) for the individual check IDs and
+partial-credit rules.
 
 ## Coverage and policy
 
