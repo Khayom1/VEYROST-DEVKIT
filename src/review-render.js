@@ -256,7 +256,7 @@ function renderText(result) {
   lines.push("","Coverage:",...coverageLines(result).map(safeTerminal));
   for (const [key,title] of GROUPS) {
     lines.push("",title + " (" + result[key].length + ")" + (!result.comparable && ["introduced","worsened"].includes(key) ? " [PROVISIONAL]" : ""));
-    if (!result[key].length) lines.push("  None observed.");
+    if (!result[key].length) lines.push("  " + (key === "resolved" && !result.comparable ? decision(result) : "None observed."));
     for (const value of result[key]) lines.push("  " + safeTerminal(findingLine(value,key)));
   }
   lines.push("","Checks:" + (result.comparable ? "" : " [PROVISIONAL]"));
@@ -287,7 +287,7 @@ function renderMarkdown(result) {
   }
   for (const [key,title] of GROUPS) {
     lines.push("","## " + safeMarkdown(title) + (!result.comparable && ["introduced","worsened"].includes(key) ? " (provisional)" : ""),"");
-    if (!result[key].length) lines.push("None observed.");
+    if (!result[key].length) lines.push(key === "resolved" && !result.comparable ? "> " + safeMarkdown(decision(result)) : "None observed.");
     for (const value of result[key]) lines.push("- " + safeMarkdown(findingLine(value,key)));
   }
   lines.push("", "## Check changes" + (result.comparable ? "" : " (provisional)"), "");
@@ -373,7 +373,7 @@ function renderHtml(result, locale = "en") {
   const sections = GROUPS.map(([key,title]) => '<section><h2 id="report-' + key + '" tabindex="-1">' + t(title) +
     (!result.comparable && ["introduced","worsened"].includes(key) ? t(" (provisional)") : "") +
     "</h2>" + earlyReportReturnLink(result[key].length, locale) +
-    (result[key].length ? "<ul>" + result[key].map((value) => findingDetail(value, key, locale)).join("") + "</ul>" : "<p>" + t("None observed.") + "</p>") + back + "</section>").join("");
+    (result[key].length ? "<ul>" + result[key].map((value) => findingDetail(value, key, locale)).join("") + "</ul>" : "<p>" + (key === "resolved" && !result.comparable ? htmlDecision(result, locale) : t("None observed.")) + "</p>") + back + "</section>").join("");
   const checks = result.checks.map((check) => {
     const points = (value) => value ? value.points + "/" + value.possible + " " + (locale === "en" ? (value.passed ? "PASS" : "REVIEW") : t(value.passed ? "Passed" : "Review")) : t("unobserved");
     return "<tr><th scope=\"row\">" + htmlCheckLabel(check.id, locale) + "</th><td>" + points(check.before) + "</td><td>" + points(check.after) + "</td><td>" + t(check.change) + "</td></tr>";
