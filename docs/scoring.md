@@ -33,6 +33,28 @@ The legacy scoreRepository helper also returns a normalized 0–100 score and th
 
 A score describes observed evidence. Incomplete inspection does not establish that an unobserved secret or missing document is absent. Reports mark scores provisional; SVG cards and badges show INCOMPLETE rather than a green letter grade. A legacy report without coverage is unknown, not complete.
 
+### Recorded zero is different from an unavailable score
+
+The scanner's current JSON report records `summary.score` as a number.
+A recorded zero is a real observed value, not a missing measurement.
+
+| Evidence | How to interpret a visual score |
+| --- | --- |
+| Complete coverage, numeric score | The recorded score and grade describe the checked maintenance scope. |
+| Incomplete or unknown coverage, numeric score | The score is provisional; do not use its grade as a verified result. |
+| Score absent, null or invalid | There is no recorded score to interpret, even if coverage metadata says complete. |
+
+Newer standalone SVG and compact badge renderers withhold an unavailable
+score and grade rather than substituting zero. A standalone card shows
+a question mark and a readable unavailable label; a complete-coverage
+badge with an unavailable score shows `UNAVAILABLE`. Incomplete and
+unknown coverage keep their own labels. Older images can display a
+number for malformed evidence; consult the original JSON.
+
+This distinction applies to presentation, not a rewrite of captured
+evidence or a change to the scanner's scoring rules. Do not calculate a
+new score from missing fields or use a visual badge as a gate result.
+
 The original scanner's --strict mode fails on a score below 80 or low-or-higher findings, while incomplete inspection returns 4 first. A before/after review shows check and score changes but gates introduced/worsened finding severity. An unchanged high finding remains debt rather than becoming a new regression.
 
 A score is not a security rating, compliance statement, proof that tests ran or guarantee that a repository is safe. Detector coverage is intentionally limited. Read findings and coverage together.
