@@ -11,6 +11,10 @@ export function describeTargetStatError(error) {
       return "Target path contains a symbolic-link loop. Choose a path without a loop.";
     case "ENAMETOOLONG":
       return "Target path is too long for the operating system. Use a shorter path.";
+    case "EIO":
+      return "Target filesystem reported an I/O error. Check that the directory is readable before retrying.";
+    case "ESTALE":
+      return "Target filesystem reported a stale file handle. Restore access to the directory before retrying.";
     default:
       return "Target directory is unavailable.";
   }
