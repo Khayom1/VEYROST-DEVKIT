@@ -7,6 +7,7 @@ export class OutputError extends Error {
 }
 
 function outputStorageDiagnostic(code) {
+  if (code === "ENAMETOOLONG") return "Output path is too long for the operating system. Use a shorter directory or filename.";
   if (code === "EROFS") return "Output filesystem is read-only. Choose a writable existing local directory.";
   if (code === "ENOSPC" || code === "EDQUOT") return "Output storage is full or its quota is exhausted. Free space or choose another existing local directory.";
   return null;
