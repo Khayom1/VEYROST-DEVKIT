@@ -1,3 +1,4 @@
+import { isRecordedGrade } from "./score-explain.js";
 import { safeHtml as e, htmlUi, htmlRaw, coverageNotice, coverageStatus, displayReportCount, coverageCount, earlyReportReturnLink, htmlCaptureTime, htmlCheckLabel, scrollableReportTable, REPORT_NARROW_CSS, REPORT_LIGHT_CSS, REPORT_PRINT_CSS, reportReturnLink, reportThemeChoice } from "./review-render.js";
 import { htmlText, htmlDocumentLanguage } from "./html-locale.js";
 export function renderHtml(report, locale = "en") {
@@ -38,7 +39,8 @@ export function renderHtml(report, locale = "en") {
     " · " + t("Tool version:") + ' <span class="report-tool-version">' +
     (typeof report.version === "string" && report.version.trim() ? e(report.version) : t("not available")) + "</span>" +
     "</p><p class=\"coverage\">" + t(coverageNotice(report)) + "</p><p class=\"score\"><span class=\"score-value\">" + (scoreAvailable ? e(s.score) + "/100" : t("not available")) + "</span> <small class=\"score-grade\">" +
-    (!scoreAvailable ? t("Grade") + ": " + t("not available") : provisional ? t("Provisional score; grade not verified") : t("Grade") + " " + e(s.grade)) +
+    (!scoreAvailable ? t("Grade") + ": " + t("not available") : provisional ? t("Provisional score; grade not verified") :
+      isRecordedGrade(s.grade) ? t("Grade") + " " + e(s.grade) : t("Grade") + ": " + t("not available")) +
     "</small></p><p>" + t("{files} files enumerated · {passed}/{total} checks passed · {findings} findings", { files: displayReportCount(s.filesScanned), passed: displayReportCount(s.checksPassed), total: displayReportCount(s.checksTotal), findings: displayReportCount(s.findings) }) + "</p>" + severitySummary +
     (locale === "en" ? "" : '<p class="report-source-language">' + t("Raw findings, messages and identifiers remain in their original language.") + "</p>") + contents + reportThemeChoice(locale) + coverage +
     '<h2 id="report-checks" tabindex="-1">' + t("Checks") + '</h2>' +

@@ -1,3 +1,4 @@
+import { isRecordedGrade } from "./score-explain.js";
 import { safeTerminal, coverageNotice, coverageStatus, coverageCount } from "./review-render.js";
 export function createReport(scan, assessment) {
   return {
@@ -24,7 +25,7 @@ export function formatTerminal(report) {
     "Tool version: "+safeTerminal(typeof report.version === "string" && report.version.trim() ? report.version : "not available"),
     coverageNotice(report),
     (provisional?"Observed score (provisional): ":"Health score: ")+(scoreAvailable
-      ? safeTerminal(s.score)+(provisional?"/100 (grade not verified)":"/100 (Grade "+safeTerminal(s.grade)+")")
+      ? safeTerminal(s.score)+(provisional?"/100 (grade not verified)":"/100 ("+(isRecordedGrade(s.grade)?"Grade "+safeTerminal(s.grade):"grade not available")+")")
       : "not available (grade not available)"),
     "Files enumerated: "+safeTerminal(s.filesScanned),
     "Findings: "+findingCount+" ("+highCount+" high/critical)"];
