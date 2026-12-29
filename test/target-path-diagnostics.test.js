@@ -51,6 +51,46 @@ test("target access errors are actionable without exposing paths or OS details",
     "Target path contains a symbolic-link loop. Choose a path without a loop.");
   assert.equal(describeTargetStatError({code: "ENAMETOOLONG"}),
     "Target path is too long for the operating system. Use a shorter path.");
-  assert.equal(describeTargetStatError({code: "EIO", message: "private OS detail"}),
+  assert.equal(describeTargetStatError({code: "UNKNOWN", message: "private OS detail"}),
     "Target directory is unavailable.");
 });
+
+for (const [code, diagnostic] of [
+  ["EIO", "Target filesystem reported an I/O error. Check that the directory is readable before retrying."],
+  ["ESTALE", "Target filesystem reported a stale file handle. Restore access to the directory before retrying."],
+]) {
+  for (const [entry, extra, prefix] of [
+    ["cli.js", [], "VEYROST-DEVKIT"],
+    ["review-cli.js", ["snapshot"], "VEYROST REVIEW"],
+  ]) {
+    test(`${entry} explains target stat ${code} without starting a scan`, t => {
+      const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "veyrost-target-storage-"));
+      t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+      const target = path.join(cwd, "private-target");
+      fs.mkdirSync(target);
+      fs.writeFileSync(path.join(target, "keep.txt"), "existing bytes");
+      const preload = path.join(cwd, "mock.cjs");
+      fs.writeFileSync(preload, `
+        const fs = require("node:fs");
+        const original = fs.statSync;
+        fs.statSync = function (file, ...args) {
+          if (file === ${JSON.stringify(target)}) {
+            throw Object.assign(new Error("private OS detail " + file), {code: ${JSON.stringify(code)}});
+          }
+          return original.call(this, file, ...args);
+        };
+      `);
+      const cli = fileURLToPath(new URL("../src/" + entry, import.meta.url));
+      const result = spawnSync(process.execPath, ["--require", preload, cli, ...extra,
+        target, "--output", "report.json"], { cwd, encoding: "utf8", timeout: 10000 });
+      assert.ifError(result.error);
+      assert.equal(result.signal, null);
+      assert.equal(result.status, 2);
+      assert.equal(result.stdout, "");
+      assert.equal(result.stderr, prefix + ": " + diagnostic + "\n");
+      assert.equal(fs.existsSync(path.join(cwd, "report.json")), false);
+      assert.deepEqual(fs.readdirSync(target), ["keep.txt"]);
+      assert.equal(fs.readFileSync(path.join(target, "keep.txt"), "utf8"), "existing bytes");
+    });
+  }
+}
