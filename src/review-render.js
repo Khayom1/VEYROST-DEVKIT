@@ -200,18 +200,19 @@ function findingDetail(value, key, locale) {
 }
 function decision(result) {
   if (!result.comparable) return "Comparison is provisional. Missing findings are unobserved, never confirmed resolved.";
+  if (result.failOn === "none") return "Finding threshold is disabled (none). Existing debt remains visible. Completeness and compatibility still apply.";
   if (result.status === "fail") return "Introduced or worsened findings meet the " + result.failOn + " threshold.";
   return "No introduced or worsened findings meet the " + result.failOn + " threshold. Existing debt remains visible.";
 }
 // A localized interface explains the selected value without replacing its CLI code.
-// The English report and machine-readable gate result keep their existing contract.
+// Human reports explain disabled gates; machine-readable results retain their contract.
 const HTML_THRESHOLD_CODES = new Set(["critical", "high", "medium", "low", "info", "none"]);
 function htmlThreshold(locale, code) {
   return locale === "en" || !HTML_THRESHOLD_CODES.has(code) ? code : htmlText(locale, code) + " (" + code + ")";
 }
 function htmlDecision(result, locale) {
   if (!result.comparable) return htmlUi(locale, "Comparison is provisional. Missing findings are unobserved, never confirmed resolved.");
-  if (locale !== "en" && result.failOn === "none") {
+  if (result.failOn === "none") {
     return htmlUi(locale, "Finding threshold is disabled ({threshold}). Existing debt remains visible. Completeness and compatibility still apply.", { threshold: result.failOn });
   }
   const key = result.status === "fail" ? "Introduced or worsened findings meet the {threshold} threshold."

@@ -26,7 +26,7 @@ const labels={
  hi:["अत्यंत गंभीर","उच्च","मध्यम","निम्न","सूचनात्मक","अक्षम"],
  ja:["重大","高","中","低","情報","無効"]
 };
-const disabled={tg:"Ҳадди натиҷаҳо ғайрифаъол",ru:"Порог замечаний отключён",uz:"Holatlar chegarasi o‘chirilgan",tr:"Bulgu eşiği devre dışı",es:"El umbral de hallazgos está desactivado",fr:"Le seuil des constats est désactivé",de:"Der Schwellenwert für Feststellungen ist deaktiviert",pt:"O limiar de constatações está desativado",it:"La soglia dei rilievi è disattivata",id:"Ambang temuan dinonaktifkan",az:"Aşkarlanan hallar üçün hədd söndürülüb",zh:"发现项阈值已禁用",hi:"निष्कर्षों की सीमा अक्षम है",ja:"指摘事項のしきい値は無効です"};
+const disabled={en:"Finding threshold is disabled",tg:"Ҳадди натиҷаҳо ғайрифаъол",ru:"Порог замечаний отключён",uz:"Holatlar chegarasi o‘chirilgan",tr:"Bulgu eşiği devre dışı",es:"El umbral de hallazgos está desactivado",fr:"Le seuil des constats est désactivé",de:"Der Schwellenwert für Feststellungen ist deaktiviert",pt:"O limiar de constatações está desativado",it:"La soglia dei rilievi è disattivata",id:"Ambang temuan dinonaktifkan",az:"Aşkarlanan hallar üçün hədd söndürülüb",zh:"发现项阈值已禁用",hi:"निष्कर्षों की सीमा अक्षम है",ja:"指摘事項のしきい値は無効です"};
 
 test("localized comparison HTML explains the unchanged finding threshold and preserves canonical codes", (t)=>{
  const root=fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()),"devkit-gate-locale-"));
@@ -54,11 +54,11 @@ test("localized comparison HTML explains the unchanged finding threshold and pre
      assert.ok(status,locale+" comparison displays status and exit information");
      const label=locale==="en"?code:translated[i]+" ("+code+")";
      assert.ok(status[2].includes(safeHtml(label)),locale+" localizes threshold "+code+" while retaining its CLI code");
-     if(code==="none"&&locale!=="en")assert.ok(status[1].includes(safeHtml(disabled[locale])),locale+" explains that none disables the finding threshold");
+     if(code==="none")assert.ok(status[1].includes(safeHtml(disabled[locale])),locale+" explains that none disables the finding threshold");
      else assert.ok(status[1].includes(safeHtml(label)),locale+" uses the same threshold label in the decision");
      assert.ok(html.includes(safeHtml(finding.message)));assert.ok(html.includes(safeHtml(finding.location.file)));
      if(locale==="en"){
-       const expectedDecision=(expected?"Introduced or worsened findings meet the ":"No introduced or worsened findings meet the ")+code+" threshold."+(expected?"":" Existing debt remains visible.");
+       const expectedDecision=code==="none"?"Finding threshold is disabled (none). Existing debt remains visible. Completeness and compatibility still apply.":(expected?"Introduced or worsened findings meet the ":"No introduced or worsened findings meet the ")+code+" threshold."+(expected?"":" Existing debt remains visible.");
        assert.equal(status[1],expectedDecision);assert.equal(status[2],"Exit "+expected+" · threshold "+code);
      }
    }
@@ -67,7 +67,7 @@ test("localized comparison HTML explains the unchanged finding threshold and pre
    const html=readGate(4,before,partial,"none","html",locale);
    const status=html.match(/<p class="status">([^<]*)<\/p><p>([^<]*)<\/p>/);
    assert.ok(status[2].includes(safeHtml(locale==="en"?"none":translated[5]+" (none)")));
-   if(locale!=="en")assert.ok(!status[1].includes(safeHtml(disabled[locale])),"incomplete status must stay provisional instead of suggesting a bypass");
+   assert.ok(!status[1].includes(safeHtml(disabled[locale])),"incomplete status must stay provisional instead of suggesting a bypass");
    assert.ok(html.includes("AFTER_INCOMPLETE"));
  }
  assert.deepEqual([before,after,partial].map(file=>fs.readFileSync(file)),originals);
