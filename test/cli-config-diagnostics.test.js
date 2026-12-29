@@ -15,6 +15,10 @@ const cases = [
   {name:"missing", contents:null, message:"Configuration file is unavailable. Relative --config paths are resolved from the target directory; use an absolute path for a file elsewhere."},
   {name:"malformed", contents:`{"limit": ${privateMarker}`, message:"Configuration is not valid JSON."},
   {name:"oversized", contents:" ".repeat(65537), message:"Configuration exceeds the 65536-byte limit."},
+  {name:"invalid-utf8", contents:Buffer.from([0xff,0x7b,0x7d]),
+    message:"Configuration is not valid UTF-8. Save it as UTF-8 JSON text."},
+  {name:"nul-byte", contents:Buffer.concat([Buffer.from(privateMarker),Buffer.from([0])]),
+    message:"Configuration contains a NUL byte. Save it as UTF-8 JSON text."},
   {name:"invalid-value", contents:JSON.stringify({maxFiles:privateMarker}),
     message:"maxFiles must be an integer between 1 and 100000."},
   {name:"unknown-key", contents:JSON.stringify({[privateMarker]:true}),
@@ -43,6 +47,11 @@ for (const {name, args, prefix} of commands) {
       assert.equal(result.stderr, prefix+": "+entry.message+"\n", entry.name);
       assert.equal(result.stdout, "");
       assert.equal(fs.existsSync(artifact), false);
+      if (Buffer.isBuffer(entry.contents)) {
+        // The scanner must not treat an intentionally binary fixture as complete text coverage.
+        assert.deepEqual(fs.readFileSync(path.join(project, filename)), entry.contents);
+        fs.unlinkSync(path.join(project, filename));
+      }
     }
     const callerConfig = path.join(cwd, "caller-only.json");
     fs.writeFileSync(callerConfig, JSON.stringify({maxFiles: 100}));

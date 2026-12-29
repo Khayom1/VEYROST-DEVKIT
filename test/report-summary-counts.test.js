@@ -1,0 +1,39 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {formatTerminal} from "../src/report.js";
+import {renderMarkdown} from "../src/markdown-report.js";
+import {renderHtml} from "../src/html-report.js";
+import {renderSvg} from "../src/svg-report.js";
+import {HTML_LOCALES,htmlText} from "../src/html-locale.js";
+import {htmlUi} from "../src/review-render.js";
+
+const report={tool:"VEYROST-DEVKIT",summary:{score:88,grade:"B"},checks:[],findings:[],
+  coverage:{complete:true,issues:[]}};
+
+test("human report summaries distinguish unavailable counts from recorded zero",()=>{
+  for(const value of [undefined,null,"123","private-marker",-1,NaN,1.5]){
+    const fixture={...report,summary:{...report.summary,filesScanned:value,checksPassed:value,
+      checksTotal:value,findings:value,severity:{critical:value,high:0}}};
+    const text=formatTerminal(fixture),md=renderMarkdown(fixture),svg=renderSvg(fixture);
+    assert.match(text,/Files enumerated: not available/);
+    assert.match(text,/Findings: not available \(not available high\/critical\)/);
+    assert.match(md,/Files enumerated \| not available/);
+    assert.match(md,/Checks passed \| not available\/not available/);
+    assert.match(md,/Findings \| not available/);
+    assert.match(svg,/not available FILES · not available\/not available CHECKS PASSED/);
+    assert.doesNotMatch(text+md+svg,/private-marker|NaN|undefined/);
+    for(const lang of HTML_LOCALES){
+      const html=renderHtml(fixture,lang);
+      const unavailable=htmlText(lang,"not available");
+      const expected=htmlUi(lang,"{files} files enumerated · {passed}/{total} checks passed · {findings} findings",
+        {files:unavailable,passed:unavailable,total:unavailable,findings:unavailable});
+      assert.ok(html.includes(expected),lang);
+      assert.doesNotMatch(html,/private-marker|NaN|undefined/);
+    }
+  }
+  const fixture={...report,summary:{...report.summary,filesScanned:0,checksPassed:0,
+    checksTotal:0,findings:0,severity:{critical:0,high:0}}};
+  assert.match(formatTerminal(fixture),/Findings: 0 \(0 high\/critical\)/);
+  assert.match(renderMarkdown(fixture),/Files enumerated \| 0/);
+  assert.match(renderSvg(fixture),/0 FILES · 0\/0 CHECKS PASSED/);
+});

@@ -156,6 +156,24 @@ just to make an error disappear. Once the path is corrected, use a new
 output filename. The diagnostic does not repeat the selected path or the
 operating-system error text.
 
+### Recover from configuration encoding errors
+
+A configuration must be JSON text saved as UTF-8, not a binary document
+or UTF-16 export. Recent source revisions distinguish these diagnostics:
+
+| Diagnostic | What to check |
+|---|---|
+| Configuration is not valid UTF-8. Save it as UTF-8 JSON text. | Open the original with the correct encoding and export JSON text as UTF-8. |
+| Configuration contains a NUL byte. Save it as UTF-8 JSON text. | Check for an unintended binary or UTF-16 file; recover the intended JSON rather than removing bytes blindly. |
+
+Older versions may report only that a readable UTF-8 regular file is
+required. Both encoding failures return exit 2 before producing a scan
+or snapshot artifact. The diagnostic does not include the configuration
+contents or the selected filename. Preserve the original file, save the
+corrected configuration separately, and point `--config` to that file.
+A valid UTF-8 file can still contain malformed JSON or invalid settings;
+encoding recovery does not make those settings valid.
+
 Relative paths do not all use the same starting directory. For example, from the parent of `project/`:
 
     mkdir review-artifacts

@@ -16,9 +16,9 @@ export function renderMarkdown(report) {
     "| " + (provisional ? "Observed score (provisional)" : "Health score") + " | " +
       (scoreAvailable ? "**" + e(s.score) + (provisional ? "/100** (grade not verified)" : isRecordedGrade(s.grade) ? "/100 (" + e(s.grade) + ")**" : "/100** (grade not available)") :
         "**not available** (grade not available)") + " |",
-    "| Files enumerated | " + e(s.filesScanned) + " |",
-    "| Checks passed | " + e(s.checksPassed) + "/" + e(s.checksTotal) + " |",
-    "| Findings | " + e(s.findings) + " |"];
+    "| Files enumerated | " + coverageCount(s.filesScanned) + " |",
+    "| Checks passed | " + coverageCount(s.checksPassed) + "/" + coverageCount(s.checksTotal) + " |",
+    "| Findings | " + coverageCount(s.findings) + " |"];
   if (report.coverage) {
     const counts = report.coverage.counts;
     lines.push("", "## Coverage", "", "Read " + coverageCount(counts?.filesRead) + " of " + coverageCount(counts?.filesDiscovered) + " enumerated files · " + coverageCount(counts?.bytesRead) + " bytes read.", "");

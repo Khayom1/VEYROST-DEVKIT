@@ -10,8 +10,10 @@ export function createReport(scan, assessment) {
 }
 export function formatTerminal(report) {
   const s=report.summary;
-  const findingCount=s.findings ?? report.findings?.length ?? 0;
-  const highCount=(s.severity?.critical ?? 0)+(s.severity?.high ?? 0);
+  const findingCount=coverageCount(s.findings);
+  const highCounts=[s.severity?.critical,s.severity?.high];
+  const highCount=coverageCount(highCounts.every(value=>Number.isSafeInteger(value)&&value>=0)
+    ? highCounts[0]+highCounts[1] : undefined);
   const provisional=coverageStatus(report)!=="COMPLETE";
   const scoreAvailable=Number.isFinite(s.score) && s.score >= 0 && s.score <= 100;
   const recorded = report.generatedAt;
@@ -27,7 +29,7 @@ export function formatTerminal(report) {
     (provisional?"Observed score (provisional): ":"Health score: ")+(scoreAvailable
       ? safeTerminal(s.score)+(provisional?"/100 (grade not verified)":"/100 ("+(isRecordedGrade(s.grade)?"Grade "+safeTerminal(s.grade):"grade not available")+")")
       : "not available (grade not available)"),
-    "Files enumerated: "+safeTerminal(s.filesScanned),
+    "Files enumerated: "+coverageCount(s.filesScanned),
     "Findings: "+findingCount+" ("+highCount+" high/critical)"];
   if(report.coverage) {
     const counts = report.coverage.counts;
