@@ -150,6 +150,13 @@ export function parseReviewArgs(argv) {
     } else positional.push(arg);
   }
   if (result.help) return result;
+  if (result.command === "compare") {
+    if (result.locale !== undefined && !["html","summary","summary-md"].includes(result.format)) throw new UsageError("--locale requires --format html or summary (or summary-md).");
+    if (result.locale !== undefined) {
+      if (result.format === "html" && !isHtmlLocale(result.locale)) throw new UsageError("HTML locale must be one of: " + HTML_LOCALE_LIST + ".");
+      if (result.format !== "html" && !isReviewLocale(result.locale)) throw new UsageError("Review locale must be one of: " + REVIEW_LOCALE_LIST + ".");
+    }
+  }
   if (result.command === "snapshot") {
     if (positional.length > 1) throw new UsageError("snapshot accepts one target directory.");
     if (positional[0] === "") throw new UsageError("Target directory cannot be empty. Omit it or use .");
@@ -166,11 +173,7 @@ export function parseReviewArgs(argv) {
     [result.before,result.after] = positional;
     if (result.before === "") throw new UsageError("BEFORE.json path cannot be empty.");
     if (result.after === "") throw new UsageError("AFTER.json path cannot be empty.");
-    if (result.locale !== undefined && !["html","summary","summary-md"].includes(result.format)) throw new UsageError("--locale requires --format html or summary (or summary-md).");
-    if (result.locale !== undefined) {
-      if (result.format === "html" && !isHtmlLocale(result.locale)) throw new UsageError("HTML locale must be one of: " + HTML_LOCALE_LIST + ".");
-      if (result.format !== "html" && !isReviewLocale(result.locale)) throw new UsageError("Review locale must be one of: " + REVIEW_LOCALE_LIST + ".");
-    }
+
   }
   if (result.quietSave && (!result.output || !isCompactHumanReview(result))) {
     throw new UsageError("--quiet-save requires --output FILE with inspect text or Markdown, or compare --format summary or summary-md.");
