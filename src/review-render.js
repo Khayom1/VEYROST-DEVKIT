@@ -153,8 +153,8 @@ export function displayReportCount(value) {
   return Number.isSafeInteger(value) ? REPORT_COUNT_FORMAT.format(value) : String(value ?? "");
 }
 // Preserve recorded zero; missing or invalid coverage measurements are not zero.
-export function coverageCount(value) {
-  return Number.isSafeInteger(value) && value >= 0 ? displayReportCount(value) : "not available";
+export function coverageCount(value, locale = "en") {
+  return Number.isSafeInteger(value) && value >= 0 ? displayReportCount(value) : htmlText(locale, "not available");
 }
 export function reportReturnLink(locale = "en", early = false) {
   return '<a class="report-return' + (early ? ' report-return-early' : '') +
