@@ -8,6 +8,7 @@ export class OutputError extends Error {
 
 function outputStorageDiagnostic(code) {
   if (code === "ENAMETOOLONG") return "Output path is too long for the operating system. Use a shorter directory or filename.";
+  if (code === "EIO") return "Output storage reported an I/O error. Check storage health or choose another existing local directory.";
   if (code === "EROFS") return "Output filesystem is read-only. Choose a writable existing local directory.";
   if (code === "ENOSPC" || code === "EDQUOT") return "Output storage is full or its quota is exhausted. Free space or choose another existing local directory.";
   return null;
@@ -90,8 +91,11 @@ export function writeOutput(filePath, content, options = {}) {
     if (!stat.isFile() || !sameFile(initialParent, checkParents(parent))) throw new OutputError("Output directory changed during the write.");
     fs.writeFileSync(descriptor, text, "utf8");
     fs.fsyncSync(descriptor);
-    fs.closeSync(descriptor);
+    // A close can report delayed write failure after releasing the descriptor.
+    // Never retry a descriptor number that may already have been reused.
+    const completedDescriptor = descriptor;
     descriptor = null;
+    fs.closeSync(completedDescriptor);
     if (!sameFile(initialParent, checkParents(parent))) throw new OutputError("Output directory changed during the write.");
     // link is atomic and fails if target exists, including a dangling symbolic link.
     fs.linkSync(temporary, target);
@@ -104,7 +108,9 @@ export function writeOutput(filePath, content, options = {}) {
     if (storage) throw new OutputError(storage);
     throw new OutputError("Could not publish output safely. Use an existing local directory that supports hard links.");
   } finally {
-    if (descriptor !== null) fs.closeSync(descriptor);
+    if (descriptor !== null) {
+      try { fs.closeSync(descriptor); } catch { /* Preserve the original write diagnostic. */ }
+    }
     try {
       if (sameFile(initialParent, checkParents(parent))) fs.unlinkSync(temporary);
     } catch { /* Do not follow a replaced parent during cleanup. */ }

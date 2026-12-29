@@ -1,7 +1,7 @@
 import { safeHtml as escapeHtml, coverageStatus } from "./review-render.js";
 export function renderBadge(score, grade, coverage) {
-  const available = Number.isFinite(score);
-  const value = available ? Math.max(0, Math.min(100, Math.round(score))) : null;
+  const available = Number.isFinite(score) && score >= 0 && score <= 100;
+  const value = available ? Math.round(score) : null;
   const status = coverageStatus({coverage});
   const complete = status === "COMPLETE";
   const verified = complete && available;
