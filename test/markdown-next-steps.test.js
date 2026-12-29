@@ -30,7 +30,7 @@ test("scanner Markdown connects the bounded next steps to numbered findings and 
   assert.ok(available.length > 12, "fixture exercises an actually truncated next-step summary");
   const findings = markdown.split("## Findings\n")[1].split("## Next steps\n")[0];
   const steps = markdown.split("## Next steps\n")[1].split("\n---")[0];
-  assert.match(steps, /Only the first 12 available recommendations/);
+  assert.ok(steps.includes("Only the first 12 of " + available.length + " recorded recommendations are shown below, in finding order (" + (available.length - 12) + " omitted from this summary)."));
   const severitySummary = ["Critical", "High", "Medium", "Low", "Info"]
     .filter(label => json.summary.severity[label.toLowerCase()] > 0)
     .map(label => label + ": " + json.summary.severity[label.toLowerCase()]).join(" · ");
@@ -87,4 +87,22 @@ test("Markdown severity triage displays only recorded positive integer counts", 
   assert.doesNotMatch(renderMarkdown({...base, summary: {...base.summary, severity: undefined}}),
     /Observed findings by severity/);
   assert.doesNotMatch(renderMarkdown({...base, findings: []}), /Observed findings by severity/);
+});
+
+test("the recommendation cap counts only recorded actions, not all findings", () => {
+  const items = Array.from({length:17}, (_,i) => ({
+    severity:"info", title:"Note "+i, message:"Ordinary local note.",
+    ...(i === 0 || i === 8 ? {} : {recommendation:"Check note "+i+"."}),
+  }));
+  const report = {
+    tool:"VEYROST-DEVKIT", summary:{score:80,grade:"B",findings:17},
+    coverage:{complete:true,issues:[]}, checks:[], findings:items,
+  };
+  const steps = renderMarkdown(report).split("## Next steps\n")[1].split("\n---")[0];
+  assert.match(steps,/first 12 of 15 recorded recommendations.*3 omitted/);
+  assert.match(steps,/1\. \*\*Finding 2:\*\*/);
+  assert.match(steps,/12\. \*\*Finding 14:\*\*/);
+  assert.doesNotMatch(steps,/Finding 15:/);
+  const exact = renderMarkdown({...report,findings:items.slice(0,14)}).split("## Next steps\n")[1];
+  assert.doesNotMatch(exact,/omitted from this summary/);
 });
