@@ -207,6 +207,16 @@ An existing output file is never overwritten. Inspect can return 4 for a
 valid incomplete snapshot while producing the same provisional summary;
 it never returns a comparison gate result.
 
+For incomplete snapshots, recent text inspection renderers display the
+observed score with `grade not verified` and a provisional marker.
+Older text renderers may still show the recorded letter grade beside that
+marker; it does not establish a verified grade. Human presentation and
+machine evidence are deliberately distinct: compact JSON retains the
+recorded `score.grade` and `score.value`; check `score.provisional`
+and `coverage.complete` before interpreting them. A valid structure,
+integrity check or zero recorded findings does not make incomplete
+coverage complete.
+
 The compact JSON is an aggregate document: fields include
 `capturedAt`, `coverage.complete`, `score.provisional` and counts.
 It cannot replace the original portable snapshot for a later comparison.
