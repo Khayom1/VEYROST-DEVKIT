@@ -79,6 +79,8 @@ export function loadConfig(root, explicitPath = null) {
   const result = readBoundedText(readRoot, relative, { maxBytes: MAX_CONFIG_BYTES, remainingBytes: MAX_CONFIG_BYTES });
   if (!result.ok) {
     if (result.code === "MAX_FILE_BYTES" || result.code === "MAX_TOTAL_BYTES") throw new ConfigurationError("Configuration exceeds the 65536-byte limit.");
+    if (result.code === "INVALID_UTF8") throw new ConfigurationError("Configuration is not valid UTF-8. Save it as UTF-8 JSON text.");
+    if (result.code === "BINARY_FILE") throw new ConfigurationError("Configuration contains a NUL byte. Save it as UTF-8 JSON text.");
     throw new ConfigurationError(explicitPath ? "Configuration must be a readable UTF-8 regular file." :
       "Configuration must be a readable UTF-8 regular file inside the target repository.");
   }
