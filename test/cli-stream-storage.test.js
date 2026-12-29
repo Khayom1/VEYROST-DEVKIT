@@ -46,3 +46,17 @@ test("known stdout storage failures retain bounded diagnostics and actual nonzer
     }
   }
 });
+
+test("unexpected stream errors do not expose native details or report successful delivery", t => {
+  const cwd = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "veyrost-stream-unknown-"));
+  t.after(() => fs.rmSync(cwd, {recursive:true, force:true}));
+  for (const [cli,prefix] of [[scanner,"VEYROST-DEVKIT"],[review,"VEYROST REVIEW"]]) {
+    const result = spawnSync(process.execPath, ["--input-type=module","-e",wrapper,"--",cli,"--version"],
+      {cwd,env:{...process.env,FIXTURE_STREAM_ERROR:"EINVAL"},encoding:"utf8",timeout:10000});
+    assert.ifError(result.error);
+    assert.equal(result.signal,null);
+    assert.equal(result.status,3);
+    assert.equal(result.stdout,"");
+    assert.equal(result.stderr,prefix+": Terminal output could not be delivered. Check the output destination.\n");
+  }
+});

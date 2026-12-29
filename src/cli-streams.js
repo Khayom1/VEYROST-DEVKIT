@@ -14,11 +14,11 @@ export function installCliStreamHandlers(program) {
         process.exitCode ||= 1;
         return;
       }
-      const message = STORAGE_ERRORS.get(error.code);
-      if (!message) throw error;
+      const storageMessage = STORAGE_ERRORS.get(error.code);
+      const message = storageMessage ?? "Terminal output could not be delivered.";
       // Preserve an already determined nonzero scan/gate result. A successful
       // result cannot be reported as delivered when its output failed.
-      process.exitCode ||= 2;
+      process.exitCode ||= storageMessage ? 2 : 3;
       if (stream === process.stdout) {
         process.stderr.write(program + ": " + message + " Check the output destination.\n");
       }
