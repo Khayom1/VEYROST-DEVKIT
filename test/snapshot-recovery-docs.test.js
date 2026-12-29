@@ -50,3 +50,18 @@ test("snapshot recovery guide preserves argument roles and relative paths", t =>
   assert.deepEqual(fs.readFileSync(path.join(artifacts,"baseline.json")),baseline);
   assert.deepEqual(fs.readFileSync(path.join(artifacts,"candidate.json")),candidate);
 });
+
+test("snapshot path recovery distinguishes local lookup errors from evidence validity", () => {
+  const section = guide.split("### Recovering from an unavailable snapshot")[1].split("### Filenames")[0];
+  for (const message of [
+    "input path was not found",
+    "a component of the input path is not a directory",
+    "input path access was denied",
+    "input path is too long",
+    "input path contains a symbolic-link loop"
+  ]) assert.ok(section.includes("`" + message + "`"));
+  assert.match(section, /On versions with explicit loop guidance/);
+  assert.match(section, /does not mean the snapshot JSON or digest was checked/);
+  assert.match(section, /Do not change permissions, bypass a path restriction/);
+  assert.match(section, /missing original baseline cannot be repaired by using the candidate twice/);
+});
