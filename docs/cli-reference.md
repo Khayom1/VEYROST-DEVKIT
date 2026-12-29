@@ -165,6 +165,19 @@ just to make an error disappear. Once the path is corrected, use a new
 output filename. The diagnostic does not repeat the selected path or the
 operating-system error text.
 
+### Recover from a configuration changed during reading
+
+If the scanner or snapshot command reports
+`Configuration changed while it was being read. Stop editing the file before retrying.`,
+the existing bounded reader refused to use an unstable configuration.
+An older revision may report a generic readable-file error instead.
+The attempt exits with code 2 and does not publish a new report or
+snapshot. Stop the editor or other writer, confirm the intended settings,
+and run the command again using the stable file and a new output name.
+Do not treat an earlier output file as evidence of the refused attempt;
+keep earlier artifacts and compare only independently completed captures.
+Do not increase limits or disable the reader's checks to make it pass.
+
 ### Recover from configuration encoding errors
 
 A configuration must be JSON text saved as UTF-8, not a binary document
