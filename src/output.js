@@ -114,6 +114,9 @@ export function writeOutput(filePath, content, options = {}) {
   } catch (error) {
     if (error instanceof OutputError) throw error;
     if (error.code === "EEXIST") throw new OutputError("Output already exists. Choose a new filename; files are never overwritten.");
+    if (error?.code === "ENOENT" || error?.code === "ENOTDIR") {
+      throw new OutputError("An output path became unavailable during the write. Check the destination directory and try again.");
+    }
     if (error?.code === "EACCES" || error?.code === "EPERM") throw new OutputError("Output path access was denied. Choose a writable existing local directory.");
     const storage = outputStorageDiagnostic(error?.code);
     if (storage) throw new OutputError(storage);
