@@ -229,6 +229,7 @@ export function readSnapshot(filename) {
         case "EACCES":
         case "EPERM": invalid("input path access was denied; check read permissions"); break;
         case "ENAMETOOLONG": invalid("input path is too long; use a shorter path"); break;
+        case "ELOOP": invalid("input path contains a symbolic-link loop; choose a path without a loop"); break;
         default: throw error;
       }
     }
