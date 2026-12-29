@@ -246,6 +246,10 @@ function coverageGroups(result, locale) {
       "</p><p>" + summary + "</p>" + issues + "</div>";
   }).join("");
 }
+const UNOBSERVED_CHECK_NOTE = "An unobserved check has no recorded result on that side; it is not zero points.";
+function hasUnobservedCheck(result) {
+  return result.checks.some(check => check.before === null || check.after === null);
+}
 function renderText(result) {
   const lines = ["VEYROST REVIEW — " + result.status.toUpperCase(),decision(result),
     "Exit code: " + result.exitCode + " · threshold: " + result.failOn,
@@ -261,6 +265,7 @@ function renderText(result) {
   }
   lines.push("","Checks:" + (result.comparable ? "" : " [PROVISIONAL]"));
   if (!result.comparable) lines.push("  These check changes are provisional until both snapshots are complete and compatible.");
+  if (hasUnobservedCheck(result)) lines.push("  " + UNOBSERVED_CHECK_NOTE);
   for (const check of result.checks) {
     const points = (value) => value ? value.points + "/" + value.possible + (value.passed ? " PASS" : " REVIEW") : "unobserved";
     lines.push("  " + safeTerminal(check.id) + ": " + points(check.before) + " → " + points(check.after) + " [" + check.change + "]");
@@ -292,6 +297,7 @@ function renderMarkdown(result) {
   }
   lines.push("", "## Check changes" + (result.comparable ? "" : " (provisional)"), "");
   if (!result.comparable) lines.push("> These check changes are provisional until both snapshots are complete and compatible.", "");
+  if (hasUnobservedCheck(result)) lines.push("> " + UNOBSERVED_CHECK_NOTE, "");
   lines.push("| Check | Before | After | Change |", "|---|---:|---:|---|");
   for (const check of result.checks) {
     const points = (value) => value ? value.points + "/" + value.possible + (value.passed ? " PASS" : " REVIEW") : "unobserved";
@@ -380,6 +386,12 @@ function renderHtml(result, locale = "en") {
   }).join("");
   const checkConfidence = result.comparable ? "" :
     '<p id="report-check-confidence" class="status">' + t("These check changes are provisional until both snapshots are complete and compatible.") + "</p>";
+  const unobservedCheck = hasUnobservedCheck(result);
+  const checkAbsence = unobservedCheck
+    ? '<p id="report-check-absence">' + t(UNOBSERVED_CHECK_NOTE) + "</p>" : "";
+  const checkDescription = [result.comparable ? "" : "report-check-confidence",
+    unobservedCheck ? "report-check-absence" : ""].filter(Boolean).join(" ");
+  const checkTable = checkDescription ? '<table aria-describedby="' + checkDescription + '">' : "<table>";
   return "<!doctype html><html lang=\"" + safeHtml(htmlDocumentLanguage(locale)) + "\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
     "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">" +
     "<title>" + t("VEYROST review — {status}", { status: locale === "en" ? result.status : displayStatus }) + "</title><style>" +
@@ -400,7 +412,7 @@ function renderHtml(result, locale = "en") {
     earlyReportReturnLink(result.before.coverage.issues.length + result.after.coverage.issues.length, locale) +
     coverageGroups(result, locale) + back + sections +
     '<h2 id="report-checks" tabindex="-1">' + t("Check changes") + (result.comparable ? "" : t(" (provisional)")) + "</h2>" +
-    checkConfidence + scrollableReportTable("checks", htmlText(locale, "Before and after check results"), (result.comparable ? "<table>" : '<table aria-describedby="report-check-confidence">') +
+    checkConfidence + checkAbsence + scrollableReportTable("checks", htmlText(locale, "Before and after check results"), checkTable +
     '<caption>' + t("Before and after check results") + '</caption><thead><tr><th scope="col">' + t("Check") + '</th>' +
     "<th scope=\"col\">" + t("Before") + "</th><th scope=\"col\">" + t("After") + "</th><th scope=\"col\">" + t("Change") + "</th></tr></thead><tbody>" + checks +
     "</tbody></table>", locale) + back + "<p><small>" + t("Generated locally. Evidence digests detect accidental changes; they do not authenticate a scan. Scores are advisory.") + "</small></p></main></body></html>\n";
