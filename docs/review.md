@@ -159,6 +159,18 @@ points and a change classification such as `improved`, `worsened` or
 `counts.checkRegressions` count these check classifications; they do not
 count new or removed findings or define the finding threshold.
 
+A recorded check with zero points is not the same as a missing check.
+In canonical JSON, a failed check can have `points: 0` with a positive
+`possible` value, while an absent side is `null`. If a check ID is not
+in the candidate's recorded catalog, the row can be `unobserved` with
+`after: null`; if it is absent from the baseline, the row can be
+`added` with `before: null`. Different check catalogs or weights yield
+`CHECK_POLICY_MISMATCH` and exit 4, even when both scans declare
+complete coverage. Neither missing side means zero points, and the
+`added` classification is not a verified improvement in that case.
+Capture comparable catalogs using the same tool and settings instead
+of filling missing values or editing saved snapshots.
+
 When `comparable` is false, the classifications and aggregate check
 counts are observed differences, not verified improvements or regressions.
 For example, a complete baseline may record 15/15 README points and a
