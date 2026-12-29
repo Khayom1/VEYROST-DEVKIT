@@ -2,20 +2,44 @@
 
 The public health score is a normalized maintenance signal from 0 to 100. Each check earns some or all of its raw points. The engine sums earned points, divides by total possible points and rounds the percentage. Nine checks provide 105 possible raw points.
 
-| Check | Maximum raw points |
-|---|---:|
-| README quality | 15 |
-| License presence and recognition | 10 |
-| Common ignore entries | 5 |
-| Package metadata and test command | 10 |
-| Automated test files | 15 |
-| GitHub Actions workflow | 15 |
-| Contribution and security documentation | 10 |
-| Changelog presence | 5 |
-| No detected secret patterns | 20 |
-| **Total** | **105** |
+| Check | Recorded check ID | Maximum raw points |
+|---|---|---:|
+| README quality | `readme` | 15 |
+| License presence and recognition | `license` | 10 |
+| Common ignore entries | `gitignore` | 5 |
+| Package metadata and test command | `package` | 10 |
+| Automated test files | `tests` | 15 |
+| GitHub Actions workflow | `ci` | 15 |
+| Contribution and security documentation | `project-docs` | 10 |
+| Changelog presence | `changelog` | 5 |
+| No detected secret patterns | `secrets` | 20 |
+| **Total** | | **105** |
 
 Some checks award partial credit and still report actionable findings. A changelog contributes five raw points; it does not raise the public score above 100. For example, 100/105 raw points rounds to 95/100.
+
+### Read a check result without confusing it with the score
+
+For a recorded check, `checks[].id` is the stable identifier,
+`checks[].passed` is the recorded Boolean result, and
+`checks[].points` / `checks[].possible` are the raw points.
+Use the identifier to match the same check across local JSON reports
+and detailed comparisons; human-facing labels may differ by format or
+language.
+
+For example, a synthetic README with sufficient text, Installation and
+Usage headings but no License heading produces the `readme` check with
+`passed: false`, 12 of 15 raw points and one low-severity finding.
+The check still contributes its 12 points to the overall score, but does
+not increase `summary.checksPassed`. That count divided by
+`summary.checksTotal` is not the normalized health score.
+
+The check's finding remains reviewable. A complete scan may return 0
+under the default high-severity gate while this low finding remains;
+`--strict` fails with exit 1. Check results, finding counts, and gate
+exit codes answer different questions. Incomplete coverage takes
+precedence over these interpretations. Use original JSON for exact
+evidence; do not infer a pass or score from a display label alone.
+
 
 ## Grade bands
 
