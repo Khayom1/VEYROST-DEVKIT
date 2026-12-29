@@ -128,6 +128,29 @@ Every occurrence counts. Two identical credentials on one line remain two occurr
 
 If either side is incomplete, or the policies/versions/check weights differ, the comparison returns 4. Introduced/worsened and score/check changes are provisional, and missing findings enter unobserved rather than resolved. Do not use this provisional classification as proof that a risk was introduced or removed.
 
+### A missing finding is not necessarily resolved
+
+If a finding disappears from an incomplete or incompatible comparison,
+read the `unobserved` list, not only the zero count in `resolved`.
+For example, a baseline captured with a short README can contain a
+documentation finding. A candidate captured under an ignore policy
+that excludes README.md may omit that occurrence even when both
+captures declare complete coverage. The comparison still exits 4
+with `POLICY_MISMATCH`, and the occurrence remains unobserved.
+
+The detailed Resolved section in newer human-readable reports repeats
+the provisional warning instead of silently saying none observed.
+Older reports may only show the overall warning. Consult
+`comparable: false`, `reasons`, `counts.unobserved` and the original
+`unobserved` entries in canonical comparison JSON before sharing a
+resolution claim. A zero `counts.resolved` is not proof that there
+were no earlier issues.
+
+Keep the original baseline. Recapture the candidate with the same
+scope and comparable tool version, and review a real correction.
+A complete compatible comparison can then record a resolved
+occurrence, still subject to the selected regression threshold.
+
 ### Read before/after check rows with their confidence
 
 A detailed comparison contains recorded check IDs, before/after raw
