@@ -94,6 +94,11 @@ export function loadConfig(root, explicitPath = null) {
   try { parsed = JSON.parse(result.text); }
   catch { throw new ConfigurationError("Configuration is not valid JSON."); }
   const config = validateConfig(parsed);
-  loadedSources.set(config, Object.freeze({ ...result, path: path.resolve(fs.realpathSync(readRoot), relative) }));
+  let sourceRoot;
+  try { sourceRoot = fs.realpathSync(readRoot); }
+  catch {
+    throw new ConfigurationError("Configuration directory became unavailable after reading. Restore access before retrying.");
+  }
+  loadedSources.set(config, Object.freeze({ ...result, path: path.resolve(sourceRoot, relative) }));
   return config;
 }
