@@ -29,6 +29,7 @@ export function renderHelp() {
     "  veyrost-devkit --json -- -project",
     "",
     "Choose one report format; conflicting --format/--json options are rejected.",
+    "Format aliases: terminal = text; md = markdown. Equivalent selections are allowed.",
     "Output filename extensions do not select a format. Use --format (default text) or --json.",
     "Relative --config paths start at the target directory.",
     "Relative --output paths start at the current working directory.",
