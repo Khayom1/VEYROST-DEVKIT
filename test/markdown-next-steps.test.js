@@ -31,6 +31,11 @@ test("scanner Markdown connects the bounded next steps to numbered findings and 
   const findings = markdown.split("## Findings\n")[1].split("## Next steps\n")[0];
   const steps = markdown.split("## Next steps\n")[1].split("\n---")[0];
   assert.match(steps, /Only the first 12 available recommendations/);
+  const severitySummary = ["Critical", "High", "Medium", "Low", "Info"]
+    .filter(label => json.summary.severity[label.toLowerCase()] > 0)
+    .map(label => label + ": " + json.summary.severity[label.toLowerCase()]).join(" · ");
+  assert.ok(severitySummary);
+  assert.ok(findings.includes("**Observed findings by severity:** " + severitySummary));
   assert.equal(findings.split("\n").filter(line => /^\d+\. /.test(line)).length, json.findings.length);
   const rendered = steps.split("\n").filter(line => /^\d+\. /.test(line));
   assert.equal(rendered.length, 12, "the existing bound stays unchanged");
@@ -74,4 +79,29 @@ test("Markdown never presents an incomplete or unknown scan grade as verified", 
   }
   const complete = { ...incomplete, complete: true, issues: [] };
   assert.match(renderMarkdown({ ...report, coverage: complete }), /Health score \| \*\*97\/100 \(A\)\*\*/);
+});
+
+test("Markdown severity triage displays only recorded positive integer counts", () => {
+  const base = {
+    tool: "VEYROST-DEVKIT", summary: {
+      score: 80, grade: "B", filesScanned: 2, checksPassed: 1, checksTotal: 1, findings: 3,
+      severity: {critical: 0, high: 1, medium: 2, low: "4", info: -1},
+    },
+    checks: [], findings: [
+      {severity: "high", title: "A", message: "First note."},
+      {severity: "medium", title: "B", message: "Second note."},
+      {severity: "medium", title: "C", message: "Third note."},
+    ],
+  };
+  for (const coverage of [undefined, {complete: false, issues: []}, {complete: true, issues: []}]) {
+    const text = renderMarkdown({...base, coverage});
+    const section = text.split("## Findings\n")[1].split("## Next steps")[0];
+    assert.match(section, /\*\*Observed findings by severity:\*\* High: 1 · Medium: 2/);
+    assert.doesNotMatch(section, /Critical:|Low:|Info:/);
+    assert.match(section, /1\. \*\*HIGH — A/);
+    if (coverage?.complete !== true) assert.ok(section.indexOf("Coverage ") < section.indexOf("Observed findings"));
+  }
+  assert.doesNotMatch(renderMarkdown({...base, summary: {...base.summary, severity: undefined}}),
+    /Observed findings by severity/);
+  assert.doesNotMatch(renderMarkdown({...base, findings: []}), /Observed findings by severity/);
 });

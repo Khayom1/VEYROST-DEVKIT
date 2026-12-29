@@ -178,6 +178,22 @@ Do not treat an earlier output file as evidence of the refused attempt;
 keep earlier artifacts and compare only independently completed captures.
 Do not increase limits or disable the reader's checks to make it pass.
 
+### Recover from a configuration that disappears
+
+If the diagnostic says
+`Configuration disappeared before it could be read. Restore the file before retrying.`,
+the selected file was found initially but was missing when the bounded
+reader examined it. Older revisions may report a generic readable-file
+error. The failed attempt exits 2 without publishing evidence.
+
+Restore the intended regular JSON file and verify the settings before
+rerunning to a new output filename. This matters especially for the
+repository-default configuration: a later invocation with no default
+file present would legitimately use built-in defaults, which may not be
+the intended policy. Do not retry without the file or remove `--config`
+merely to obtain a successful exit. Preserve previous artifacts and
+confirm the limits in the independently captured result.
+
 ### Recover from configuration encoding errors
 
 A configuration must be JSON text saved as UTF-8, not a binary document

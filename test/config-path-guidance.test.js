@@ -101,3 +101,52 @@ for (const [module, extra, prefix] of [
     assert.equal(fs.readFileSync(selected,"utf8"),initial+" ");
   });
 }
+
+for (const [module, extra, prefix] of [
+  ["cli.js", [], "VEYROST-DEVKIT"], ["review-cli.js", ["snapshot"], "VEYROST REVIEW"]
+]) {
+  test(module + " refuses a selected configuration that disappears before reading", t => {
+    const cwd = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "veyrost-config-missing-"));
+    t.after(() => fs.rmSync(cwd, {recursive:true, force:true}));
+    const project = path.join(cwd, "project");
+    fs.mkdirSync(project);
+    fs.writeFileSync(path.join(project, "README.md"), "# Local fixture\n");
+    const cli = new URL("../src/" + module, import.meta.url).href;
+    const artifact = path.join(cwd, "previous.json");
+    const previous = '{"previous":"fixture"}\n';
+    for (const implicit of [true, false]) {
+      const selected = implicit ? path.join(project, "veyrost.config.json") :
+        path.join(cwd, "fixture-private-config.json");
+      fs.writeFileSync(selected, '{"maxFiles":20}');
+      fs.writeFileSync(artifact, previous);
+      const options = implicit ? [] : ["--config", selected];
+      const script = `
+        import fs from "node:fs";
+        const selected = ${JSON.stringify(selected)};
+        const original = fs.lstatSync;
+        let removed = false;
+        fs.lstatSync = (file, ...args) => {
+          const stat = original(file, ...args);
+          if (file === selected && !removed) {
+            removed = true;
+            fs.unlinkSync(selected);
+          }
+          return stat;
+        };
+        process.argv = [process.execPath, ${JSON.stringify(fileURLToPath(cli))},
+          ...${JSON.stringify(extra)}, "project", ...${JSON.stringify(options)}, "--output", "report.json"];
+        try { await import(${JSON.stringify(cli)}); }
+        finally { fs.lstatSync = original; }
+      `;
+      const result = spawnSync(process.execPath, ["--input-type=module", "-e", script],
+        {cwd, encoding:"utf8", timeout:10000});
+      assert.ifError(result.error);
+      assert.equal(result.status, 2, result.stderr);
+      assert.equal(result.stdout, "");
+      assert.equal(result.stderr, prefix + ": Configuration disappeared before it could be read. Restore the file before retrying.\n");
+      assert.equal(fs.existsSync(selected), false);
+      assert.equal(fs.existsSync(path.join(cwd, "report.json")), false);
+      assert.equal(fs.readFileSync(artifact, "utf8"), previous);
+    }
+  });
+}

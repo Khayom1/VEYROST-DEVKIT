@@ -33,6 +33,13 @@ export function renderMarkdown(report) {
   lines.push("", "## Checks", "", ...sectionNotice, "| Check | Result | Points |", "|---|---|---:|");
   for (const check of report.checks) lines.push("| " + e(check.id) + " | " + (check.passed ? "PASS" : "REVIEW") + " | " + e(check.points) + "/" + e(check.possible) + " |");
   lines.push("", "## Findings", "", ...sectionNotice);
+  const severities = ["Critical", "High", "Medium", "Low", "Info"].flatMap(label => {
+    const count = s.severity?.[label.toLowerCase()];
+    return Number.isSafeInteger(count) && count > 0 ? [label + ": " + count] : [];
+  });
+  if (report.findings.length && severities.length) {
+    lines.push("**Observed findings by severity:** " + severities.join(" · "), "");
+  }
   if (!report.findings.length) lines.push("No findings were observed within the inspected scope.");
   else for (const [index, item] of report.findings.entries()) lines.push((index + 1) + ". **" + e(item.severity.toUpperCase()) + " — " + e(item.title) + "** (" +
     e((item.location?.file || "repository") + (item.location?.line ? ":" + item.location.line : "")) + "): " + e(item.message));
