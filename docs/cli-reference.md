@@ -279,6 +279,26 @@ diagnostic does not echo the private parent path. Select a stable,
 existing local destination rather than retrying with elevated access.
 A failed save returns exit 2 and is not a passing review.
 
+If the directory disappears later, while the file is being written or
+before publication, newer revisions may say `Output directory became
+unavailable during the write.` Older revisions can report a generic
+publication error instead. Either way, choose a different stable, writable,
+existing local directory and a new filename. Do not treat a leftover
+temporary file as a saved report. If the parent was replaced, cleanup may
+not be possible without following the replaced path.
+
+For an existing saved comparison, a destination failure does not require
+new snapshots. Keep the original inputs, their order, format, and threshold
+unchanged; retry only the destination. For example, with these saved
+snapshots and an existing alternative directory:
+
+```sh
+veyrost-review compare before.json after.json --fail-on low --format json --output ./alternative/review.json
+```
+
+Read the new exit code: a successful write can still return 1 or 4.
+Do not alter the threshold or the evidence merely to obtain exit 0.
+
 Recent revisions also distinguish a read-only filesystem from full storage
 or an exhausted storage quota. For read-only output, choose another writable
 existing local directory; do not change permissions on the scanned source.
