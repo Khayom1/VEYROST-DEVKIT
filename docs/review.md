@@ -80,6 +80,18 @@ an intact copy of the original evidence. A regular file is required, not
 a symbolic link. Preserve the trusted baseline and candidate roles: a
 missing original baseline cannot be repaired by using the candidate twice.
 
+A later file-operation failure is different from an initial path lookup.
+Newer revisions report `input could not be closed safely` if a validated
+snapshot cannot be closed normally. This still returns exit 2, with no
+successful comparison or newly saved report. If the input was already
+invalid (for example, malformed JSON), the original input diagnostic
+takes precedence over a cleanup failure. Older revisions can instead
+report an internal error. Check local storage health and the intended
+artifact; recover an intact trusted copy if necessary, then rerun the
+review with a new output filename. Do not edit the snapshot or recapture
+the baseline merely to hide a storage failure.
+
+
 ### Filenames that begin with a dash
 
 Put compare options before the `--` separator so that the remaining arguments are read as literal filenames, not as options. From the directory holding the saved snapshots:

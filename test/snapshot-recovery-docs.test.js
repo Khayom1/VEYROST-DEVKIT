@@ -65,3 +65,15 @@ test("snapshot path recovery distinguishes local lookup errors from evidence val
   assert.match(section, /Do not change permissions, bypass a path restriction/);
   assert.match(section, /missing original baseline cannot be repaired by using the candidate twice/);
 });
+
+
+test("snapshot recovery separates close errors from lookup and malformed evidence", () => {
+  const section = guide.split("A later file-operation failure")[1].split("### Filenames")[0];
+  assert.match(section, /different from an initial path lookup/);
+  assert.match(section, /`input could not be closed safely`/);
+  assert.match(section, /returns exit 2, with no\s+successful comparison or newly saved report/);
+  assert.match(section, /original input diagnostic\s+takes precedence over a cleanup failure/);
+  assert.match(section, /Older revisions can instead\s+report an internal error/);
+  assert.match(section, /recover an intact trusted copy/);
+  assert.match(section, /Do not edit the snapshot or recapture\s+the baseline/);
+});
