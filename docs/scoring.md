@@ -37,6 +37,12 @@ A score describes observed evidence. Incomplete inspection does not establish th
 
 The scanner's current JSON report records `summary.score` as a number.
 A recorded zero is a real observed value, not a missing measurement.
+For visual interpretation, the recorded value must be a finite number
+in the inclusive range 0–100. A numeric-looking string such as `"88"`,
+`null`, or an out-of-range value such as `140` is unavailable, not a
+score to round, coerce or clamp to the nearest endpoint. The internal
+`explainScore` helper normalizes inputs for its grade-band calculation;
+that behavior is not a way to repair unavailable report evidence.
 
 | Evidence | How to interpret a visual score |
 | --- | --- |
@@ -45,11 +51,18 @@ A recorded zero is a real observed value, not a missing measurement.
 | Score absent, null or invalid | There is no recorded score to interpret, even if coverage metadata says complete. |
 
 Newer standalone SVG and compact badge renderers withhold an unavailable
-score and grade rather than substituting zero. A standalone card shows
+score and grade rather than substituting zero. In newer builds that also
+include full-report score validation, terminal, Markdown and HTML display
+an unavailable score and grade without a numeric scale. The HTML labels
+follow the selected report language. A standalone card shows
 a question mark and a readable unavailable label; a complete-coverage
 badge with an unavailable score shows `UNAVAILABLE`. Incomplete and
 unknown coverage keep their own labels. Older images can display a
-number for malformed evidence; consult the original JSON.
+number for malformed evidence; consult the original JSON. In newer
+builds, the compact badge also rejects finite values outside 0–100 instead
+of clamping them to 0 or 100. A valid recorded score of 100 remains 100.
+If a badge and a detailed report disagree, check the original recorded
+score, coverage and tool version before drawing a conclusion.
 
 This distinction applies to presentation, not a rewrite of captured
 evidence or a change to the scanner's scoring rules. Do not calculate a

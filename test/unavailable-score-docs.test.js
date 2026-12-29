@@ -17,6 +17,12 @@ test("scoring guide separates actual zero, missing score and provisional coverag
   assert.match(section, /withhold an unavailable\s+score and grade rather than substituting zero/);
   assert.match(section, /badge with an unavailable score shows `UNAVAILABLE`/);
   assert.match(section, /Older images can display a\s+number for malformed evidence/);
+  assert.match(section, /finite number\s+in the inclusive range 0–100/);
+  assert.match(section, /numeric-looking string such as `"88"`/);
+  assert.match(section, /terminal, Markdown and HTML display\s+an unavailable score and grade without a numeric scale/);
+  assert.match(section, /compact badge also rejects finite values outside 0–100/);
+  assert.match(section, /valid recorded score of 100 remains 100/);
+  assert.match(section, /score, coverage and tool version before drawing a conclusion/);
   assert.match(section, /not a rewrite of captured\s+evidence/);
 });
 
