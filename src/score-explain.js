@@ -1,4 +1,8 @@
 import { SCORE_BANDS } from "./constants.js";
+// Renderers must not derive or coerce a missing recorded grade.
+export function isRecordedGrade(grade) {
+  return SCORE_BANDS.some(band => band.grade === grade);
+}
 export function getScoreGrade(score) {
   const value = Math.max(0, Math.min(100, Number(score) || 0));
   return SCORE_BANDS.find((band) => value >= band.min) || SCORE_BANDS[SCORE_BANDS.length - 1];

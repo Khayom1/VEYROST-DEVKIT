@@ -1,3 +1,4 @@
+import { isRecordedGrade } from "./score-explain.js";
 import { safeHtml as escapeHtml, coverageStatus } from "./review-render.js";
 function recordedCaptureTime(value) {
   if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)) return "not available";
@@ -11,18 +12,19 @@ export function renderSvg(report) {
   const status = coverageStatus(report);
   const complete = status === "COMPLETE";
   const verifiedScore = complete && scoreAvailable;
-  const grade = verifiedScore ? escapeHtml(report.summary.grade) : "?";
+  const gradeAvailable = verifiedScore && isRecordedGrade(report.summary.grade);
+  const grade = gradeAvailable ? escapeHtml(report.summary.grade) : "?";
   const title = escapeHtml(report.tool);
   const accessibleName = complete ? title + (verifiedScore ? " health score" : " health score unavailable") :
     (status === "UNKNOWN" ? "Unknown coverage: " : "Incomplete ") + title + " health scorecard";
   const coveragePrefix = complete ? "" : status === "UNKNOWN" ? "UNKNOWN coverage. " : "INCOMPLETE scan. ";
-  const accessibleDetail = verifiedScore ? "Repository health score " + score + " out of 100, grade " + grade + "." :
+  const accessibleDetail = verifiedScore ? "Repository health score " + score + " out of 100, grade " + (gradeAvailable ? grade : "not available") + "." :
     coveragePrefix + (scoreAvailable ? "Provisional observed score " + score + " out of 100." : "Recorded score not available.") +
     " No verified grade was assigned.";
   // Keep the compact card bounded; only display a recorded version in its normal token form.
   const version = typeof report.version === "string" && /^[0-9][0-9A-Za-z.+-]{0,31}$/.test(report.version) ? report.version : "not available";
   const provenance = "Captured UTC: " + recordedCaptureTime(report.generatedAt) + " · Tool version: " + version;
-  const label = complete ? (verifiedScore ? escapeHtml(report.summary.label || "Repository health") : "SCORE UNAVAILABLE") : status === "UNKNOWN" ? "UNKNOWN COVERAGE" : "INCOMPLETE SCAN";
+  const label = complete ? (verifiedScore ? (gradeAvailable ? escapeHtml(report.summary.label || "Repository health") : "GRADE UNAVAILABLE") : "SCORE UNAVAILABLE") : status === "UNKNOWN" ? "UNKNOWN COVERAGE" : "INCOMPLETE SCAN";
   const circumference = 2 * Math.PI * 112;
   const dash = verifiedScore ? (score / 100) * circumference : 0;
   // A round cap paints a dot even for a zero-length SVG dash. Keep only the track in that state.

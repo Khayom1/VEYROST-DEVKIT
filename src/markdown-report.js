@@ -1,3 +1,4 @@
+import { isRecordedGrade } from "./score-explain.js";
 import { safeMarkdown as e, coverageNotice, coverageStatus, coverageCount } from "./review-render.js";
 function captureTime(value) {
   if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)) return "not available";
@@ -13,7 +14,7 @@ export function renderMarkdown(report) {
     "Captured (UTC): " + captureTime(report.generatedAt), "",
     "Tool version: " + e(typeof report.version === "string" && report.version.trim() ? report.version : "not available"), "", "## Summary", "", "| Metric | Result |", "|---|---:|",
     "| " + (provisional ? "Observed score (provisional)" : "Health score") + " | " +
-      (scoreAvailable ? "**" + e(s.score) + "/100 (" + (provisional ? "grade not verified" : e(s.grade)) + ")**" :
+      (scoreAvailable ? "**" + e(s.score) + "/100 (" + (provisional ? "grade not verified" : isRecordedGrade(s.grade) ? e(s.grade) : "grade not available") + ")**" :
         "**not available** (grade not available)") + " |",
     "| Files enumerated | " + e(s.filesScanned) + " |",
     "| Checks passed | " + e(s.checksPassed) + "/" + e(s.checksTotal) + " |",
