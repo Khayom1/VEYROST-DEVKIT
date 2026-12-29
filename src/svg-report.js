@@ -6,22 +6,25 @@ function recordedCaptureTime(value) {
   return canonical === value || canonical === value.replace(/Z$/, ".000Z") ? canonical : "not available";
 }
 export function renderSvg(report) {
-  const score = Math.max(0, Math.min(100, Number(report.summary.score) || 0));
+  const score = report.summary.score;
+  const scoreAvailable = Number.isFinite(score) && score >= 0 && score <= 100;
   const status = coverageStatus(report);
   const complete = status === "COMPLETE";
-  const grade = complete ? escapeHtml(report.summary.grade) : "?";
+  const verifiedScore = complete && scoreAvailable;
+  const grade = verifiedScore ? escapeHtml(report.summary.grade) : "?";
   const title = escapeHtml(report.tool);
-  const accessibleName = complete ? title + " health score" :
+  const accessibleName = complete ? title + (verifiedScore ? " health score" : " health score unavailable") :
     (status === "UNKNOWN" ? "Unknown coverage: " : "Incomplete ") + title + " health scorecard";
-  const accessibleDetail = complete ? "Repository health score " + score + " out of 100, grade " + grade + "." :
-    (status === "UNKNOWN" ? "UNKNOWN coverage. " : "INCOMPLETE scan. ") +
-    "Provisional observed score " + score + " out of 100. No verified grade was assigned.";
+  const coveragePrefix = complete ? "" : status === "UNKNOWN" ? "UNKNOWN coverage. " : "INCOMPLETE scan. ";
+  const accessibleDetail = verifiedScore ? "Repository health score " + score + " out of 100, grade " + grade + "." :
+    coveragePrefix + (scoreAvailable ? "Provisional observed score " + score + " out of 100." : "Recorded score not available.") +
+    " No verified grade was assigned.";
   // Keep the compact card bounded; only display a recorded version in its normal token form.
   const version = typeof report.version === "string" && /^[0-9][0-9A-Za-z.+-]{0,31}$/.test(report.version) ? report.version : "not available";
   const provenance = "Captured UTC: " + recordedCaptureTime(report.generatedAt) + " · Tool version: " + version;
-  const label = complete ? escapeHtml(report.summary.label || "Repository health") : status === "UNKNOWN" ? "UNKNOWN COVERAGE" : "INCOMPLETE SCAN";
+  const label = complete ? (verifiedScore ? escapeHtml(report.summary.label || "Repository health") : "SCORE UNAVAILABLE") : status === "UNKNOWN" ? "UNKNOWN COVERAGE" : "INCOMPLETE SCAN";
   const circumference = 2 * Math.PI * 112;
-  const dash = complete ? (score / 100) * circumference : 0;
+  const dash = verifiedScore ? (score / 100) * circumference : 0;
   // A round cap paints a dot even for a zero-length SVG dash. Keep only the track in that state.
   const arcVisibility = dash === 0 ? ' visibility="hidden"' : "";
   // Retain intrinsic image dimensions but fit standalone cards to their viewport.
@@ -39,8 +42,8 @@ export function renderSvg(report) {
     '<text x="64" y="86" fill="#8ee7e0" font-family="system-ui,sans-serif" font-size="22" letter-spacing="5">REPOSITORY INTELLIGENCE</text>' +
     '<text x="64" y="144" fill="#f4f8ff" font-family="system-ui,sans-serif" font-weight="700" font-size="42">' + title + '</text>' +
     '<circle class="score-track" cx="270" cy="324" r="112" stroke="#263d59" stroke-width="18" fill="none"/><circle cx="270" cy="324" r="112" class="score-arc"' + arcVisibility + ' stroke="url(#accent)" stroke-width="18" fill="none" stroke-linecap="round" stroke-dasharray="' + dash + ' ' + circumference + '" transform="rotate(-90 270 324)"></circle>' +
-    '<text x="270" y="332" fill="#ffffff" text-anchor="middle" font-family="system-ui,sans-serif" font-size="64" font-weight="800">' + (complete ? score : '?') + '</text>' +
-    '<text x="270" y="370" fill="#9db4d0" text-anchor="middle" font-family="system-ui,sans-serif" font-size="18">OUT OF 100</text>' +
+    '<text x="270" y="332" fill="#ffffff" text-anchor="middle" font-family="system-ui,sans-serif" font-size="64" font-weight="800">' + (verifiedScore ? score : '?') + '</text>' +
+    '<text x="270" y="370" fill="#9db4d0" text-anchor="middle" font-family="system-ui,sans-serif" font-size="18">' + (scoreAvailable ? 'OUT OF 100' : 'NOT AVAILABLE') + '</text>' +
     '<text x="470" y="264" fill="#a9bfdc" font-family="system-ui,sans-serif" font-size="22">HEALTH GRADE</text>' +
     '<text x="470" y="350" fill="#ffffff" font-family="system-ui,sans-serif" font-size="92" font-weight="800">' + grade + '</text>' +
     '<text class="score-status-label" x="470" y="396" fill="#8ee7e0" font-family="system-ui,sans-serif" font-size="24">' + label + '</text>' +

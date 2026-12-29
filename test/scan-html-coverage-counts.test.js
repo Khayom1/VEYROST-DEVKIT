@@ -42,3 +42,26 @@ test("scan HTML reports read and enumerated files together, even with incomplete
     if (exit === 4) assert.match(html, /INCOMPLETE: the score and findings/);
   }
 });
+
+test("HTML coverage preserves zero and labels unavailable counts in every interface locale", async () => {
+  const { renderHtml } = await import("../src/html-report.js");
+  const { HTML_LOCALES, htmlText } = await import("../src/html-locale.js");
+  const { safeHtml } = await import("../src/review-render.js");
+  const base = {
+    tool: "VEYROST-DEVKIT",
+    summary: {score: 80, grade:"B", filesScanned:0, checksPassed:0, checksTotal:0, findings:0},
+    checks: [], findings:[]
+  };
+  for (const locale of HTML_LOCALES) {
+    const unknown = htmlText(locale, "not available");
+    for (const counts of [undefined, {filesRead:0, filesDiscovered:-1, bytesRead:"bad-count"}]) {
+      const report = {...base, coverage:{complete:false, issues:[], counts}};
+      const expected = safeHtml(htmlText(locale, "Read {read} of {discovered} enumerated files · {bytes} bytes read", {
+        read: counts ? "0" : unknown, discovered: unknown, bytes: unknown
+      }));
+      const html = renderHtml(report,locale);
+      assert.ok(html.includes("<p>"+expected+"</p>"),locale);
+      assert.doesNotMatch(html,/bad-count|undefined|NaN/);
+    }
+  }
+});

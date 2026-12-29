@@ -83,10 +83,20 @@ export function parseReviewArgs(argv) {
       seen.add(field);
       result[field] = wantsJson ? "json" :
         requireValue(flag,equal < 0 ? argv[++index] : arg.slice(equal+1),equal < 0);
+      if (field === "format" && result.command === "compare") {
+        if (["svg","badge"].includes(result.format)) {
+          throw new UsageError("SVG score cards and badges are whole-project scanner formats. Run veyrost-devkit --help.");
+        }
+        if (!["text","terminal","summary","summary-json","json","markdown","md","html"].includes(result.format)) throw new UsageError("Comparison format must be text, summary, summary-json, json, markdown or html.");
+      }
+      if (field === "failOn") {
+        if (!["critical","high","medium","low","info","none"].includes(result.failOn)) throw new UsageError("fail-on must be critical, high, medium, low, info or none.");
+      }
       if (field === "locale" && !isHtmlLocale(result.locale)) throw new UsageError("HTML report locale must be one of: " + HTML_LOCALE_LIST + ".");
     } else positional.push(arg);
   }
   if (result.help) return result;
+  if (result.command === "compare" && result.locale !== undefined && result.format !== "html") throw new UsageError("--locale requires --format html.");
   if (result.command === "snapshot") {
     if (positional.length > 1) throw new UsageError("snapshot accepts one target directory.");
     if (positional[0] === "") throw new UsageError("Target directory cannot be empty. Omit it or use .");
@@ -101,12 +111,6 @@ export function parseReviewArgs(argv) {
     [result.before,result.after] = positional;
     if (result.before === "") throw new UsageError("BEFORE.json path cannot be empty.");
     if (result.after === "") throw new UsageError("AFTER.json path cannot be empty.");
-    if (["svg","badge"].includes(result.format)) {
-      throw new UsageError("SVG score cards and badges are whole-project scanner formats. Run veyrost-devkit --help.");
-    }
-    if (!["text","terminal","summary","summary-json","json","markdown","md","html"].includes(result.format)) throw new UsageError("Comparison format must be text, summary, summary-json, json, markdown or html.");
-    if (result.locale !== undefined && result.format !== "html") throw new UsageError("--locale requires --format html.");
-    if (!["critical","high","medium","low","info","none"].includes(result.failOn)) throw new UsageError("fail-on must be critical, high, medium, low, info or none.");
   }
   return result;
 }
@@ -124,6 +128,8 @@ export function reviewHelp(command) {
       "  --help, -h          Show snapshot help",
       "",
       "DIRECTORY defaults to the current directory. The output parent must exist.",
+      "Relative --output paths start at the current working directory.",
+      "Put options before -- for a dash-prefixed directory.",
       "Snapshot evidence is always JSON; no format flag is needed.",
       "Existing output files, output symlinks and symlink parents are refused.",
       "A complete snapshot captures existing findings without applying a comparison threshold.",
@@ -150,6 +156,7 @@ export function reviewHelp(command) {
       "Use --json for one compact JSON summary, not the full snapshot.",
       "Use --output FILE or -o FILE to save the summary to a new file instead of stdout.",
       "The summary never contains file paths. No project files are read, and no gate is run.",
+      "Relative snapshot and output paths start at the current working directory.",
       "Use -- before a dash-prefixed filename; --help or -h displays this help.",
       "",
       "Exit codes:",
@@ -178,6 +185,9 @@ export function reviewHelp(command) {
       "  --help, -h          Show compare help",
       "",
       "Inputs must be schema-1 snapshots containing schema-2 reports, at most 32 MiB each.",
+      "Relative snapshot and output paths start at the current working directory.",
+      "Put options before -- for dash-prefixed snapshot filenames.",
+      "Before and after are used in the supplied order; do not sort by capture time.",
       "Findings are never called resolved when evidence is incomplete or incompatible.",
       "",
       "Exit codes:",

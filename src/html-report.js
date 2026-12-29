@@ -1,4 +1,4 @@
-import { safeHtml as e, htmlUi, htmlRaw, coverageNotice, coverageStatus, displayReportCount, earlyReportReturnLink, htmlCaptureTime, htmlCheckLabel, scrollableReportTable, REPORT_NARROW_CSS, REPORT_LIGHT_CSS, REPORT_PRINT_CSS, reportReturnLink, reportThemeChoice } from "./review-render.js";
+import { safeHtml as e, htmlUi, htmlRaw, coverageNotice, coverageStatus, displayReportCount, coverageCount, earlyReportReturnLink, htmlCaptureTime, htmlCheckLabel, scrollableReportTable, REPORT_NARROW_CSS, REPORT_LIGHT_CSS, REPORT_PRINT_CSS, reportReturnLink, reportThemeChoice } from "./review-render.js";
 import { htmlText, htmlDocumentLanguage } from "./html-locale.js";
 export function renderHtml(report, locale = "en") {
   const t = (key, values) => htmlUi(locale, key, values);
@@ -25,7 +25,7 @@ export function renderHtml(report, locale = "en") {
   const counts = report.coverage?.counts;
   const coverage = report.coverage ? '<h2 id="report-coverage" tabindex="-1">' + t("Coverage") + '</h2>' +
     earlyReportReturnLink(report.coverage.issues.length, locale) + "<p>" + t("Read {read} of {discovered} enumerated files · {bytes} bytes read", {
-      read: displayReportCount(counts.filesRead), discovered: displayReportCount(counts.filesDiscovered), bytes: displayReportCount(counts.bytesRead) }) + "</p>" +
+      read: coverageCount(counts?.filesRead, locale), discovered: coverageCount(counts?.filesDiscovered, locale), bytes: coverageCount(counts?.bytesRead, locale) }) + "</p>" +
     (report.coverage.issues.length
       ? "<ul>" + report.coverage.issues.map((issue) => "<li>" + htmlRaw(locale, issue.code + ": " + issue.path, "") + "</li>").join("") + "</ul>"
       : "<p>" + t("No coverage issues were recorded.") + "</p>") + back : "";
