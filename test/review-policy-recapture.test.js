@@ -53,6 +53,17 @@ test("recapturing the original baseline with the same scope restores a real revi
   assert.equal(mismatch.status, "incompatible");
   assert.deepEqual(mismatch.reasons, ["POLICY_MISMATCH"]);
   assert.equal(mismatch.score.provisional, true);
+  assert.equal(mismatch.comparable, false);
+  assert.equal(mismatch.before.coverage.complete, true);
+  assert.equal(mismatch.after.coverage.complete, true);
+  const observed = mismatch.checks.find(check => check.id === "readme");
+  assert.deepEqual([observed.before.points, observed.after.points, observed.change], [15, 12, "worsened"]);
+  assert.ok(mismatch.counts.checkRegressions >= 1);
+  const guide = fs.readFileSync(new URL("../docs/review.md", import.meta.url), "utf8");
+  assert.match(guide, /When `comparable` is false, the classifications and aggregate check\s+counts are observed differences, not verified improvements or regressions/);
+  assert.match(guide, /15\/15 README points and a\s+complete candidate only 12\/15/);
+  assert.match(guide, /Older reports\s+may omit the marker/);
+  assert.match(guide, /A standalone copy of a check table is not a gate result/);
   assert.equal(mismatch.before.coverage.counts.filesRead, 2);
   assert.equal(mismatch.after.coverage.counts.filesRead, 1);
 
@@ -61,6 +72,8 @@ test("recapturing the original baseline with the same scope restores a real revi
   assert.equal(result.comparable, true);
   assert.deepEqual(result.reasons, []);
   assert.equal(result.score.provisional, false);
+  const verified = result.checks.find(check => check.id === "readme");
+  assert.deepEqual(verified, observed);
   assert.equal(result.before.coverage.counts.filesRead, 1);
   assert.equal(result.after.coverage.counts.filesRead, 1);
   assert.equal(result.gate.failedFindings, 1);
