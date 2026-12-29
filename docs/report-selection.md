@@ -24,6 +24,14 @@ repeatable handoff. A timestamp and version describe the observation, not
 its authenticity or current project state. Do not substitute the current
 time or installed tool version when an older artifact lacks that metadata.
 
+Recent terminal, Markdown and HTML renderers show `not available` for a
+missing, blank or non-string recorded version (translated in localized
+HTML). A compact SVG scorecard additionally requires a short version token
+for legibility. A normal version string is retained, not replaced with the
+version of the reader. If the version is unavailable, use the original
+artifact and capture a new observation when you need verified provenance;
+do not edit the old report to fill in the missing value.
+
 A scan scorecard with `INCOMPLETE` reports a known coverage problem;
 `UNKNOWN` on newer revisions means verifiable coverage metadata is absent.
 Both withhold the verified letter grade. In standalone SVG and badges the
