@@ -135,6 +135,12 @@ const CHECK_LABELS = new Map([
   ["package", "Package metadata"], ["tests", "Automated tests"], ["ci", "CI workflow"],
   ["project-docs", "Project documentation"], ["changelog", "Changelog"],
 ]);
+// Use the same human labels as HTML while retaining the exact recorded ID
+// for matching Markdown evidence to JSON and comparison results.
+export function markdownCheckLabel(id) {
+  const label = CHECK_LABELS.get(id);
+  return label ? safeMarkdown(label) + " (" + safeMarkdown(id) + ")" : safeMarkdown(id);
+}
 export function htmlCheckLabel(id, locale = "en") {
   const label = CHECK_LABELS.get(id);
   if (!label) return htmlRaw(locale, id, "");
@@ -286,7 +292,7 @@ function renderMarkdown(result) {
   lines.push("","## Check changes","","| Check | Before | After | Change |","|---|---:|---:|---|");
   for (const check of result.checks) {
     const points = (value) => value ? value.points + "/" + value.possible + (value.passed ? " PASS" : " REVIEW") : "unobserved";
-    lines.push("| " + safeMarkdown(check.id) + " | " + points(check.before) + " | " + points(check.after) + " | " + check.change + " |");
+    lines.push("| " + markdownCheckLabel(check.id) + " | " + points(check.before) + " | " + points(check.after) + " | " + check.change + " |");
   }
   lines.push("","Evidence digests detect accidental changes; they do not authenticate a scan.","");
   return lines.join("\n");
