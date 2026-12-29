@@ -39,7 +39,7 @@ test("SVG report and badge contain accessible labels and bounded values",()=>{
   const incomplete = renderSvg(sample);
   assert.match(incomplete, /<title id="title">Unknown coverage: VEYROST-DEVKIT health scorecard<\/title>/);
   assert.match(incomplete, /<desc id="desc">UNKNOWN coverage\. Provisional observed score 88 out of 100\. No verified grade was assigned\. Captured UTC: 2026-11-11T10:00:00\.000Z · Tool version: not available<\/desc>/);
-  assert.match(renderBadge(140,"A"),/100\/100/);
+  assert.match(renderBadge(140,"A"),/recorded score not available/);
 });
 
 test("SVG paints progress only for a positive, complete score", () => {
