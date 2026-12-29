@@ -150,3 +150,60 @@ for (const [module, extra, prefix] of [
     }
   });
 }
+
+for (const [module, extra, prefix] of [
+  ["cli.js", [], "VEYROST-DEVKIT"], ["review-cli.js", ["snapshot"], "VEYROST REVIEW"]
+]) {
+  test(module + " explains a configuration directory becoming unavailable after the read", t => {
+    const cwd = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "veyrost-config-source-"));
+    t.after(() => fs.rmSync(cwd, {recursive:true, force:true}));
+    const project = path.join(cwd, "project");
+    fs.mkdirSync(project);
+    fs.writeFileSync(path.join(project, "README.md"), "# Local fixture\n");
+    const external = path.join(cwd, "external");
+    fs.mkdirSync(external);
+    const cli = new URL("../src/" + module, import.meta.url).href;
+    for (const implicit of [true, false]) {
+      const readRoot = implicit ? project : external;
+      const selected = path.join(readRoot, implicit ? "veyrost.config.json" : "fixture-private.json");
+      fs.writeFileSync(selected, '{"maxFiles":20}');
+      const options = implicit ? [] : ["--config", selected];
+      const script = `
+        import fs from "node:fs";
+        const selected = ${JSON.stringify(selected)}, readRoot = ${JSON.stringify(readRoot)};
+        const open = fs.openSync, close = fs.closeSync, realpath = fs.realpathSync;
+        let selectedFd, readClosed = false;
+        fs.openSync = (file, ...args) => {
+          const fd = open(file, ...args);
+          if (file === selected) selectedFd = fd;
+          return fd;
+        };
+        fs.closeSync = fd => {
+          close(fd);
+          if (fd === selectedFd) readClosed = true;
+        };
+        fs.realpathSync = (file, ...args) => {
+          if (readClosed && file === readRoot) {
+            const error = new Error("fixture-private-directory");
+            error.code = "ENOENT";
+            throw error;
+          }
+          return realpath(file, ...args);
+        };
+        fs.realpathSync.native = realpath.native;
+        process.argv = [process.execPath, ${JSON.stringify(fileURLToPath(cli))},
+          ...${JSON.stringify(extra)}, "project", ...${JSON.stringify(options)}, "--output", "report.json"];
+        try { await import(${JSON.stringify(cli)}); }
+        finally { fs.openSync = open; fs.closeSync = close; fs.realpathSync = realpath; }
+      `;
+      const result = spawnSync(process.execPath, ["--input-type=module", "-e", script],
+        {cwd, encoding:"utf8", timeout:10000});
+      assert.ifError(result.error);
+      assert.equal(result.status, 2, result.stderr);
+      assert.equal(result.stdout, "");
+      assert.equal(result.stderr, prefix + ": Configuration directory became unavailable after reading. Restore access before retrying.\n");
+      assert.equal(fs.existsSync(path.join(cwd, "report.json")), false);
+      assert.equal(fs.readFileSync(selected, "utf8"), '{"maxFiles":20}');
+    }
+  });
+}
