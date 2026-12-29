@@ -46,3 +46,53 @@ for(const [entry, extra] of [["cli.js",[]],["review-cli.js",["snapshot"]]]) {
     assert.equal(fs.readFileSync(path.join(project,"settings","scan.json"),"utf8"),'{"maxFiles":20}');
   });
 }
+
+test("encoding recovery guidance distinguishes UTF-8, NUL bytes and JSON syntax",()=>{
+  assert.match(cliRef,/Configuration is not valid UTF-8\. Save it as UTF-8 JSON text\./);
+  assert.match(cliRef,/Configuration contains a NUL byte\. Save it as UTF-8 JSON text\./);
+  assert.match(cliRef,/Both encoding failures return exit 2 before producing a scan\s+or snapshot artifact/);
+  assert.match(cliRef,/Preserve the original file, save the\s+corrected configuration separately/);
+  assert.match(cliRef,/valid UTF-8 file can still contain malformed JSON or invalid settings/);
+});
+
+for(const [entry, extra] of [["cli.js",[]],["review-cli.js",["snapshot"]]]) {
+  test(entry+" encoding recovery preserves the original and requires valid new JSON",t=>{
+    const cwd=fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()),"devkit-encoding-guide-"));
+    t.after(()=>fs.rmSync(cwd,{recursive:true,force:true}));
+    const project=path.join(cwd,"project");
+    fs.mkdirSync(project);
+    fs.writeFileSync(path.join(project,"README.md"),"# Local fixture\n");
+    const cli=fileURLToPath(new URL("../src/"+entry,import.meta.url));
+    const run=(config,output)=>spawnSync(process.execPath,[cli,...extra,"project","--config",config,"--output",output],{cwd,encoding:"utf8",timeout:10000});
+    const fixtures=[
+      ["invalid-encoding-private.json",Buffer.from([0xff,0x7b,0x7d])],
+      ["nul-byte-private.json",Buffer.from([0x7b,0,0x7d,0])]
+    ];
+    for(const [name,contents] of fixtures) {
+      const original=path.join(cwd,name);
+      fs.writeFileSync(original,contents);
+      const failure=run(original,"failed.json");
+      assert.ifError(failure.error);
+      assert.equal(failure.status,2,failure.stderr);
+      assert.equal(failure.stdout,"");
+      assert.match(failure.stderr,/UTF-8/);
+      assert.ok(!failure.stderr.includes(name));
+      assert.equal(fs.existsSync(path.join(cwd,"failed.json")),false);
+      assert.deepEqual(fs.readFileSync(original),contents);
+    }
+    const recovered=path.join(cwd,"recovered-config.json");
+    fs.writeFileSync(recovered,'{"maxFiles":20');
+    const malformed=run(recovered,"malformed.json");
+    assert.ifError(malformed.error);
+    assert.equal(malformed.status,2,malformed.stderr);
+    assert.match(malformed.stderr,/not valid JSON/);
+    assert.equal(fs.existsSync(path.join(cwd,"malformed.json")),false);
+    fs.writeFileSync(recovered,'{"maxFiles":20}');
+    const valid=run(recovered,"recovered.json");
+    assert.ifError(valid.error);
+    assert.equal(valid.status,0,valid.stderr);
+    assert.equal(valid.stderr,"");
+    assert.ok(fs.statSync(path.join(cwd,"recovered.json")).size>0);
+    for(const [name,contents] of fixtures) assert.deepEqual(fs.readFileSync(path.join(cwd,name)),contents);
+  });
+}
