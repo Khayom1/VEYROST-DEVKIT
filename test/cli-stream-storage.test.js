@@ -1,0 +1,48 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+const scanner = fileURLToPath(new URL("../src/cli.js", import.meta.url));
+const review = fileURLToPath(new URL("../src/review-cli.js", import.meta.url));
+const wrapper = [
+  'import {pathToFileURL} from "node:url";',
+  'const failure = process.env.FIXTURE_STREAM_ERROR;',
+  'process.stdout.write = () => { queueMicrotask(() => process.stdout.emit("error",',
+  'Object.assign(new Error("synthetic-private-storage-detail"), {code:failure}))); return false; };',
+  'await import(pathToFileURL(process.argv[1]));'
+].join("\n");
+
+test("known stdout storage failures retain bounded diagnostics and actual nonzero scan/gate status", t => {
+  const cwd = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "veyrost-stream-storage-"));
+  t.after(() => fs.rmSync(cwd, {recursive:true, force:true}));
+  fs.mkdirSync(path.join(cwd,"project"));
+  fs.writeFileSync(path.join(cwd,"project","README.md"),"# Ordinary workshop notes\n");
+  fs.writeFileSync(path.join(cwd,"project","notes.md"),"Ordinary local notes.\n");
+  fs.writeFileSync(path.join(cwd,"project","veyrost.config.json"),'{"maxFiles":1}');
+  const captured = spawnSync(process.execPath,[review,"snapshot","project","-o","partial.json"], {cwd,encoding:"utf8",timeout:10000});
+  assert.equal(captured.status,4,captured.stderr);
+  for(const [code,reason] of [
+    ["ENOSPC","full or its quota is exhausted"],["EDQUOT","full or its quota is exhausted"],
+    ["EROFS","read-only"],["EIO","reported an I/O error"]
+  ]){
+    for(const [cli,args,exit,prefix] of [
+      [scanner,["--version"],2,"VEYROST-DEVKIT"],
+      [scanner,["project","--json"],4,"VEYROST-DEVKIT"],
+      [review,["--version"],2,"VEYROST REVIEW"],
+      [review,["compare","partial.json","partial.json","--format","json"],4,"VEYROST REVIEW"],
+    ]){
+      const result=spawnSync(process.execPath,["--input-type=module","-e",wrapper,"--",cli,...args],
+        {cwd,env:{...process.env,FIXTURE_STREAM_ERROR:code},encoding:"utf8",timeout:10000});
+      assert.ifError(result.error);
+      assert.equal(result.signal,null);
+      assert.equal(result.status,exit,code+" "+args.join(" ")+" "+result.stderr);
+      assert.equal(result.stdout,"");
+      assert.equal(result.stderr,prefix+": Terminal output storage "+(code==="EIO"?"reported an I/O error":"is "+reason)+". Check the output destination.\n");
+      assert.ok(!result.stderr.includes("synthetic-private"));
+    }
+  }
+});

@@ -15,12 +15,9 @@ import { writeOutput, validateOutputPath, validateOutputSize, OutputError } from
 import { getExitCode, EXIT_CODES } from "./exit-codes.js";
 import { renderHelp } from "./cli-help.js";
 import { safeTerminal } from "./review-render.js";
+import { installCliStreamHandlers } from "./cli-streams.js";
 class UsageError extends Error {}
-process.stdout.on("error", error => {
-  if (error.code !== "EPIPE") throw error;
-  // A downstream reader closed early. Keep an existing scan failure status.
-  process.exitCode ||= 1;
-});
+installCliStreamHandlers("VEYROST-DEVKIT");
 function render(report, format, locale) {
   if (format==="json") return JSON.stringify(report,null,2) + "\n";
   if (format==="markdown" || format==="md") return renderMarkdown(report);

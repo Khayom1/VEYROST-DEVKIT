@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import fs from "node:fs";
+import { installCliStreamHandlers } from "./cli-streams.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { analyzeRepository } from "./engine.js";
@@ -310,12 +311,6 @@ function isMainModule() {
   } catch { return false; }
 }
 if (isMainModule()) {
-  for (const stream of [process.stdout, process.stderr]) {
-    stream.on("error", (error) => {
-      if (error.code !== "EPIPE") throw error;
-      // A closed report or diagnostics pipe must not replace an existing failure status.
-      process.exitCode ||= 1;
-    });
-  }
+  installCliStreamHandlers("VEYROST REVIEW");
   process.exitCode = runReview();
 }
