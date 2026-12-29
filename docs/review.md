@@ -40,6 +40,33 @@ If a teammate hands you two saved snapshots, check each file from the artifact d
 
 Use the capture times and tool versions to orient yourself, not to decide which file is the trusted baseline. Two inspections that each return 0 can still produce a comparison exit of 4 if the snapshots used different scan policies. If you see `POLICY_MISMATCH`, follow [scope-mismatch recovery](#recovering-from-a-scope-mismatch) instead of treating either inspection as a passing review.
 
+### Recovering from an unavailable snapshot
+
+An input error returns exit 2, not a comparison result. The diagnostic
+labels `SNAPSHOT.json`, `BEFORE.json` and `AFTER.json` identify the argument
+position, not necessarily the actual filename. The tool intentionally
+does not repeat private input paths or operating-system error text.
+
+Check the current working directory and the two intended saved files.
+Inspect and compare resolve relative input paths from the shell directory,
+not from the original project or the other snapshot's directory. From the
+directory containing `review-artifacts/`, use:
+
+    veyrost-review inspect ./review-artifacts/baseline.json
+    veyrost-review compare ./review-artifacts/baseline.json ./review-artifacts/candidate.json --format summary-json --output ./review-artifacts/recovered.json
+
+The output name must be new. If you are already inside `review-artifacts/`,
+omit that directory prefix for all three paths.
+
+Recent input diagnostics may distinguish a missing path, a non-directory
+component, denied access or an overlong path. Older revisions may report
+only that the input could not be read safely. Check the intended path
+under the normal account; do not change permissions or substitute a
+different snapshot to silence an error. If the file is malformed, obtain
+an intact copy of the original evidence. A regular file is required, not
+a symbolic link. Preserve the trusted baseline and candidate roles: a
+missing original baseline cannot be repaired by using the candidate twice.
+
 ### Filenames that begin with a dash
 
 Put compare options before the `--` separator so that the remaining arguments are read as literal filenames, not as options. From the directory holding the saved snapshots:

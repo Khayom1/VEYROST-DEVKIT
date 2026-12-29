@@ -33,6 +33,11 @@ test("terminal output discloses when its recommended next steps are only a previ
   assert.equal(preview.split("\n").length, 10, "the existing preview limit must stay at ten");
   assert.match(preview, /^1\. /);
   assert.match(preview, /\n10\. [^\n]+$/);
+  const findings = report.findings.map((item,index) => ({item,number:index+1})).filter(({item}) => item.recommendation);
+  for (const [index,{item,number}] of findings.slice(0,10).entries()) {
+    assert.ok(text.includes("Finding "+number+": "+item.severity.toUpperCase()+" "+item.ruleId+" "));
+    assert.equal(preview.split("\n")[index], (index+1)+". Finding "+number+": "+item.recommendation);
+  }
 });
 
 test("the recommendation preview label stays simple when all existing steps fit", () => {
@@ -47,4 +52,22 @@ test("the recommendation preview label stays simple when all existing steps fit"
   const completePreview = formatTerminal(makeReport(10));
   assert.match(completePreview, /^Recommended next steps:$/m);
   assert.doesNotMatch(completePreview, /showing 10 of/);
+});
+
+test("recommendations retain the matching finding number across missing and repeated advice", () => {
+  const report = {
+    summary: { score: 80, grade: "B", filesScanned: 1 },
+    checks: [], findings: [
+      {severity:"info",ruleId:"A",title:"One",message:"Ordinary note"},
+      {severity:"info",ruleId:"B",title:"Two",message:"Ordinary note",recommendation:"Read the guide"},
+      {severity:"info",ruleId:"C",title:"Three",message:"Ordinary note",recommendation:"Read the guide"}
+    ]
+  };
+  const text = formatTerminal(report);
+  assert.match(text,/^Finding 1: INFO A/m);
+  assert.match(text,/^Finding 2: INFO B/m);
+  assert.match(text,/^Finding 3: INFO C/m);
+  assert.match(text,/^1\. Finding 2: Read the guide$/m);
+  assert.match(text,/^2\. Finding 3: Read the guide$/m);
+  assert.doesNotMatch(text,/^\d+\. Finding 1:/m);
 });
