@@ -1,4 +1,4 @@
-import { safeTerminal, coverageNotice, coverageStatus } from "./review-render.js";
+import { safeTerminal, coverageNotice, coverageStatus, coverageCount } from "./review-render.js";
 export function createReport(scan, assessment) {
   return {
     tool:"VEYROST-DEVKIT", schemaVersion:1, generatedAt:new Date().toISOString(),
@@ -27,7 +27,10 @@ export function formatTerminal(report) {
     "Files enumerated: "+safeTerminal(s.filesScanned),
     "Findings: "+findingCount+" ("+highCount+" high/critical)"];
   if(report.coverage) {
-    lines.push("Files read: "+report.coverage.counts.filesRead+"; bytes read: "+report.coverage.counts.bytesRead);
+    const counts = report.coverage.counts;
+    lines.push("Read "+coverageCount(counts?.filesRead)+" of "+coverageCount(counts?.filesDiscovered)+
+      " enumerated files · "+coverageCount(counts?.bytesRead)+" bytes read");
+    if (!report.coverage.issues.length) lines.push("No coverage issues were recorded.");
     for(const issue of report.coverage.issues) lines.push("COVERAGE "+safeTerminal(issue.code)+" "+safeTerminal(issue.path));
   }
   lines.push("","Checks:");
