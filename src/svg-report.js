@@ -29,7 +29,15 @@ export function renderSvg(report) {
   const files = coverageCount(report.summary.filesScanned);
   const passed = coverageCount(report.summary.checksPassed);
   const total = coverageCount(report.summary.checksTotal);
-  const countDescription = ". Files enumerated: " + files + ". Checks passed: " + passed + " of " + total + ". Generated locally.";
+  // A compact card should not imply that every enumerated file was read.
+  // Older reports without coverage counts retain the recorded summary count.
+  const counts = report.coverage?.counts;
+  const hasReadEvidence = counts !== null && typeof counts === "object";
+  const read = coverageCount(counts?.filesRead);
+  const fileLine = hasReadEvidence ? read + "/" + files + " FILES READ" : files + " FILES";
+  const countDescription = ". Files enumerated: " + files + ". " +
+    (hasReadEvidence ? "Files read: " + read + ". " : "") +
+    "Checks passed: " + passed + " of " + total + ". Generated locally.";
   const label = complete ? (verifiedScore ? (gradeAvailable ? escapeHtml(report.summary.label || "Repository health") : "GRADE UNAVAILABLE") : "SCORE UNAVAILABLE") : status === "UNKNOWN" ? "UNKNOWN COVERAGE" : "INCOMPLETE SCAN";
   const circumference = 2 * Math.PI * 112;
   const dash = verifiedScore ? (score / 100) * circumference : 0;
@@ -55,7 +63,7 @@ export function renderSvg(report) {
     '<text x="470" y="264" fill="#a9bfdc" font-family="system-ui,sans-serif" font-size="22">HEALTH GRADE</text>' +
     '<text x="470" y="350" fill="#ffffff" font-family="system-ui,sans-serif" font-size="92" font-weight="800">' + grade + '</text>' +
     '<text class="score-status-label" x="470" y="396" fill="#8ee7e0" font-family="system-ui,sans-serif" font-size="24">' + label + '</text>' +
-    '<text x="64" y="490" fill="#8197b5" font-family="system-ui,sans-serif" font-size="16">' + files + ' FILES · ' + passed + '/' + total + ' CHECKS PASSED · GENERATED LOCALLY</text>' +
+    '<text x="64" y="490" fill="#8197b5" font-family="system-ui,sans-serif" font-size="16">' + fileLine + ' · ' + passed + '/' + total + ' CHECKS PASSED · GENERATED LOCALLY</text>' +
     '<text class="score-provenance" x="64" y="515" fill="#c1cde0" font-family="system-ui,sans-serif" font-size="16">' + escapeHtml(provenance) + '</text>' +
     '<path class="score-decoration" d="M0 180H960" stroke="#294361" opacity=".6"/><path class="score-decoration" d="M35 0V540" stroke="#294361" opacity=".4"/>' +
     '<circle class="pulse score-decoration" cx="790" cy="110" r="8" fill="#74e6d3"/>' +
