@@ -40,6 +40,8 @@ The package installs both commands:
     veyrost-devkit --help
     veyrost-review --help
 
+If a command uses an older installation, [identify the selected executable](docs/package-portability.md#identify-which-installed-command-is-running) before changing your PATH or repacking.
+
 The `--bin-links` flag creates these command launchers for this installation, even if your npm settings normally disable them. It does not change your saved npm settings. If you prefer not to create launchers, use the direct Node commands below.
 
 ### Install without a global npm prefix
