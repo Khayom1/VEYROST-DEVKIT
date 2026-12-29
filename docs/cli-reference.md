@@ -254,6 +254,16 @@ excludedDirectories contains directory names, not paths. Default exclusions .git
 
 Scanner configuration failOn accepts critical, high, medium, low or none. The compare command has its own --fail-on option and additionally accepts info. Thresholds do not change the coverage policy fingerprint.
 
+For example, an external configuration containing only `{"failOn":"none"}`
+disables the ordinary scanner finding gate without suppressing observed
+findings. Adding `--strict` to that same scan overrides the configured
+threshold with `low` and requires a score of at least 80. Incomplete
+coverage still takes priority. Snapshots captured with otherwise identical
+external configurations that differ only in `failOn` remain comparable:
+the review command chooses its own gate from the saved evidence. Changing
+a scan budget or exclusion is a separate policy decision; do not change
+those settings simply to obtain a passing review.
+
 ## Selected text scope
 
 The declared scope includes common JavaScript/TypeScript, JSON, YAML, Markdown, plain text, shell, markup/style, configuration, Python, Ruby, Go, Rust, Java/Kotlin, PHP, C#/C/C++, Swift, SQL and Terraform extensions. README/LICENSE names, .gitignore, .env and .env.* are recognized. An ignored .env remains excluded; type recognition does not override ignore policy.
