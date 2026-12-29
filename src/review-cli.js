@@ -30,7 +30,12 @@ function rejectAttachedSwitch(arg) {
   if (match) throw new UsageError(match[1] + " does not take a value.");
 }
 function requireValue(option, value, separated) {
-  if (!value || (separated && value.startsWith("-"))) throw new UsageError(option + " requires a value (use = or ./ for dash-prefixed paths).");
+  if (!value || (separated && value.startsWith("-"))) {
+    const hint = ["--format", "--locale", "--fail-on"].includes(option)
+      ? " (see --help for supported choices)."
+      : " (use = or ./ for dash-prefixed paths).";
+    throw new UsageError(option + " requires a value" + hint);
+  }
   return value;
 }
 export function parseReviewArgs(argv) {
