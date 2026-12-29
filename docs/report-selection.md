@@ -73,6 +73,13 @@ invalid counts rather than a guessed zero. The canonical numeric fields
 remain `coverage.counts.filesRead`, `coverage.counts.filesDiscovered`
 and `coverage.counts.bytesRead` in the original JSON.
 
+Newer standalone SVG scorecards also show the recorded read/enumerated
+counts in the footer, for example `1/2 FILES READ`, and include both
+values in the accessible description. A missing read count is not
+a zero count. Earlier scorecards may show just the number of files
+enumerated; the smaller badge does not carry the full coverage counts.
+The full JSON remains the source for the counts and issue details.
+
 These numbers are observations, not a success ratio. A complete declared
 scan may read one of two enumerated files when the other is an unsupported
 asset excluded from text inspection by policy. Conversely, a file may
