@@ -112,7 +112,7 @@ export function parseReviewArgs(argv) {
       const names = {"--output":"output","-o":"output","--config":"config","--format":"format","--fail-on":"failOn","--locale":"locale"};
       const wantsJson = arg === "--json";
       const field = wantsJson ? "format" : names[flag];
-      if (!field) throw new UsageError("Unsupported option for this command.");
+      if (!field) throw new UsageError("Unsupported option for this command. Run veyrost-review " + result.command + " --help.");
       if (wantsJson && result.command === "snapshot") {
         throw new UsageError("Snapshot output is already JSON. Omit --json and use snapshot --output FILE.");
       }

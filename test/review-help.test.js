@@ -120,11 +120,13 @@ test("snapshot and inspect format mistakes explain the supported local output wi
   }
 });
 
-test("unknown flags still fail generically without echoing the option or value", () => {
-  const result = run(["snapshot", "--unlisted-demo-option=example-value"]);
-  assert.equal(result.status, 2);
-  assert.equal(result.stdout, "");
-  assert.equal(result.stderr, "VEYROST REVIEW: Unsupported option for this command.\n");
+test("unknown flags direct users to known command help without echoing input", () => {
+  for (const command of ["snapshot", "inspect", "compare"]) {
+    const result = run([command, "--unlisted-demo-option=example-value"]);
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout, "");
+    assert.equal(result.stderr, `VEYROST REVIEW: Unsupported option for this command. Run veyrost-review ${command} --help.\n`);
+  }
 });
 
 test("the review executable exits without a stack trace when its stdout reader closes", async () => {
