@@ -48,6 +48,12 @@ test("local exit-status handoff documentation keeps exact safe examples and 15 l
   assert.match(document,/That 1 does not by itself prove that findings met the threshold/);
   assert.match(document,/an otherwise successful review returns 2, and an already determined/);
   assert.match(document,/terminal output may be incomplete/);
+  assert.match(document,/Terminal output could not be delivered` \(exit 3 if the/);
+  assert.match(document,/again retaining any already determined\s+nonzero status/);
+  const reference=read("docs/cli-reference.md");
+  assert.match(reference,/unexpected terminal stream errors with exit 3/);
+  assert.match(reference,/An already determined\s+nonzero scan or review status is retained/);
+  assert.match(reference,/exit-status-handoff\.md#distinguish-a-delivery-failure-from-the-gate-result/);
   assert.match(document,/verify the artifact\s+separately/);
 
   const translated=document.split("## Immediate status in your language")[1].split("## Repeat the local evidence check")[0];

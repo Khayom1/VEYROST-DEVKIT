@@ -111,9 +111,14 @@ Newer source revisions also handle output storage errors such as a full
 disk, an exhausted quota, a read-only destination or an I/O error:
 an otherwise successful review returns 2, and an already determined
 nonzero status remains unchanged. A bounded diagnostic is written to
-stderr when available. Older versions may handle these failures differently.
+stderr when available. For an unexpected terminal stream error, newer
+revisions report `Terminal output could not be delivered` (exit 3 if the
+command otherwise succeeded), again retaining any already determined
+nonzero status. This is a delivery error, not on its own a finding or
+a failed evidence comparison. Older versions may handle these failures
+differently.
 
-In either case the terminal output may be incomplete. In particular,
+In all these cases the terminal output may be incomplete. In particular,
 exit 4 still means the evidence was incomplete or incompatible; a failure
 to deliver its output does not turn it into a pass. If an artifact was
 published before its terminal acknowledgment failed, verify the artifact

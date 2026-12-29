@@ -124,7 +124,15 @@ The after snapshot should represent actual changes made after before. Repeated s
 | 3 | Unexpected internal error | Unexpected internal error | Unexpected internal error | Unexpected internal error |
 | 4 | Incomplete declared inspection | Incomplete evidence saved | Valid incomplete snapshot; summary printed or saved | Incomplete or incompatible evidence |
 
-If a review output pipe closes early (for example, when a downstream reader stops), the executable stops without a stack trace. It returns 1 if the review otherwise succeeded, or keeps the existing nonzero result (including 4 for incomplete evidence). Use a reader that consumes the full report for automation.
+Terminal delivery is separate from the scan or review result. If an output
+pipe closes early (for example, when a downstream reader stops), both
+executables return 1 when the command otherwise succeeded. Newer source
+revisions also report known terminal storage errors with exit 2, and
+unexpected terminal stream errors with exit 3. An already determined
+nonzero scan or review status is retained, including 4 for incomplete
+evidence. Terminal output may be partial even if a separate saved file
+exists. Use a reader that consumes the full report and inspect saved
+artifacts independently; see [delivery and exit status handoff](exit-status-handoff.md#distinguish-a-delivery-failure-from-the-gate-result).
 
 Incomplete has priority over finding thresholds and failOn none. A comparison never treats unobserved findings as confirmed resolved. Missing coverage in a legacy report is not evidence of a complete scan.
 
