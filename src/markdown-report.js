@@ -1,9 +1,13 @@
-import { safeMarkdown as e, coverageNotice, coverageStatus } from "./review-render.js";
+import { safeMarkdown as e, coverageNotice, coverageStatus, displayReportCount } from "./review-render.js";
 function captureTime(value) {
   if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)) return "not available";
   const parsed = Date.parse(value);
   const canonical = Number.isFinite(parsed) && new Date(parsed).toISOString();
   return canonical === value || canonical === value.replace(/Z$/, ".000Z") ? canonical : "not available";
+}
+// Missing measurements are not zero and must not be guessed from summary fields.
+function coverageCount(value) {
+  return Number.isSafeInteger(value) && value >= 0 ? displayReportCount(value) : "not available";
 }
 export function renderMarkdown(report) {
   const s = report.summary;
@@ -17,7 +21,9 @@ export function renderMarkdown(report) {
     "| Checks passed | " + e(s.checksPassed) + "/" + e(s.checksTotal) + " |",
     "| Findings | " + e(s.findings) + " |"];
   if (report.coverage) {
-    lines.push("", "## Coverage", "", "Files read: " + report.coverage.counts.filesRead + "; bytes read: " + report.coverage.counts.bytesRead + ".", "");
+    const counts = report.coverage.counts;
+    lines.push("", "## Coverage", "", "Read " + coverageCount(counts?.filesRead) + " of " + coverageCount(counts?.filesDiscovered) + " enumerated files · " + coverageCount(counts?.bytesRead) + " bytes read.", "");
+    if (!report.coverage.issues.length) lines.push("No coverage issues were recorded.");
     for (const issue of report.coverage.issues) lines.push("- **" + e(issue.code) + "**: " + e(issue.path));
   }
   lines.push("", "## Checks", "", "| Check | Result | Points |", "|---|---|---:|");

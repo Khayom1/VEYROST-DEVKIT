@@ -46,6 +46,16 @@ do not treat it as a verified grade. Neither status permits a clean gate,
 and a badge is not a substitute for the full evidence. Older images may combine incomplete
 and unknown under one label; inspect the original report when in doubt.
 
+For incomplete snapshots, recent text inspection renderers display the
+observed score with `grade not verified` and a provisional marker.
+Older text renderers may still show the recorded letter grade beside that
+marker; it does not establish a verified grade. Human presentation and
+machine evidence are deliberately distinct: compact JSON retains the
+recorded `score.grade` and `score.value`; check `score.provisional`
+and `coverage.complete` before interpreting them. A valid structure,
+integrity check or zero recorded findings does not make incomplete
+coverage complete.
+
 A numerical difference between observed scores is not a verified
 improvement or regression when `score.provisional` is true. Recent
 full text, compact text (`summary`) and full Markdown comparison

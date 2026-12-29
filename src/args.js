@@ -2,7 +2,10 @@ import { isHtmlLocale, HTML_LOCALE_LIST } from "./html-locale.js";
 
 function requireValue(option, value, separated = false) {
   if (!value || (separated && value.startsWith("-"))) {
-    throw new Error(option + " requires a value (use = or ./ for dash-prefixed paths)");
+    const hint = ["--format", "--locale"].includes(option)
+      ? " (see --help for supported choices)"
+      : " (use = or ./ for dash-prefixed paths)";
+    throw new Error(option + " requires a value" + hint);
   }
   return value;
 }
