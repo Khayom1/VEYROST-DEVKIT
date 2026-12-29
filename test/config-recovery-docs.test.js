@@ -146,3 +146,40 @@ for(const [entry, extra] of [["cli.js",[]],["review-cli.js",["snapshot"]]]) {
     if(process.platform!=="win32")assert.equal(fs.lstatSync(alias).isSymbolicLink(),true);
   });
 }
+
+test("changed-configuration recovery guidance retains old evidence",()=>{
+  assert.match(cliRef,/Configuration changed while it was being read\. Stop editing the file before retrying\./);
+  assert.match(cliRef,/exits with code 2 and does not publish a new report or\s+snapshot/);
+  assert.match(cliRef,/using the stable file and a new output name/);
+  assert.match(cliRef,/keep earlier artifacts and compare only independently completed captures/);
+  assert.match(cliRef,/Do not increase limits or disable the reader's checks/);
+});
+
+for(const [entry, extra] of [["cli.js",[]],["review-cli.js",["snapshot"]]]) {
+  test(entry+" stable configuration rerun preserves earlier evidence",t=>{
+    const cwd=fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()),"devkit-stable-config-"));
+    t.after(()=>fs.rmSync(cwd,{recursive:true,force:true}));
+    const project=path.join(cwd,"project");
+    fs.mkdirSync(project);
+    fs.writeFileSync(path.join(project,"README.md"),"# Local fixture\n");
+    const config=path.join(cwd,"settings.json");
+    fs.writeFileSync(config,'{"maxFiles":20}');
+    const cli=fileURLToPath(new URL("../src/"+entry,import.meta.url));
+    const run=output=>spawnSync(process.execPath,[cli,...extra,"project","--config",config,
+      ...(entry==="cli.js"?["--format","json"]:[]),"--output",output],{cwd,encoding:"utf8",timeout:10000});
+    const first=run("before.json");
+    assert.ifError(first.error);
+    assert.equal(first.status,0,first.stderr);
+    const before=fs.readFileSync(path.join(cwd,"before.json"));
+    fs.writeFileSync(config,'{"maxFiles":30}');
+    const next=run("after.json");
+    assert.ifError(next.error);
+    assert.equal(next.status,0,next.stderr);
+    assert.equal(next.stderr,"");
+    const after=JSON.parse(fs.readFileSync(path.join(cwd,"after.json"),"utf8"));
+    const report=entry==="cli.js"?after:after.report;
+    assert.equal(report.coverage.limits.maxFiles,30);
+    assert.deepEqual(fs.readFileSync(path.join(cwd,"before.json")),before);
+    assert.equal(fs.readFileSync(config,"utf8"),'{"maxFiles":30}');
+  });
+}

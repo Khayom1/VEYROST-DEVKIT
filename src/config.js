@@ -85,6 +85,7 @@ export function loadConfig(root, explicitPath = null) {
       "Configuration must be a regular file, not a symbolic link." :
       "Configuration must be a regular file inside the target repository, not a symbolic link.");
     if (result.code === "NOT_REGULAR_FILE") throw new ConfigurationError("Configuration must be a regular file, not a directory or special file.");
+    if (result.code === "FILE_CHANGED") throw new ConfigurationError("Configuration changed while it was being read. Stop editing the file before retrying.");
     throw new ConfigurationError(explicitPath ? "Configuration must be a readable UTF-8 regular file." :
       "Configuration must be a readable UTF-8 regular file inside the target repository.");
   }
