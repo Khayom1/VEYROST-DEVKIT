@@ -68,7 +68,7 @@ test("snapshot explains its fixed JSON format and compare rejects a second forma
     const invalid = run("compare", "before.json", "after.json", "-o", "should-not-exist.json", ...flags);
     assert.equal(invalid.status, 2);
     assert.equal(invalid.stdout, "");
-    assert.match(invalid.stderr, /supplied more than once|Unsupported option/);
+    assert.match(invalid.stderr, /supplied more than once|--json does not take a value/);
   }
   assert.equal(fs.existsSync(path.join(cwd, "should-not-exist.json")), false);
   assert.match(run("compare", "--help").stdout, /--json.*--format json/);

@@ -41,6 +41,8 @@ export function parseArgs(argv) {
       targetSet=true;
       continue;
     }
+    const attachedSwitch = /^(--strict|--json|--help|-h|--version)=/.exec(arg);
+    if (attachedSwitch) throw new Error(attachedSwitch[1] + " does not take a value.");
     if (arg === "--version") throw new Error("Use --version by itself.");
     if (arg==="--help" || arg==="-h") result.help=true;
     else if (arg==="--strict") result.strict=true;
