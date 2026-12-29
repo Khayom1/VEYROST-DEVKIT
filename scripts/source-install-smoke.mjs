@@ -2,7 +2,7 @@
 // Verify the public commit archive, rather than packaging the workflow checkout.
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import os from "node:os";
+import { createPackageTemporaryDirectory } from "./package-temp-root.mjs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
@@ -13,7 +13,7 @@ import { healthyProject, manifest } from "./fixtures/review-corpus.mjs";
 const repository = "Khayom1/VEYROST-DEVKIT";
 const checkout = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const expectedVersion = JSON.parse(fs.readFileSync(path.join(checkout, "package.json"), "utf8")).version;
-const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "veyrost-source-install-"));
+const temporary = createPackageTemporaryDirectory(undefined, "veyrost-source-install-");
 const source = path.join(temporary, "source");
 const pack = path.join(temporary, "pack");
 const consumer = path.join(temporary, "consumer");
@@ -162,7 +162,8 @@ try {
   }
 
   fs.writeFileSync(path.join(consumer, "package.json"), JSON.stringify({ name: "public-source-consumer", private: true }));
-  run(npm, ["install", "--offline", "--ignore-scripts", "--no-audit", "--no-fund", "--package-lock=false",
+  // Exercise npm-generated launchers even if the local npm config disables bin links.
+  run(npm, ["install", "--offline", "--ignore-scripts", "--no-audit", "--no-fund", "--bin-links", "--package-lock=false",
     "--prefix", consumer, path.join(pack, packed[0].filename)]);
   const installed = JSON.parse(fs.readFileSync(path.join(consumer, "node_modules", pkg.name, "package.json"), "utf8"));
   assert.equal(installed.name, pkg.name);
