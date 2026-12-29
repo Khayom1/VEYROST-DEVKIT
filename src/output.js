@@ -39,6 +39,17 @@ function checkParents(directory) {
   return fs.statSync(directory);
 }
 
+// A failed parent recheck is not evidence that the filesystem lacks hard links.
+function recheckWriteParent(directory) {
+  try { return checkParents(directory); }
+  catch (error) {
+    if (error?.code === "ENOENT" || error?.code === "ENOTDIR") {
+      throw new OutputError("Output directory became unavailable during the write. Choose an existing local directory and try again.");
+    }
+    throw outputPathError(error);
+  }
+}
+
 export function validateOutputPath(filePath, options = {}) {
   if (typeof filePath !== "string" || !filePath || filePath.includes("\0")) throw new OutputError("An explicit output filename is required.");
   // Reject a directory-style suffix before resolve() clears it.
@@ -88,7 +99,7 @@ export function writeOutput(filePath, content, options = {}) {
   try {
     descriptor = fs.openSync(temporary, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | (fs.constants.O_NOFOLLOW || 0), 0o600);
     const stat = fs.fstatSync(descriptor);
-    if (!stat.isFile() || !sameFile(initialParent, checkParents(parent))) throw new OutputError("Output directory changed during the write.");
+    if (!stat.isFile() || !sameFile(initialParent, recheckWriteParent(parent))) throw new OutputError("Output directory changed during the write.");
     fs.writeFileSync(descriptor, text, "utf8");
     fs.fsyncSync(descriptor);
     // A close can report delayed write failure after releasing the descriptor.
@@ -96,7 +107,7 @@ export function writeOutput(filePath, content, options = {}) {
     const completedDescriptor = descriptor;
     descriptor = null;
     fs.closeSync(completedDescriptor);
-    if (!sameFile(initialParent, checkParents(parent))) throw new OutputError("Output directory changed during the write.");
+    if (!sameFile(initialParent, recheckWriteParent(parent))) throw new OutputError("Output directory changed during the write.");
     // link is atomic and fails if target exists, including a dangling symbolic link.
     fs.linkSync(temporary, target);
     return target;
