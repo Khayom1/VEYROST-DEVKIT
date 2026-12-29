@@ -46,3 +46,23 @@ test("observed findings without a recommendation still invite review", () => {
   assert.match(incomplete, /Resolve coverage issues/);
   assert.match(incomplete, /Review the observed findings/);
 });
+
+test("direct Markdown section links retain the coverage context of observed evidence", () => {
+  for(const [meta,label] of [
+    [undefined,"Coverage unknown"],
+    [coverage,"Coverage incomplete"],
+    [{...coverage,complete:true},"Coverage incomplete"]
+  ]) {
+    const markdown=renderMarkdown({...report,coverage:meta});
+    const warning="> "+label+"; only recorded checks and findings are shown.";
+    const checks=markdown.split("## Checks\n\n")[1].split("## Findings")[0];
+    const findings=markdown.split("## Findings\n\n")[1].split("## Next steps")[0];
+    assert.ok(checks.startsWith(warning+"\n\n"));
+    assert.ok(findings.startsWith(warning+"\n\n"));
+    assert.match(findings,/Ordinary note\./);
+  }
+  const complete=renderMarkdown({...report,coverage:{...coverage,complete:true,issues:[]}});
+  assert.doesNotMatch(complete,/only recorded checks and findings are shown/);
+  assert.match(complete,/## Checks\n\n\| Check/);
+  assert.match(complete,/## Findings\n\n1\./);
+});

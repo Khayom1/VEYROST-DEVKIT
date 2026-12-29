@@ -8,7 +8,12 @@ function captureTime(value) {
 }
 export function renderMarkdown(report) {
   const s = report.summary;
-  const provisional = coverageStatus(report) !== "COMPLETE";
+  const status = coverageStatus(report);
+  const provisional = status !== "COMPLETE";
+  const sectionNotice = provisional ? [
+    "> Coverage " + (status === "UNKNOWN" ? "unknown" : "incomplete") +
+      "; only recorded checks and findings are shown.", ""
+  ] : [];
   const scoreAvailable = Number.isFinite(s.score) && s.score >= 0 && s.score <= 100;
   const lines = ["# " + e(report.tool) + " — Repository Health", "", "> " + e(coverageNotice(report)), "",
     "Captured (UTC): " + captureTime(report.generatedAt), "",
@@ -25,9 +30,9 @@ export function renderMarkdown(report) {
     if (!report.coverage.issues.length) lines.push("No coverage issues were recorded.");
     for (const issue of report.coverage.issues) lines.push("- **" + e(issue.code) + "**: " + e(issue.path));
   }
-  lines.push("", "## Checks", "", "| Check | Result | Points |", "|---|---|---:|");
+  lines.push("", "## Checks", "", ...sectionNotice, "| Check | Result | Points |", "|---|---|---:|");
   for (const check of report.checks) lines.push("| " + e(check.id) + " | " + (check.passed ? "PASS" : "REVIEW") + " | " + e(check.points) + "/" + e(check.possible) + " |");
-  lines.push("", "## Findings", "");
+  lines.push("", "## Findings", "", ...sectionNotice);
   if (!report.findings.length) lines.push("No findings were observed within the inspected scope.");
   else for (const [index, item] of report.findings.entries()) lines.push((index + 1) + ". **" + e(item.severity.toUpperCase()) + " — " + e(item.title) + "** (" +
     e((item.location?.file || "repository") + (item.location?.line ? ":" + item.location.line : "")) + "): " + e(item.message));
