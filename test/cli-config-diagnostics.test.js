@@ -74,3 +74,45 @@ for (const {name, args, prefix} of commands) {
     assert.equal(fs.existsSync(artifact), true);
   });
 }
+
+for (const {name, args, prefix} of commands) {
+  test(name+" distinguishes directory and symlink configuration selections", (t) => {
+    const cwd = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "veyrost-config-file-type-"));
+    t.after(() => fs.rmSync(cwd, {recursive:true, force:true}));
+    const project = path.join(cwd, "project");
+    fs.mkdirSync(project);
+    fs.writeFileSync(path.join(project, "README.md"), "# Example\n");
+    const [module, ...command] = args;
+    const cli = fileURLToPath(new URL("../"+module, import.meta.url));
+    const artifact = path.join(cwd, "report.json");
+    const explicit = path.join(cwd, "fixture-private-directory");
+    fs.mkdirSync(explicit);
+    const implicit = path.join(project, "veyrost.config.json");
+    fs.mkdirSync(implicit);
+    const run = (...options) => spawnSync(process.execPath,
+      [cli, ...command, "project", "--output", "report.json", ...options],
+      {cwd, encoding:"utf8", timeout:10000});
+    function refused(options, message) {
+      const result = run(...options);
+      assert.ifError(result.error);
+      assert.equal(result.status, 2, result.stderr);
+      assert.equal(result.stdout, "");
+      assert.equal(result.stderr, prefix+": "+message+"\n");
+      assert.equal(fs.existsSync(artifact), false);
+    }
+    refused(["--config", explicit], "Configuration must be a regular file, not a directory or special file.");
+    refused([], "Configuration must be a regular file, not a directory or special file.");
+    fs.rmdirSync(implicit);
+    const original = path.join(cwd, "fixture-private-original.json");
+    const content = '{"maxFiles":100}';
+    fs.writeFileSync(original, content);
+    if (process.platform !== "win32") {
+      fs.symlinkSync(original, implicit);
+      refused(["--config", implicit], "Configuration must be a regular file, not a symbolic link.");
+      refused([], "Configuration must be a regular file inside the target repository, not a symbolic link.");
+      assert.equal(fs.lstatSync(implicit).isSymbolicLink(), true);
+      assert.equal(fs.readFileSync(original, "utf8"), content);
+    }
+    assert.equal(fs.statSync(explicit).isDirectory(), true);
+  });
+}

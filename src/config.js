@@ -81,6 +81,10 @@ export function loadConfig(root, explicitPath = null) {
     if (result.code === "MAX_FILE_BYTES" || result.code === "MAX_TOTAL_BYTES") throw new ConfigurationError("Configuration exceeds the 65536-byte limit.");
     if (result.code === "INVALID_UTF8") throw new ConfigurationError("Configuration is not valid UTF-8. Save it as UTF-8 JSON text.");
     if (result.code === "BINARY_FILE") throw new ConfigurationError("Configuration contains a NUL byte. Save it as UTF-8 JSON text.");
+    if (result.code === "SYMLINK") throw new ConfigurationError(explicitPath ?
+      "Configuration must be a regular file, not a symbolic link." :
+      "Configuration must be a regular file inside the target repository, not a symbolic link.");
+    if (result.code === "NOT_REGULAR_FILE") throw new ConfigurationError("Configuration must be a regular file, not a directory or special file.");
     throw new ConfigurationError(explicitPath ? "Configuration must be a readable UTF-8 regular file." :
       "Configuration must be a readable UTF-8 regular file inside the target repository.");
   }
