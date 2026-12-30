@@ -44,3 +44,14 @@ test("documented POSIX commands resolve a selected launcher and print both versi
   assert.equal(a,b);
   assert.deepEqual(fs.readdirSync(root), ["local tools"]);
 });
+
+test("package documentation distinguishes real archive delivery from offline fixture evidence", () => {
+  const section = guide.split("## Distinguish package installation from public archive verification")[1].split("## ")[0];
+  assert.match(section, /package-smoke\.mjs[\s\S]*without a network download/);
+  assert.match(section, /source-install-smoke\.mjs[\s\S]*downloads a public archive/);
+  assert.match(section, /DEVKIT_SOURCE_SHA.*match the checkout's HEAD/);
+  assert.match(section, /canonical system temporary directory/);
+  assert.match(section, /enables npm bin links[\s\S]*without changing the user's saved/);
+  assert.match(section, /does not prove the live public archive was downloaded/);
+  assert.match(section, /without relaxing the\s+scanner's refusal/);
+});
