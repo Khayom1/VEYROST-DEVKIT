@@ -135,6 +135,16 @@ return 3 when the command otherwise succeeded. A bounded diagnostic is
 written to stderr when available. Older versions may handle these failures
 differently.
 
+A stale terminal-output handle (`ESTALE`) is also a delivery failure.
+Revisions with the specific message `Terminal output storage reported a
+stale file handle. Check the output destination.` return 2 for an otherwise
+successful command; older revisions may report a generic stream error
+instead. This diagnosis is not a verdict on the snapshots or the
+destination's available capacity. Restore normal access to the intended
+destination, or choose a fresh allowed output filename. Do not append to
+a possibly partial redirected file or retry blindly: the failing stream
+might already contain some data.
+
 In either case the terminal output may be incomplete. In particular,
 exit 4 still means the evidence was incomplete or incompatible; a failure
 to deliver its output does not turn it into a pass. If an artifact was

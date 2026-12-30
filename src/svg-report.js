@@ -25,8 +25,17 @@ export function renderSvg(report) {
     coveragePrefix + (scoreAvailable ? "Provisional observed score " + score + " out of 100." : "Recorded score not available.") +
     " No verified grade was assigned.";
   // Keep the compact card bounded; only display a recorded version in its normal token form.
-  const version = typeof report.version === "string" && /^[0-9][0-9A-Za-z.+-]{0,31}$/.test(report.version) ? report.version : "not available";
-  const provenance = "Captured UTC: " + recordedCaptureTime(report.generatedAt) + " · Tool version: " + version;
+  const version = typeof report.version === "string" &&
+    (/^[0-9][0-9A-Za-z.+-]{0,31}$/.test(report.version) ||
+     /^\d{1,3}\.\d{1,3}\.\d{1,3}(?:[-+][A-Za-z0-9.-]{1,32})?$/.test(report.version)) ? report.version : "not available";
+  const capture = "Captured UTC: " + recordedCaptureTime(report.generatedAt);
+  const versionLabel = "Tool version: " + version;
+  const provenance = capture + " · " + versionLabel;
+  // Snapshot-valid version tokens can exceed the old single-line limit.
+  // Keep the complete recorded value in the card, using two footer lines.
+  const provenanceText = version.length > 32
+    ? '<tspan x="64" y="510">' + escapeHtml(capture) + '</tspan><tspan x="64" y="528">' + escapeHtml(versionLabel) + '</tspan>'
+    : escapeHtml(provenance);
   // The card is one accessible image. Include the visible footer's recorded
   // counts in its description, retaining unavailable fields rather than zero.
   const passed = coverageCount(report.summary.checksPassed);
@@ -70,7 +79,7 @@ export function renderSvg(report) {
     '<text class="score-status-label" x="470" y="396" fill="#8ee7e0" font-family="system-ui,sans-serif" font-size="24">' + label + '</text>' +
     (issueLimitNotice ? '<text class="score-issue-limit" x="470" y="442" fill="#ffcb76" font-family="system-ui,sans-serif" font-size="24">ISSUE LIST CAPPED</text>' : '') +
     '<text x="64" y="490" fill="#8197b5" font-family="system-ui,sans-serif" font-size="16">' + fileLine + ' · ' + passed + '/' + total + ' CHECKS PASSED · GENERATED LOCALLY</text>' +
-    '<text class="score-provenance" x="64" y="515" fill="#c1cde0" font-family="system-ui,sans-serif" font-size="16">' + escapeHtml(provenance) + '</text>' +
+    '<text class="score-provenance" x="64" y="515" fill="#c1cde0" font-family="system-ui,sans-serif" font-size="16">' + provenanceText + '</text>' +
     '<path class="score-decoration" d="M0 180H960" stroke="#294361" opacity=".6"/><path class="score-decoration" d="M35 0V540" stroke="#294361" opacity=".4"/>' +
     '<circle class="pulse score-decoration" cx="790" cy="110" r="8" fill="#74e6d3"/>' +
     '</svg>';

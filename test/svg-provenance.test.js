@@ -48,3 +48,14 @@ test("scorecard does not invent absent or malformed capture metadata", () => {
   assert.match(unusual, /Tool version: not available/);
   assert.doesNotMatch(unusual, /<markup>/);
 });
+
+test("scorecard retains a long snapshot-valid tool version on separate visible footer lines", () => {
+  const version = "999.999.999-" + "W".repeat(32);
+  const svg = renderSvg({...sample, version});
+  assert.match(svg, /<tspan x="64" y="510">Captured UTC: 2026-12-28T10:15:30\.000Z<\/tspan>/);
+  assert.ok(svg.includes('<tspan x="64" y="528">Tool version: ' + version + '</tspan>'));
+  assert.ok(svg.match(/<desc id="desc">([^<]+)<\/desc>/)?.[1].includes("Tool version: " + version));
+  const invalid = renderSvg({...sample, version: version + "W"});
+  assert.match(invalid, /Tool version: not available/);
+  assert.doesNotMatch(invalid, /<tspan x="64" y="528">/);
+});
