@@ -4,6 +4,7 @@ const STORAGE_ERRORS = new Map([
   ["ENOSPC", "Terminal output storage is full or its quota is exhausted."],
   ["EDQUOT", "Terminal output storage is full or its quota is exhausted."],
   ["EROFS", "Terminal output storage is read-only."],
+  ["EFBIG", "Terminal output exceeds the destination file size limit."],
   ["EIO", "Terminal output storage reported an I/O error."]
 ]);
 
