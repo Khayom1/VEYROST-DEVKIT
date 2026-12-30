@@ -28,7 +28,8 @@ test("known stdout storage failures retain bounded diagnostics and actual nonzer
   for(const [code,reason] of [
     ["ENOSPC","storage is full or its quota is exhausted"],["EDQUOT","storage is full or its quota is exhausted"],
     ["EROFS","storage is read-only"],["EIO","storage reported an I/O error"],
-    ["EFBIG","exceeds the destination file size limit"]
+    ["EFBIG","exceeds the destination file size limit"],
+    ["ESTALE","storage reported a stale file handle"]
   ]){
     for(const [cli,args,exit,prefix] of [
       [scanner,["--version"],2,"VEYROST-DEVKIT"],
