@@ -54,3 +54,13 @@ test("real CLI rejects invalid threshold before reading input files", () => {
   assert.match(result.stderr, /fail-on must be/);
   assert.doesNotMatch(result.stderr, /private-example/);
 });
+
+test("invalid format explains the accepted short aliases in the actual CLI", () => {
+  const result = spawnSync(process.execPath, [cli, "compare", "--format=private-example"],
+    { encoding: "utf8", timeout: 30000 });
+  assert.ifError(result.error);
+  assert.equal(result.status, 2);
+  assert.equal(result.stdout, "");
+  assert.match(result.stderr, /Aliases: terminal for text; md for markdown\./);
+  assert.doesNotMatch(result.stderr, /private-example/);
+});

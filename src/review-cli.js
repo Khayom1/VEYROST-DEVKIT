@@ -140,7 +140,7 @@ export function parseReviewArgs(argv) {
         if (["svg","badge"].includes(result.format)) {
           throw new UsageError("SVG score cards and badges are whole-project scanner formats. Run veyrost-devkit --help.");
         }
-        if (!["text","terminal","summary","summary-md","summary-json","json","markdown","md","html"].includes(result.format)) throw new UsageError("Comparison format must be text, summary, summary-md, summary-json, json, markdown or html.");
+        if (!["text","terminal","summary","summary-md","summary-json","json","markdown","md","html"].includes(result.format)) throw new UsageError("Comparison format must be text, summary, summary-md, summary-json, json, markdown or html. Aliases: terminal for text; md for markdown.");
       }
       if (field === "failOn") {
         if (!["critical","high","medium","low","info","none"].includes(result.failOn)) throw new UsageError("fail-on must be critical, high, medium, low, info or none.");
