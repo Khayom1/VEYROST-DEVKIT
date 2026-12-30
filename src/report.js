@@ -47,6 +47,13 @@ export function formatTerminal(report) {
     for(const [index,item] of report.findings.entries()) lines.push("Finding "+(index+1)+": "+safeTerminal((item.severity || "info").toUpperCase()+" "+(item.ruleId || item.type || "")+" "+
       (item.location?.file || "repository")+(item.location?.line?":"+item.location.line:"")+" — "+(item.title || "")+". "+(item.message || "")));
   } else lines.push("","No findings were observed within the inspected scope.");
+  // Coverage recovery is actionable even if no finding recommends a step.
+  // Unknown metadata cannot be repaired by assuming a clean observation.
+  if(provisional) {
+    lines.push("",coverageStatus(report)==="UNKNOWN"
+      ? "Capture fresh evidence with recorded coverage before using a gate."
+      : "Resolve coverage issues and scan again before using a gate.");
+  }
   const actions=report.findings?.map((item,index)=>({item,number:index+1})).filter(({item})=>item.recommendation) || [];
   if(actions.length) {
     const preview = actions.slice(0,10);
