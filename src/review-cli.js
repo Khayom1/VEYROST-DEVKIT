@@ -57,6 +57,9 @@ export function parseReviewArgs(argv) {
     result.help = true;
     return result;
   }
+  if (argv[0] === "--locales" || argv[0].startsWith("--locales=")) {
+    throw new UsageError("For the language list, run veyrost-review guide --locales.");
+  }
   result.command = argv[0];
   if (!reviewCommands.has(result.command)) throw new UsageError("Expected snapshot, inspect, compare or guide; use --help for examples.");
   // The guide accepts no local paths or output options, and never falls
@@ -106,6 +109,9 @@ export function parseReviewArgs(argv) {
         seen.add("quietSave");
         result.quietSave = true;
         continue;
+      }
+      if (flag === "--locales") {
+        throw new UsageError("For the language list, run veyrost-review guide --locales.");
       }
       if (flag === "--strict") {
         throw new UsageError("--strict is a veyrost-devkit scanner option. Use veyrost-review compare --help for comparison thresholds.");

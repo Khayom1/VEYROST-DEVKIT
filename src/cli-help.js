@@ -39,6 +39,7 @@ export function renderHelp() {
     "Exit 0 does not mean no findings. Set failOn in the configuration file.",
     "Without --strict, failOn none disables the finding gate, not coverage checks.",
     "--strict uses the low threshold instead of configured failOn and requires a score of at least 80.",
+    "Use veyrost-review guide --locales for language names and supported formats.",
     "Use veyrost-review --help for portable snapshots and before/after review.",
     "Scanning is local. Results are advisory and heuristic."
   ].join("\n");
