@@ -38,3 +38,14 @@ test("actual scanner records a bounded numeric score in local JSON", t => {
   assert.ok(Number.isInteger(report.summary.score));
   assert.ok(report.summary.score >= 0 && report.summary.score <= 100);
 });
+
+test("scoring guide distinguishes newer SVG score captions and embedded provisional evidence", () => {
+  const section = guide.split("In revisions with explicit standalone SVG score captions")[1];
+  assert.ok(section);
+  assert.match(section, /`OUT OF 100`\s+accompanies a visible verified numeric score, including zero/);
+  assert.match(section, /withheld\s+but recorded provisional score displays `\?` with `NOT VERIFIED`/);
+  assert.match(section, /absent or invalid score displays `\?` with `NOT AVAILABLE`/);
+  assert.match(section, /provisional number remains in the SVG's accessible description; hiding\s+it from the visible card is not redaction/);
+  assert.match(section, /Older scorecards may use\s+`OUT OF 100` beside a question mark/);
+  assert.match(section, /These captions do not declare a\s+passing comparison gate/);
+});

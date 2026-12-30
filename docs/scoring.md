@@ -88,6 +88,16 @@ of clamping them to 0 or 100. A valid recorded score of 100 remains 100.
 If a badge and a detailed report disagree, check the original recorded
 score, coverage and tool version before drawing a conclusion.
 
+In revisions with explicit standalone SVG score captions, `OUT OF 100`
+accompanies a visible verified numeric score, including zero. A withheld
+but recorded provisional score displays `?` with `NOT VERIFIED`; an
+absent or invalid score displays `?` with `NOT AVAILABLE`. The
+provisional number remains in the SVG's accessible description; hiding
+it from the visible card is not redaction. Older scorecards may use
+`OUT OF 100` beside a question mark, so inspect the original JSON before
+interpreting or sharing an older card. These captions do not declare a
+passing comparison gate.
+
 This distinction applies to presentation, not a rewrite of captured
 evidence or a change to the scanner's scoring rules. Do not calculate a
 new score from missing fields or use a visual badge as a gate result.
