@@ -193,6 +193,10 @@ function coverageLines(result) {
   }
   return lines;
 }
+export function htmlCoverageIssueLimitNotice(coverage, locale) {
+  const notice = coverageIssueLimitNotice(coverage);
+  return notice ? '<p class="coverage-issue-limit">' + htmlUi(locale, notice) + "</p>" : "";
+}
 function coverageGroups(result, locale) {
   const t = (key, values) => htmlUi(locale, key, values);
   return [["before", "Before snapshot"],["after", "After snapshot"]].map(([name,title]) => {
@@ -204,7 +208,7 @@ function coverageGroups(result, locale) {
       status: htmlText(locale, coverage.complete ? "COMPLETE" : "INCOMPLETE"), read: displayReportCount(coverage.counts.filesRead),
       discovered: displayReportCount(coverage.counts.filesDiscovered), bytes: displayReportCount(coverage.counts.bytesRead) });
     return '<div class="snapshot-coverage"><h3>' + t(title) + "</h3><p>" + t("Captured:") + " " + htmlCaptureTime(generatedAt, locale) +
-      "</p><p>" + summary + "</p>" + issues + "</div>";
+      "</p><p>" + summary + "</p>" + issues + htmlCoverageIssueLimitNotice(coverage, locale) + "</div>";
   }).join("");
 }
 const UNOBSERVED_CHECK_NOTE = "An unobserved check has no recorded result on that side; it is not zero points.";
