@@ -29,7 +29,7 @@ test("the destination filename does not choose a scanner or comparison report fo
 
   const explicit = /Output filename extensions do not select a format\. Use --format \(default text\) or --json\./;
   assert.match(run(scanner, ["--help"]).stdout, explicit);
-  assert.match(run(review, ["inspect", "--help"]).stdout, /Output filename extensions do not select a format\. Inspect uses text \(default\) or --json\./);
+  assert.match(run(review, ["inspect", "--help"]).stdout, explicit);
   assert.match(run(review, ["compare", "--help"]).stdout, explicit);
   assert.match(run(review, ["snapshot", "--help"]).stdout, /Snapshot evidence is always JSON; no format flag is needed\. Its filename extension does not select a format\./);
 

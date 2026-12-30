@@ -28,7 +28,7 @@ For both the scanner and snapshot, a missing target returns exit 2. If the files
 
 The terminal report previews at most ten recommended next steps and labels the preview when there are more. This display limit does not change the report result or exit code.
 
-Select one HTML locale at generation time; `--locale tg` and `--locale=tg` are equivalent. Omit the option for English. `--locale` is accepted only with `--format html` (scanner and `compare`), and unsupported or repeated locale values return exit 2 before writing a report. Raw evidence is not translated or changed. See [HTML report languages](review.md#html-report-languages).
+Select one HTML locale at generation time; `--locale tg` and `--locale=tg` are equivalent. Omit the option for English. For the scanner, `--locale` is accepted only with `--format html`; saved review also has explicit compact human locales, and unsupported or repeated locale values return exit 2 before writing a report. Raw evidence is not translated or changed. See [HTML report languages](review.md#html-report-languages).
 
 On revisions that list `--quiet-save` in scanner help, use it with one explicit `--output FILE`. No acknowledgment is written to stdout; the complete or incomplete report is still published with its normal exit status. Invalid options or output failures still return exit 2 and diagnostics. This does not sanitize report contents or permit overwriting an existing file. Without this flag, the destination acknowledgment is unchanged.
 
@@ -63,7 +63,8 @@ checkout itself. Use `--silent` for JSON or SVG on stdout without the npm banner
 
     veyrost-review snapshot [DIRECTORY] --output FILE [--config FILE]
     veyrost-review compare BEFORE.json AFTER.json [options]
-    veyrost-review inspect SNAPSHOT.json [--json] [--output FILE]
+    veyrost-review inspect SNAPSHOT.json [--json | --format TYPE] [--locale CODE] [--output FILE] [--quiet-save]
+    veyrost-review guide [--locale CODE | --locales]
     veyrost-review snapshot --help
     veyrost-review inspect --help
     veyrost-review compare --help
@@ -80,18 +81,20 @@ A valid but incomplete snapshot displays a provisional score and returns 4; unre
 Use `veyrost-review inspect ./before.json --json` for one JSON document with the same summary
 fields and exit codes, not the full snapshot or a comparison. For example, `coverage.complete` and
 `score.provisional` describe the evidence in that one file. Add `--output FILE` (or `-o FILE`) to save
-the same text or JSON to a new file instead of printing it. Inspect never overwrites an existing
+the same text or JSON to a new file instead of printing it. Compact Markdown is available as `--format markdown`; text/Markdown support explicit locale. With `--output`, `--quiet-save` omits only the human save acknowledgment. Inspect never overwrites an existing
 file. It still exits 4 after saving a summary for a valid but incomplete snapshot.
 
 | Compare option | Meaning |
 |---|---|
 | --format text | Terminal output; default (terminal alias supported) |
 | --format summary | Compact terminal output with the decision, finding totals and before/after coverage |
+| --format summary-md | Compact Markdown with the same aggregate decision and coverage |
 | --format summary-json | Compact machine-readable comparison outcome; no individual findings, paths or fingerprints |
 | --format json | Structured comparison with counts, buckets, evidence and gate |
 | --format markdown | Markdown review (md alias supported) |
 | --format html | Standalone offline HTML |
-| --locale CODE | HTML interface language (same codes as scanner, requires --format html) |
+| --locale CODE | HTML interface or compact summary/summary-md language; use guide --locales for supported codes |
+| --quiet-save | With --output and summary/summary-md, omit only the save notice |
 | --output FILE, -o FILE | Write a new report instead of stdout |
 | --fail-on LEVEL | critical, high (default), medium, low, info, none |
 | --help, -h | Usage and examples |

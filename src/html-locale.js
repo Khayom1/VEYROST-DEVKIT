@@ -8,6 +8,8 @@ export function htmlDocumentLanguage(locale) { return locale === "uz" ? "uz-Latn
 // Key is the original English UI sentence; positions follow HTML_LOCALES: Tajik, Russian, Uzbek (Latin), Turkish, Spanish, French, German, Portuguese.
 // Each translated sentence uses the same named placeholders as its English key.
 const rows = [
+ ["Use --format text for individual findings, coverage issues and checks.", "Барои дидани натиҷаҳои ҷудогона, масъалаҳои фарогирӣ ва санҷишҳо --format text-ро истифода баред.", "Для отдельных замечаний, проблем охвата и проверок используйте --format text.", "Alohida holatlar, qamrov muammolari va tekshiruvlar uchun --format text parametridan foydalaning.", "Tek tek bulguları, kapsam sorunlarını ve kontrolleri görmek için --format text kullanın.", "Usa --format text para ver los hallazgos individuales, los problemas de cobertura y las comprobaciones.", "Utilisez --format text pour voir les constats individuels, les problèmes de couverture et les vérifications.", "Verwenden Sie --format text für einzelne Feststellungen, Abdeckungsprobleme und Prüfungen.", "Use --format text para ver as constatações individuais, os problemas de cobertura e as verificações."],
+
  ["Coverage", "Фарогирӣ", "Охват", "Qamrov", "Kapsam", "Cobertura", "Couverture", "Abdeckung", "Cobertura"],
  ["Checks", "Санҷишҳо", "Проверки", "Tekshiruvlar", "Kontroller", "Comprobaciones", "Vérifications", "Prüfungen", "Verificações"],
  ["Findings", "Натиҷаҳои ошкоршуда", "Выявленные замечания", "Aniqlangan holatlar", "Bulgular", "Hallazgos", "Constats", "Feststellungen", "Constatações"],

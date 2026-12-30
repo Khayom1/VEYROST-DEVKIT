@@ -54,6 +54,9 @@ export function parseArgs(argv) {
       if (result.quietSave) throw new Error("Specify --quiet-save only once.");
       result.quietSave=true;
     }
+    else if (arg === "--locales" || arg.startsWith("--locales=")) {
+      throw new Error("For the language list, run veyrost-review guide --locales. Use --locale CODE with --format html to select the scanner report language.");
+    }
     else if (arg === "--fail-on" || arg.startsWith("--fail-on=")) {
       throw new Error("Set failOn in veyrost.config.json or a --config file; --fail-on belongs to veyrost-review compare.");
     }

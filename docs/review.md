@@ -338,7 +338,7 @@ The JSON comparison has stable top-level status, exitCode, comparable, reasons, 
 
 ## Reports and output files
 
-Comparison supports terminal text, compact text (`--format summary`), aggregate JSON (`--format summary-json`), full JSON, Markdown and standalone HTML. The original scanner also retains SVG and badge formats. Text escapes control characters, Markdown escapes active syntax, and HTML escapes untrusted text and needs no external scripts, styles or network resources. Incomplete scanner SVG/badges display INCOMPLETE rather than a green grade. SVG identity remains animated when motion is allowed and static when reduced motion is requested.
+Comparison supports terminal text, compact text (`--format summary`), compact Markdown (`--format summary-md`), aggregate JSON (`--format summary-json`), full JSON, Markdown and standalone HTML. The original scanner also retains SVG and badge formats. Text escapes control characters, Markdown escapes active syntax, and HTML escapes untrusted text and needs no external scripts, styles or network resources. Incomplete scanner SVG/badges display INCOMPLETE rather than a green grade. SVG identity remains animated when motion is allowed and static when reduced motion is requested.
 
 **Sharing visual summaries:** The scanner's SVG scorecard and badge are compact visual summaries rather than complete review evidence. An incomplete result prominently displays INCOMPLETE instead of a normal grade, but the saved SVG's accessible description or label still includes the provisional observed score. Hiding the score in the visible artwork is not redaction. Review the underlying file before sharing; keep the artifact private if its embedded score or other metadata is sensitive.
 
@@ -411,6 +411,28 @@ Keep JSON for automation and HTML for people without capturing the project again
     veyrost-review compare before.json after.json --fail-on low --format html --output review.html
 
 The format does not change the decision. If a comparison fails its threshold or is provisional, it can still save its report with exit 1 or 4. Run the two commands separately if your shell stops after the first nonzero exit, and keep their exit codes.
+
+### Localized compact review
+
+Use `veyrost-review guide --locales` to see the actual format-specific
+language list. The static guide and human compact review support en, tg,
+ru, uz, tr, es, fr, de, pt, it, id, az, zh, hi and ja. The HTML report
+registry is separate. These commands need only the existing snapshots:
+
+    veyrost-review guide --locale tg
+    veyrost-review inspect before.json --format markdown --locale ru
+    veyrost-review compare before.json after.json --format summary-md --locale tg
+
+The guide prints instructions only; it does not read or write artifacts
+or run a scan. Inspect supports text, JSON and compact Markdown; compare
+supports summary and summary-md for localized aggregate output.
+An incomplete inspection displays the observed score without a verified grade.
+An incompatible comparison displays provisional observed scores without a
+verified delta. Original JSON fields and gate exit codes are unchanged.
+For these human compact output formats, an explicit non-English locale
+uses a path-free save notice. With `--output`, use `--quiet-save` to
+omit only that acknowledgment; errors and exit status remain. Existing
+destinations are still refused. Do not combine locale with JSON.
 
 ### HTML report languages
 

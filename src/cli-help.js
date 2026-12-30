@@ -11,6 +11,7 @@ export function renderHelp() {
     "  --format <type>    text, json, markdown, html, svg, badge",
     "                     Aliases: terminal = text; md = markdown",
     "  --locale <code>    HTML interface: " + HTML_LOCALE_LIST + " (default en; --format html required)",
+    "                    Use veyrost-review guide --locales for the format-specific language list.",
     "  --json             Shortcut for --format json",
     "  --output <file>, -o <file>  Write one NEW file outside the scanned directory (specify once)",
     "  --quiet-save       With --output, omit the save acknowledgment; errors and exit codes remain",

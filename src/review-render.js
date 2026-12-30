@@ -1,3 +1,4 @@
+import { reviewText } from "./review-locale.js";
 import { renderTextSummary, renderJsonSummary, humanScoreChange, coverageSummary, coverageIssueLimitNotice } from "./review-summary.js";
 import { htmlText, htmlDocumentLanguage } from "./html-locale.js";
 export { coverageIssueLimitNotice } from "./review-summary.js";
@@ -363,11 +364,30 @@ function renderHtml(result, locale, versions) {
     "</tbody></table>", locale) + back + "<p><small>" + t("Generated locally. Evidence digests detect accidental changes; they do not authenticate a scan. Scores are advisory.") + "</small></p></main></body></html>\n";
 }
 // Capture versions are presentation-only metadata; do not change the comparison JSON contract.
+// Render the already allowlisted compact human summary, not detailed
+// comparison records. Markdown structure only; keep the same gate/counts.
+function renderCompactMarkdown(result, locale) {
+  const interpretation = result.comparable && result.failOn === "none"
+    ? htmlText("en", "Finding threshold is disabled ({threshold}). Existing debt remains visible. Completeness and compatibility still apply.", {threshold:"none"})
+    : decision(result);
+  const [title, explanation, ...fields] = renderTextSummary(result,interpretation,locale).trimEnd().split("\n");
+  const guidance = fields.pop();
+  const coverage = fields.splice(-(2 + Number(Boolean(coverageIssueLimitNotice(result.before.coverage))) + Number(Boolean(coverageIssueLimitNotice(result.after.coverage)))));
+  return [
+    "# " + safeMarkdown(title), "",
+    safeMarkdown(explanation), "",
+    ...fields.map(field => "- " + safeMarkdown(field)), "",
+    "## " + safeMarkdown(reviewText(locale,"Coverage")), "",
+    ...coverage.map(field => "- " + safeMarkdown(field)), "",
+    safeMarkdown(guidance), ""
+  ].join("\n");
+}
 export function renderComparison(result, format = "text", locale = "en", versions = {}) {
   if (format === "json") return JSON.stringify(result,null,2) + "\n";
   if (format === "markdown" || format === "md") return renderMarkdown(result, versions);
   if (format === "html") return renderHtml(result, locale, versions);
-  if (format === "summary") return renderTextSummary(result, decision(result));
+  if (format === "summary") return renderTextSummary(result, decision(result), locale);
+  if (format === "summary-md") return renderCompactMarkdown(result, locale);
   if (format === "summary-json") return renderJsonSummary(result);
   if (format === "text" || format === "terminal") return renderText(result, versions);
   throw new TypeError("Unsupported comparison format.");
