@@ -38,6 +38,8 @@ test("default terminal reporting explains overflow without inventing the omitted
   const atCap=capture("at-cap",false);
   fs.writeFileSync(path.join(project,"third.txt"),"workshop note\n".repeat(20));
   const overflow=capture("overflow",true);
+  const noOverflow=run(review,"compare",atCap.artifact,atCap.artifact,"--fail-on","none","--format","summary");
+  assert.doesNotMatch(noOverflow,/coverage notice:|MAX_ISSUES/);
   assert.match(overflow.text,/COVERAGE MAX_ISSUES \./);
   for(const [before,after,affected] of [[atCap,overflow,"after"],[overflow,atCap,"before"]]){
     const text=run(review,"compare",before.artifact,after.artifact,"--fail-on","none");
@@ -47,6 +49,15 @@ test("default terminal reporting explains overflow without inventing the omitted
     assert.equal(right.includes(note),affected==="after");
     assert.match(coverage,/MAX_ISSUES \./);
     assert.equal(coverage.split(note).length,2);
+    const summary=run(review,"compare",before.artifact,after.artifact,"--fail-on","none","--format","summary");
+    const side=affected === "before" ? "Before" : "After";
+    const other=affected === "before" ? "After" : "Before";
+    assert.ok(summary.includes(side + " coverage notice: " + note));
+    assert.ok(!summary.includes(other + " coverage notice:"));
+    assert.equal(summary.split(note).length,2);
+    assert.doesNotMatch(summary,/first\.txt|second\.txt|third\.txt/);
+    const compact=run(review,"compare",before.artifact,after.artifact,"--fail-on","none","--format","summary-json");
+    assert.doesNotMatch(compact,/MAX_ISSUES|first\.txt|second\.txt|third\.txt/);
     assert.deepEqual(fs.readFileSync(before.artifact),before.contents);
     assert.deepEqual(fs.readFileSync(after.artifact),after.contents);
   }

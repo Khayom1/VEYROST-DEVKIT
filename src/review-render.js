@@ -1,5 +1,6 @@
-import { renderTextSummary, renderJsonSummary, humanScoreChange, coverageSummary } from "./review-summary.js";
+import { renderTextSummary, renderJsonSummary, humanScoreChange, coverageSummary, coverageIssueLimitNotice } from "./review-summary.js";
 import { htmlText, htmlDocumentLanguage } from "./html-locale.js";
+export { coverageIssueLimitNotice } from "./review-summary.js";
 
 /** Escape terminal controls and bidirectional overrides without concealing their presence. */
 export function safeTerminal(value) {
@@ -27,13 +28,6 @@ export function coverageNotice(report) {
   if (state === "COMPLETE") return "COMPLETE for the declared scan policy. This is not a security certification.";
   if (state === "UNKNOWN") return "INCOMPLETE / UNKNOWN coverage: this report has no verifiable coverage metadata.";
   return "INCOMPLETE: the score and findings describe only inspected evidence; do not use this report as a clean gate.";
-}
-// A retained overflow marker is not an additional filesystem failure or an
-// exact count of omitted issues. Keep evidence unchanged and explain the limit.
-export function coverageIssueLimitNotice(coverage) {
-  return coverage?.issues?.some(issue => issue.code === "MAX_ISSUES")
-    ? "The coverage issue list exceeded its retention limit. MAX_ISSUES replaces the last issue slot; the number of omitted issues is not recorded. Resolve underlying coverage problems and recapture."
-    : null;
 }
 // Give evidence more room on narrow screens while retaining semantic table layout.
 // At larger default text sizes, leave the whole page responsive and scroll only the tables.

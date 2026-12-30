@@ -418,6 +418,32 @@ terminal output failure is not proof of a complete report. Use an explicit
 `--output` to a fresh filename for an atomic saved artifact and check the
 actual exit status after recovery.
 
+### Recover from a stale output filesystem handle
+
+A filesystem can return `ESTALE` if its handle to the intended output
+directory or file is no longer valid. Revisions with a specific diagnostic
+say `Output filesystem reported a stale file handle.` In older revisions
+the same error can appear as a generic unavailable directory or publication
+failure; it does not establish that hard links are unsupported.
+
+Restore access to the intended directory or choose another stable,
+existing writable local directory and a fresh filename. Do not retry the
+same stale handle, change permissions on the source project, or treat any
+temporary file as completed evidence. If the destination parent cannot be
+verified, automatic cleanup may leave a temporary file; never use it
+as the completed report. For an explicit save, exit 2 is a failed publication.
+
+For a comparison of saved snapshots, the input evidence remains usable:
+keep both snapshot files, their order, format and gate unchanged.
+For example, after the alternative directory is already available:
+
+```sh
+veyrost-review compare before.json after.json --fail-on low --format json --output ./alternative/recovered.json
+```
+
+Check the actual exit code after recovery; an artifact saved successfully
+can still report a failing or provisional comparison (exit 1 or 4).
+
 If the operating system reports an overlong output path (`ENAMETOOLONG`),
 newer revisions explain that the directory or filename must be shorter.
 Older revisions may instead report an unavailable output directory or a
