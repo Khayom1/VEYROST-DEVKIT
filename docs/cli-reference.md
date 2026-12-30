@@ -379,6 +379,24 @@ unfamiliar temporary files; do not delete them or use them as reports.
 Choose a stable, permitted output directory with a new filename and
 repeat only the intended save, keeping earlier evidence intact.
 
+Newer revisions also distinguish failures while verifying, writing,
+synchronizing, or closing a temporary output file from failures during
+its final publication. A message beginning with `Could not synchronize
+temporary output to storage.` means the attempt to make the temporary
+bytes durable failed; it does not establish that hard links are
+unsupported. Likewise, `Could not write temporary output.` and
+`Could not close temporary output safely.` identify the operation, not
+the specific cause. Older revisions may give generic hard-link guidance
+even for failures before publication. Do not infer the storage cause from
+that generic message. Specific storage diagnostics, when available, still
+take precedence.
+
+For any of these explicit-save failures (exit 2), check the destination
+directory and storage, choose a stable permitted directory and fresh
+filename, and repeat the save. A temporary file is not completed evidence.
+Do not weaken the gate, change scan limits, or delete earlier snapshots
+to recover a failed output.
+
 For an existing saved comparison, a destination failure does not require
 new snapshots. Keep the original inputs, their order, format, and threshold
 unchanged; retry only the destination. For example, with these saved
