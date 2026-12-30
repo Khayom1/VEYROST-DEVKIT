@@ -777,8 +777,12 @@ try {
         const evidenceText = () => page.locator("main").evaluate((main) => {
           const text = child => child.innerText.replace(/\s+/g, " ").trim();
           const isEvidence = child => !child.matches("nav,.report-return,.report-theme,.report-table-hint");
-          return [...main.children].filter(isEvidence).flatMap(child => child.tagName === "SECTION"
-            ? [...child.children].filter(isEvidence).map(text) : [text(child)]);
+          // Snapshot coverage now contains its own Return link. Walk
+          // those structural containers as well, retaining all visible
+          // evidence rather than stripping any arbitrary text.
+          const collect = child => child.matches("section,.snapshot-coverage")
+            ? [...child.children].filter(isEvidence).flatMap(collect) : [text(child)];
+          return [...main.children].filter(isEvidence).flatMap(collect);
         });
         await colors.getByRole("radio", { name: "Dark" }).check();
         const screenEvidence = await evidenceText();
