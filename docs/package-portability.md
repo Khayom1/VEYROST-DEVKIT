@@ -81,6 +81,15 @@ exact Git commit before packing and installing it locally in offline mode.
 It requires `DEVKIT_SOURCE_SHA` to match the checkout's HEAD; an unpublished
 or dirty checkout is not proof of a matching public archive.
 
+The source-install smoke now checks that the archive's offline npm pack
+includes the same package paths as an offline dry run in the checkout.
+It also compares the SHA-256 of every packaged input file with its
+checkout counterpart. An omitted shipped guide fails the path-set check
+even when every remaining file matches; matching files alone are not
+enough. This is package-input verification, not a claim that unshipped
+files or an entire archive are byte-identical. Both installed launchers
+must report the expected version and provide working help.
+
 The newer smoke scripts create their disposable fixtures under the
 canonical system temporary directory, including when the configured
 temporary directory is a symbolic link. Their installation explicitly
