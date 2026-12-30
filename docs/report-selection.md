@@ -79,6 +79,13 @@ This recovery text appears before the recommendation preview, even when
 no findings were observed. A missing finding or recommendation is not
 proof that the declared scope was completely inspected.
 
+Newer Markdown scanner reports apply the same distinction in **Next steps**,
+before any available finding recommendations. Unknown coverage requires a
+fresh capture; it does not establish that specific reads failed. Older
+Markdown reports can show generic recovery or omit it when recommendations
+are present. Use the recorded coverage status, not the presence of a
+particular sentence, to decide whether evidence can support a gate.
+
 Older renderers may show only the original coverage label or issue
 details without this explicit next step. Inspect the full local JSON
 coverage object, resolve the recorded limits or failed reads, and capture
