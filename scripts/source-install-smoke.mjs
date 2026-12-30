@@ -171,6 +171,12 @@ try {
   const bin = path.join(consumer, "node_modules", ".bin");
   const legacy = path.join(bin, "veyrost-devkit");
   const review = path.join(bin, "veyrost-review");
+  // Package metadata alone cannot prove that either installed entry point
+  // reports the version of the intended public commit.
+  for (const binary of [legacy, review]) {
+    assert.equal(run(binary, ["--version"]), expectedVersion + "\n",
+      path.basename(binary) + " must report the installed package version");
+  }
   assert.match(run(legacy, ["--help"]), /VEYROST/i);
   const help = run(review, ["--help"]);
   assert.match(help, /snapshot/);
@@ -203,7 +209,7 @@ try {
     package: { name: pkg.name, version: installed.version, files: packed[0].files.length, integrity: packed[0].integrity },
     node: process.version, npm: run(npm, ["--version"]).trim(), platform: process.platform,
     distribution: "public commit source archive; local offline pack/install",
-    lifecycleScripts: "disabled", installedHelpCommands: 2,
+    lifecycleScripts: "disabled", installedVersionCommands: 2, installedHelpCommands: 2,
     cleanSnapshots: 2, cleanComparisons: 1, sourceUnchanged: true
   }));
 } finally {
