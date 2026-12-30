@@ -1,3 +1,11 @@
+// A retained overflow marker is not an additional filesystem failure or an
+// exact count of omitted issues. Keep evidence unchanged and explain the limit.
+export function coverageIssueLimitNotice(coverage) {
+  return coverage?.issues?.some(issue => issue.code === "MAX_ISSUES")
+    ? "The coverage issue list exceeded its retention limit. MAX_ISSUES replaces the last issue slot; the number of omitted issues is not recorded. Resolve underlying coverage problems and recapture."
+    : null;
+}
+
 export function coverageSummary(coverage) {
   const { filesRead, filesDiscovered, bytesRead } = coverage.counts;
   const status = coverage.complete ? "COMPLETE" : "INCOMPLETE";
@@ -23,7 +31,9 @@ export function renderTextSummary(result, decision) {
     `Introduced ${counts.introduced} · worsened ${counts.worsened} · persisting ${counts.persisting} · resolved ${counts.resolved} · unobserved ${counts.unobserved}`,
     ...(reasons.length ? ["Reasons: " + reasons.join(", ")] : []),
     "Before coverage: " + coverageSummary(before.coverage),
+    ...(coverageIssueLimitNotice(before.coverage) ? ["Before coverage notice: " + coverageIssueLimitNotice(before.coverage)] : []),
     "After coverage: " + coverageSummary(after.coverage),
+    ...(coverageIssueLimitNotice(after.coverage) ? ["After coverage notice: " + coverageIssueLimitNotice(after.coverage)] : []),
     "Use --format text for individual findings, coverage issues and checks.",
     ""
   ].join("\n");
