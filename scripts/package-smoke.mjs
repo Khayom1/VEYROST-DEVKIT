@@ -686,6 +686,30 @@ try {
       assert(!fs.existsSync(output));
     }
   });
+  check("installed inspect short aliases preserve canonical content, locale and exit status", () => {
+    const help=run(reviewBin,["inspect","--help"]).stdout;
+    assert.match(help,/Format aliases: terminal = text; md = markdown\./);
+    for(const [capture,code] of [[cleanEvidence,0],[incompleteEvidence,4]]){
+      const base=["inspect",capture.file];
+      const original=fs.readFileSync(capture.file);
+      for(const [alias,canonical] of [["terminal","text"],["md","markdown"]]){
+        for(const locale of ["en","tg","ja"]){
+          const args=[...base,"--locale",locale];
+          const body=run(reviewBin,[...args,"--format",canonical],code,consumer).stdout;
+          assert.equal(run(reviewBin,[...args,"--format",alias],code,consumer).stdout,body);
+          const file=path.join(evidence,`installed-inspect-${alias}-${locale}-${code}.txt`);
+          const saved=run(reviewBin,[...args,`--format=${alias}`,"--output",file,"--quiet-save"],code,consumer);
+          assert.equal(saved.stdout,"");
+          assert.equal(saved.stderr,"");
+          assert.equal(fs.readFileSync(file,"utf8"),body);
+          const duplicate=run(reviewBin,[...args,"--format",alias,"--format",canonical],2,consumer);
+          assert.equal(duplicate.stdout,"");
+          assert.match(duplicate.stderr,/more than once/);
+        }
+      }
+      assert.deepEqual(fs.readFileSync(capture.file),original);
+    }
+  });
   check("installed quiet compact saves retain report bytes, status and error diagnostics", () => {
     for(const [capture,code] of [[cleanEvidence,0],[incompleteEvidence,4]]) {
       for(const args of [
