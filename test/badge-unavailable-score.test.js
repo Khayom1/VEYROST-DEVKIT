@@ -35,3 +35,19 @@ test("badge retains a visible outline, heading separation and text in forced col
     assert.match(badge, coverage?.complete ? /80\/100 B<\/text>/ : coverage ? /INCOMPLETE<\/text>/ : /UNKNOWN<\/text>/);
   }
 });
+
+test("printed badges maintain a low-ink outline and a readable status without background fills", () => {
+  for (const [score, coverage, label] of [
+    [80, {complete:true, issues:[]}, "80/100 B"],
+    [80, {complete:false, issues:[]}, "INCOMPLETE"],
+    [80, undefined, "UNKNOWN"],
+    [null, {complete:true, issues:[]}, "UNAVAILABLE"]
+  ]) {
+    const badge = renderBadge(score, "B", coverage);
+    assert.ok(badge.includes("@media print{.badge-base,.badge-heading{fill:none}.badge-divider,.badge-border{display:inline;stroke:#171717}text{fill:#171717}}"));
+    assert.ok(badge.includes(">" + label + "</text>"));
+    // Normal screen colors remain unchanged.
+    assert.match(badge, /class="badge-base"[^>]*fill="#202b3d"/);
+    assert.match(badge, /class="badge-heading"[^>]*fill="#344760"/);
+  }
+});
