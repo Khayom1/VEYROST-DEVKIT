@@ -56,6 +56,8 @@ test("target access errors are actionable without exposing paths or OS details",
 });
 
 for (const [code, diagnostic] of [
+  ["EMFILE", "The operating system has no available file handles for the target directory. Close unused applications or files and retry."],
+  ["ENFILE", "The operating system has no available file handles for the target directory. Close unused applications or files and retry."],
   ["EIO", "Target filesystem reported an I/O error. Check that the directory is readable before retrying."],
   ["ESTALE", "Target filesystem reported a stale file handle. Restore access to the directory before retrying."],
 ]) {

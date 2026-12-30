@@ -68,6 +68,9 @@ export function loadConfig(root, explicitPath = null) {
         throw new ConfigurationError("Configuration file access was denied. Check that you have permission to read it.");
       case "ELOOP":
         throw new ConfigurationError("Configuration path contains a symbolic-link loop. Choose a path without a loop.");
+      case "EMFILE":
+      case "ENFILE":
+        throw new ConfigurationError("The operating system has no available file handles for the configuration file. Close unused applications or files and retry.");
       case "EIO":
         throw new ConfigurationError("Configuration storage reported an I/O error. Restore access to the intended file before retrying.");
       case "ESTALE":

@@ -203,6 +203,26 @@ the file, change scan limits, or use elevated privileges to bypass the
 failure. Retain prior evidence and confirm the recorded policy limits
 in the successful new capture.
 
+### Recover from file-handle exhaustion during preflight
+
+If the operating system reports `EMFILE` or `ENFILE` during target or
+configuration lookup, newer revisions distinguish two diagnostics:
+
+- The operating system has no available file handles for the target directory. Close unused applications or files and retry.
+- The operating system has no available file handles for the configuration file. Close unused applications or files and retry.
+
+Older revisions may report only that the target directory or
+configuration file is unavailable. Both commands stop with exit 2 before
+publishing a report or snapshot. This is not evidence that the target is
+missing or that the selected configuration contains invalid JSON.
+
+Close unused applications or files using normal system controls. Retry
+the same intended target and configuration with a fresh output name
+once access returns. Verify that the original configuration still
+exists; do not remove it, change scan limits, or switch to built-in
+defaults to obtain a successful exit. Keep prior artifacts and inspect
+the new capture independently.
+
 ### Recover from a configuration changed during reading
 
 If the scanner or snapshot command reports
