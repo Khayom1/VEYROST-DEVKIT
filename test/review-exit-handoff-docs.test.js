@@ -48,6 +48,10 @@ test("local exit-status handoff documentation keeps exact safe examples and 15 l
   assert.match(document,/That 1 does not by itself prove that findings met the threshold/);
   assert.match(document,/an otherwise successful review returns 2, and an already determined/);
   assert.match(document,/terminal output may be incomplete/);
+  assert.match(document,/stale terminal-output handle \(`ESTALE`\)/);
+  assert.match(document,/Terminal output storage reported a\s+stale file handle\.` return 2/);
+  assert.match(document,/older\s+revisions may report a generic stream error instead/);
+  assert.match(document,/Do not append to the possibly partial redirected\s+file or retry blindly/);
   assert.match(document,/Terminal output could not be delivered` \(exit 3 if the/);
   assert.match(document,/again retaining any already determined\s+nonzero status/);
   const reference=read("docs/cli-reference.md");
