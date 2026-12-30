@@ -272,6 +272,18 @@ when interpreting a capture. Keep original evidence and agree on any
 scope changes before recapturing both baseline and candidate; do not
 exclude a file merely to make a gate pass.
 
+The root `.gitignore` must be a regular readable file for its rules to
+participate in the scan policy. A symbolic link at that name is counted
+as a skipped link; DevKit does not read the linked rules. Default and
+configured exclusions still apply, so coverage can be complete for that
+effective policy even though the linked Git rules were not used.
+Replacing a regular root ignore file containing effective rules with a
+link changes the effective policy fingerprint: comparison against the
+original capture is incompatible (exit 4), even if other settings match.
+Check the skipped-link count and policy before interpreting the report.
+Use the intended regular root policy consistently in both captures;
+do not replace or remove a policy file to obtain a passing gate.
+
 Scanner configuration failOn accepts critical, high, medium, low or none. The compare command has its own --fail-on option and additionally accepts info. Thresholds do not change the coverage policy fingerprint.
 
 For example, an external configuration containing only `{"failOn":"none"}`
