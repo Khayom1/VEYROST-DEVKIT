@@ -127,7 +127,7 @@ export const REPORT_THEME_CHOICE = reportThemeChoice();
 export const REPORT_PRINT_CSS = "@media print{" +
   "@page{margin:12mm}body{color-scheme:light;max-width:none;margin:0;padding:0;background:#fff;color:#171717;font-size:11pt;orphans:2;widows:2}" +
   "main{background:transparent;border:0;border-radius:0;padding:0}h1,h2,h3,strong,small{color:inherit}h1,h2,h3,caption{break-after:avoid}" +
-  "nav,.report-return{display:none}h2:focus-visible{outline:none}.coverage,.status{color:inherit;background:transparent;border:1px solid #555;border-left-width:3px;break-inside:avoid}" +
+  "nav,.report-return{display:none}h2:focus-visible,.snapshot-coverage h3:focus-visible{outline:none}.coverage,.status{color:inherit;background:transparent;border:1px solid #555;border-left-width:3px;break-inside:avoid}" +
   "table{table-layout:fixed;max-inline-size:100%}th,td{border-color:#777;overflow-wrap:anywhere}thead{display:table-header-group}tr,li{break-inside:avoid}.score{font-size:24pt}" +
   ".comparison-finding{margin-block-end:8pt}" +
   "}";
