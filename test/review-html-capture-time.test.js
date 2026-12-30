@@ -49,5 +49,19 @@ test("comparison HTML identifies both captured snapshots without exposing their 
     assert.ok(!html.includes("garden-before.json"), "private local filenames are not displayed");
     assert.ok(!html.includes("garden-after.json"), "private local filenames are not displayed");
     assert.ok(!html.includes(project), "absolute project path is not displayed");
+    for (const format of ["text", "markdown"]) {
+      const detailed = run(["compare", left, right, "--format", format], exit);
+      assert.ok(detailed.includes("Before snapshot captured: " + leftTime.replace("T", " ").replace(/Z$/, " UTC")));
+      assert.ok(detailed.includes("After snapshot captured: " + rightTime.replace("T", " ").replace(/Z$/, " UTC")));
+      assert.ok(!detailed.includes(root));
+      assert.ok(!detailed.includes("garden-before.json"));
+      assert.ok(!detailed.includes("garden-after.json"));
+    }
+    const compact = run(["compare", left, right, "--format", "summary"], exit);
+    const json = run(["compare", left, right, "--format", "summary-json"], exit);
+    for (const time of [leftTime, rightTime]) {
+      assert.ok(!compact.includes(time.replace("T", " ").replace(/Z$/, " UTC")));
+      assert.ok(!json.includes(time));
+    }
   }
 });
