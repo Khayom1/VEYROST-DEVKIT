@@ -174,6 +174,13 @@ export function displayReportCount(value) {
 export function coverageCount(value, locale = "en") {
   return Number.isSafeInteger(value) && value >= 0 ? displayReportCount(value) : htmlText(locale, "not available");
 }
+// Detailed coverage is authoritative for its enumerated count. Legacy
+// reports without a count record may still provide a summary-only count.
+export function reportEnumeratedCount(report, locale = "en") {
+  const counts = report.coverage?.counts;
+  const recorded = counts !== null && typeof counts === "object" && !Array.isArray(counts);
+  return coverageCount(recorded ? counts.filesDiscovered : report.summary.filesScanned, locale);
+}
 export function reportReturnLink(locale = "en", early = false) {
   return '<a class="report-return' + (early ? ' report-return-early' : '') +
     '" href="#report-contents">' + htmlUi(locale, "Back to contents") + "</a>";

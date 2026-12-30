@@ -1,5 +1,5 @@
 import { isRecordedGrade } from "./score-explain.js";
-import { safeTerminal, coverageNotice, coverageStatus, coverageCount, coverageIssueLimitNotice } from "./review-render.js";
+import { safeTerminal, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, coverageIssueLimitNotice } from "./review-render.js";
 export function createReport(scan, assessment) {
   return {
     tool:"VEYROST-DEVKIT", schemaVersion:1, generatedAt:new Date().toISOString(),
@@ -29,7 +29,7 @@ export function formatTerminal(report) {
     (provisional?"Observed score (provisional): ":"Health score: ")+(scoreAvailable
       ? safeTerminal(s.score)+(provisional?"/100 (grade not verified)":"/100 ("+(isRecordedGrade(s.grade)?"Grade "+safeTerminal(s.grade):"grade not available")+")")
       : "not available (grade not available)"),
-    "Files enumerated: "+coverageCount(s.filesScanned),
+    "Files enumerated: "+reportEnumeratedCount(report),
     "Findings: "+findingCount+" ("+highCount+" high/critical)"];
   if(report.coverage) {
     const counts = report.coverage.counts;
