@@ -57,5 +57,30 @@ test("a different reviewing executable does not reconcile snapshots captured wit
       "--format", "json", "--fail-on", "none"], 4));
     assert.equal(result.comparable, false);
     assert.ok(result.reasons.includes("TOOL_VERSION_MISMATCH"));
+    assert.equal(Object.hasOwn(result.before, "version"), false);
+    assert.equal(Object.hasOwn(result.after, "version"), false);
   }
+  // Preserve actual capture versions, not the reviewing executable's own version.
+  for (const [left, right, leftVersion, rightVersion, expected] of [
+    ["before.json", "after.json", currentVersion, fixtureVersion, 4],
+    ["after.json", "before.json", fixtureVersion, currentVersion, 4],
+    ["before.json", "before.json", currentVersion, currentVersion, 0]
+  ]) {
+    const args = ["compare", left, right, "--fail-on", "none", "--format"];
+    for (const format of ["text", "markdown"]) {
+      const output = run(sourceCli, [...args, format], expected);
+      assert.ok(output.includes("Before snapshot tool version: " + leftVersion));
+      assert.ok(output.includes("After snapshot tool version: " + rightVersion));
+      assert.ok(!output.includes(root));
+    }
+    const html = run(sourceCli, [...args, "html"], expected);
+    assert.deepEqual([...html.matchAll(/class="snapshot-tool-version">([^<]+)<\/span>/g)].map(m => m[1]),
+      [leftVersion, rightVersion]);
+    for (const format of ["summary", "summary-json"]) {
+      const output = run(sourceCli, [...args, format], expected);
+      assert.ok(!output.includes(leftVersion));
+      assert.ok(!output.includes(rightVersion));
+    }
+  }
+
 });
