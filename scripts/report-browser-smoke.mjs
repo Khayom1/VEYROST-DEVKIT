@@ -272,7 +272,8 @@ try {
   const hostile = save("hostile-text", renderHtml(hostileReport));
   const completeSvg = save("complete-score", renderSvg(report), ".svg");
   const incompleteSvg = save("incomplete-score", renderSvg(incompleteReport), ".svg");
-  const zeroSvg = save("zero-score", renderSvg({ ...report, summary: { ...report.summary, score: 0 } }), ".svg");
+  const zeroReport = { ...report, summary: { ...report.summary, score: 0 } };
+  const zeroSvg = save("zero-score", renderSvg(zeroReport), ".svg");
 
   // An ordinary README-only project produces a long list of benign documentation and project checks.
   const longProject = path.join(temporary, "readme-only-project");
@@ -965,14 +966,25 @@ try {
       await route.abort();
     });
     try {
-      for (const [file, complete, score] of [[completeSvg, true, report.summary.score], [incompleteSvg, false, 0], [zeroSvg, true, 0]]) {
+      for (const [file, fixture] of [[completeSvg, report], [incompleteSvg, incompleteReport], [zeroSvg, zeroReport]]) {
+        const complete = fixture.coverage.complete;
+        const score = complete ? fixture.summary.score : 0;
         const page = await context.newPage();
         page.on("pageerror", error => browserErrors.push(error.message));
         await page.goto(pathToFileURL(file).href, { waitUntil: "load", timeout: 15000 });
-        const name = complete ? report.tool + " health score" : "Incomplete " + report.tool + " health scorecard";
-        const observedScore = complete ? score : incompleteReport.summary.score;
-        const description = complete ? "Repository health score " + observedScore + " out of 100, grade " + report.summary.grade + "." :
+        const name = complete ? fixture.tool + " health score" : "Incomplete " + fixture.tool + " health scorecard";
+        const observedScore = fixture.summary.score;
+        const scoreDetail = complete ? "Repository health score " + observedScore + " out of 100, grade " + fixture.summary.grade + "." :
           "INCOMPLETE scan. Provisional observed score " + observedScore + " out of 100. No verified grade was assigned.";
+        // Derive the entire expected accessible description from the source fixture,
+        // never from the SVG or a rendered node. The independent counts must
+        // match the visible evidence, including the incomplete scan.
+        const { filesDiscovered, filesRead } = fixture.coverage.counts;
+        const { checksPassed, checksTotal } = fixture.summary;
+        assert.ok([filesDiscovered, filesRead, checksPassed, checksTotal].every(Number.isInteger));
+        const description = scoreDetail + " Captured UTC: " + new Date(fixture.generatedAt).toISOString() +
+          " · Tool version: " + fixture.version + ". Files enumerated: " + filesDiscovered +
+          ". Files read: " + filesRead + ". Checks passed: " + checksPassed + " of " + checksTotal + ". Generated locally.";
         // The Chromium accessibility tree must expose the succinct name separately from the score detail.
         const ax = await context.newCDPSession(page);
         try {
