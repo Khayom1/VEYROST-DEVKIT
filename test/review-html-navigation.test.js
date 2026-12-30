@@ -42,6 +42,8 @@ test("comparison HTML supports round trips between contents and all section head
   assert.ok(nav.includes('<a href="#report-coverage-before">Before snapshot</a>'));
   assert.ok(nav.includes('<a href="#report-coverage-after">After snapshot</a>'));
   assert.match(html,/\.snapshot-coverage h3:focus-visible/);
+  assert.ok(html.includes('@media screen{.snapshot-coverage h3[tabindex="-1"]{scroll-margin-block-start:8px}}'));
+  assert.ok(html.includes("nav,.report-return{display:none}"), "print suppresses both return links");
   const counts = JSON.parse(run("compare", snapshot, snapshot, "--format", "json").stdout).counts;
   const summary = html.match(/<table><caption>Finding occurrences<\/caption>([\s\S]*?)<\/table>/)?.[1];
   assert.ok(summary, "comparison includes the table of finding counts");
@@ -54,7 +56,8 @@ test("comparison HTML supports round trips between contents and all section head
   for (const [i, id] of sections.entries()) {
     const start = html.indexOf('<h2 id="' + id + '"');
     const end = i + 1 < sections.length ? html.indexOf('<h2 id="' + sections[i + 1] + '"') : html.length;
-    assert.equal(html.slice(start, end).split(returns).length - 1, 1, id + " offers one return after its content");
+    assert.equal(html.slice(start, end).split(returns).length - 1, id === "report-coverage" ? 2 : 1,
+      id + " offers a return after each individual coverage side or other section");
   }
   assert.doesNotMatch(run("compare", snapshot, snapshot, "--format", "markdown").stdout, /Report contents|report-introduced|Back to contents/);
 });
