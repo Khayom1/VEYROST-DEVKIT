@@ -1,7 +1,7 @@
-function coverageLine(label, coverage) {
+export function coverageSummary(coverage) {
   const { filesRead, filesDiscovered, bytesRead } = coverage.counts;
   const status = coverage.complete ? "COMPLETE" : "INCOMPLETE";
-  return `${label} coverage: ${status} · ${filesRead}/${filesDiscovered} files read · ${bytesRead} bytes`;
+  return `${status} · Read ${filesRead} of ${filesDiscovered} enumerated files · ${bytesRead} bytes read`;
 }
 
 // Keep both observed scores, but never present an incomparable delta as verified progress.
@@ -22,8 +22,8 @@ export function renderTextSummary(result, decision) {
     "Score: " + humanScoreChange(score),
     `Introduced ${counts.introduced} · worsened ${counts.worsened} · persisting ${counts.persisting} · resolved ${counts.resolved} · unobserved ${counts.unobserved}`,
     ...(reasons.length ? ["Reasons: " + reasons.join(", ")] : []),
-    coverageLine("Before", before.coverage),
-    coverageLine("After", after.coverage),
+    "Before coverage: " + coverageSummary(before.coverage),
+    "After coverage: " + coverageSummary(after.coverage),
     "Use --format text for individual findings, coverage issues and checks.",
     ""
   ].join("\n");
