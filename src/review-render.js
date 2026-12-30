@@ -237,6 +237,8 @@ function coverageLines(result) {
     const coverage = result[name].coverage;
     lines.push(name + ": " + coverageSummary(coverage));
     for (const issue of coverage.issues) lines.push("  " + issue.code + " " + issue.path);
+    const limitNotice = coverageIssueLimitNotice(coverage);
+    if (limitNotice) lines.push("  " + limitNotice);
   }
   return lines;
 }

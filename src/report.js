@@ -1,5 +1,5 @@
 import { isRecordedGrade } from "./score-explain.js";
-import { safeTerminal, coverageNotice, coverageStatus, coverageCount } from "./review-render.js";
+import { safeTerminal, coverageNotice, coverageStatus, coverageCount, coverageIssueLimitNotice } from "./review-render.js";
 export function createReport(scan, assessment) {
   return {
     tool:"VEYROST-DEVKIT", schemaVersion:1, generatedAt:new Date().toISOString(),
@@ -37,6 +37,8 @@ export function formatTerminal(report) {
       " enumerated files · "+coverageCount(counts?.bytesRead)+" bytes read");
     if (!report.coverage.issues.length) lines.push("No coverage issues were recorded.");
     for(const issue of report.coverage.issues) lines.push("COVERAGE "+safeTerminal(issue.code)+" "+safeTerminal(issue.path));
+    const limitNotice=coverageIssueLimitNotice(report.coverage);
+    if(limitNotice) lines.push(safeTerminal(limitNotice));
   }
   lines.push("","Checks:");
   for(const check of report.checks) lines.push((check.passed?"PASS":"REVIEW")+"  "+safeTerminal(check.id || check.name)+" ("+check.points+"/"+check.possible+")");
