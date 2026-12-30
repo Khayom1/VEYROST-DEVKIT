@@ -175,9 +175,20 @@ try {
   // Exercise npm-generated launchers even if the local npm config disables bin links.
   run(npm, ["install", "--offline", "--ignore-scripts", "--no-audit", "--no-fund", "--bin-links", "--package-lock=false",
     "--prefix", consumer, path.join(pack, packed[0].filename)]);
-  const installed = JSON.parse(fs.readFileSync(path.join(consumer, "node_modules", pkg.name, "package.json"), "utf8"));
+  const installedRoot = path.join(consumer, "node_modules", pkg.name);
+  const installed = JSON.parse(fs.readFileSync(path.join(installedRoot, "package.json"), "utf8"));
   assert.equal(installed.name, pkg.name);
   assert.equal(installed.version, expectedVersion);
+  // Successful CLI commands alone do not prove that packaged guides and assets
+  // actually arrived in the consumer installation.
+  for (const file of packed[0].files) {
+    const installedFile = path.join(installedRoot, file.path);
+    assert.ok(fs.existsSync(installedFile), "installed package is missing: " + file.path);
+    const stat = fs.lstatSync(installedFile);
+    assert.ok(stat.isFile() && stat.size <= 4 * 1024 * 1024);
+    assert.equal(sha256(fs.readFileSync(installedFile)), sha256(fs.readFileSync(path.join(source, file.path))),
+      "installed package content must match the public source: " + file.path);
+  }
   const bin = path.join(consumer, "node_modules", ".bin");
   const legacy = path.join(bin, "veyrost-devkit");
   const review = path.join(bin, "veyrost-review");
@@ -219,7 +230,7 @@ try {
     package: { name: pkg.name, version: installed.version, files: packed[0].files.length, integrity: packed[0].integrity },
     node: process.version, npm: run(npm, ["--version"]).trim(), platform: process.platform,
     distribution: "public commit source archive; local offline pack/install",
-    lifecycleScripts: "disabled", packagePathSetMatched: true, installedVersionCommands: 2, installedHelpCommands: 2,
+    lifecycleScripts: "disabled", packagePathSetMatched: true, installedPackageFilesMatched: packed[0].files.length, installedVersionCommands: 2, installedHelpCommands: 2,
     cleanSnapshots: 2, cleanComparisons: 1, sourceUnchanged: true
   }));
 } finally {
