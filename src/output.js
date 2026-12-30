@@ -10,6 +10,7 @@ function outputStorageDiagnostic(code) {
   if (code === "EMFILE" || code === "ENFILE") return "The operating system has no available file handles for output. Close unused applications or files and retry.";
   if (code === "ENAMETOOLONG") return "Output path is too long for the operating system. Use a shorter directory or filename.";
   if (code === "EFBIG") return "Output exceeds the destination file size limit. Choose another existing local directory with a sufficient file size limit.";
+  if (code === "ESTALE") return "Output filesystem reported a stale file handle. Restore access to the intended output directory or choose another existing local directory.";
   if (code === "EIO") return "Output storage reported an I/O error. Check storage health or choose another existing local directory.";
   if (code === "EROFS") return "Output filesystem is read-only. Choose a writable existing local directory.";
   if (code === "ENOSPC" || code === "EDQUOT") return "Output storage is full or its quota is exhausted. Free space or choose another existing local directory.";
