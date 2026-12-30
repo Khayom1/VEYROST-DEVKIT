@@ -7,6 +7,7 @@ export class OutputError extends Error {
 }
 
 function outputStorageDiagnostic(code) {
+  if (code === "EMFILE" || code === "ENFILE") return "The operating system has no available file handles for output. Close unused applications or files and retry.";
   if (code === "ENAMETOOLONG") return "Output path is too long for the operating system. Use a shorter directory or filename.";
   if (code === "EIO") return "Output storage reported an I/O error. Check storage health or choose another existing local directory.";
   if (code === "EROFS") return "Output filesystem is read-only. Choose a writable existing local directory.";
