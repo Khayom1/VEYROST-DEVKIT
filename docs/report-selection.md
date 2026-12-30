@@ -59,6 +59,15 @@ certify completeness. Older human output may omit the denominator or
 display unknown fields differently. Use the original JSON, not a ratio
 derived from human-formatted numbers, in an automated gate.
 
+The issue list is bounded by `maxIssues`. When more distinct issues are
+encountered than can be retained, the final slot becomes the
+`MAX_ISSUES` marker at `.`. For example, three failed text reads with
+a two-issue limit can leave one detailed issue and that marker. Do not
+treat the two entries as the total number of failures or assume the
+marker is a file path. The capture is incomplete (exit 4), even with
+`failOn: "none"`. Inspect the recorded counters and resolve the causes
+before capturing fresh evidence, not merely raising the issue-list cap.
+
 A scan scorecard with `INCOMPLETE` reports a known coverage problem;
 `UNKNOWN` on newer revisions means verifiable coverage metadata is absent.
 Both withhold the verified letter grade. In standalone SVG and badges the

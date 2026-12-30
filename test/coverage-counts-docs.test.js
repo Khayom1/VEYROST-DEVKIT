@@ -55,3 +55,23 @@ test("documented coverage count examples do not imply completeness from a ratio"
   assert.equal(partial.counts.failedReads, 1);
   assert.ok(partial.issues.some(issue => issue.code === "INVALID_UTF8"));
 });
+
+test("the report guide distinguishes issue-list overflow from actual failed reads", t => {
+  assert.match(guide,/final slot becomes the\s+`MAX_ISSUES` marker at `\.`/);
+  assert.match(guide,/Do not\s+treat the two entries as the total number of failures/);
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "devkit-issue-cap-docs-"));
+  t.after(() => fs.rmSync(root, {recursive:true,force:true}));
+  const project = path.join(root,"project");
+  fs.mkdirSync(project);
+  for (const name of ["a.txt","b.txt","c.txt"]) fs.writeFileSync(path.join(project,name),"long");
+  fs.writeFileSync(path.join(root,"limits.json"),JSON.stringify({maxIssues:2,maxFileBytes:2,failOn:"none"}));
+  const result = spawnSync(process.execPath,[scan,project,"--config",path.join(root,"limits.json"),"--json"],
+    {cwd:root,encoding:"utf8",timeout:10000});
+  assert.ifError(result.error);
+  assert.equal(result.status,4,result.stderr);
+  const coverage = JSON.parse(result.stdout).coverage;
+  assert.equal(coverage.complete,false);
+  assert.equal(coverage.counts.failedReads,3);
+  assert.equal(coverage.issues.length,2);
+  assert.deepEqual(coverage.issues[1],{code:"MAX_ISSUES",path:"."});
+});

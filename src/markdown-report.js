@@ -51,7 +51,7 @@ export function renderMarkdown(report) {
     if (report.findings.length) lines.push("Review the observed findings; no specific recommendations were recorded.");
     else if (!provisional) lines.push("Keep checks passing and review changes regularly.");
   } else {
-    if (available.length > actions.length) lines.push("Only the first 12 available recommendations are shown below, in finding order.", "");
+    if (available.length > actions.length) lines.push("Only the first " + actions.length + " of " + available.length + " recorded recommendations are shown below, in finding order (" + (available.length - actions.length) + " omitted from this summary).", "");
     actions.forEach(({item, number}, i) => lines.push((i+1) + ". **Finding " + number + ":** " + e(item.recommendation)));
   }
   lines.push("", "---", "", "Generated locally by " + e(report.tool) + ". The score is advisory, not a security certification.", "");
