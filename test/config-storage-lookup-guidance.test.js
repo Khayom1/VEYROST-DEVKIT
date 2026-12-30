@@ -6,9 +6,11 @@ import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import test from "node:test";
 
-for(const [code,detail] of [
-  ["EIO","an I/O error"],
-  ["ESTALE","a stale file handle"],
+for(const [code,diagnostic] of [
+  ["EIO","Configuration storage reported an I/O error. Restore access to the intended file before retrying."],
+  ["ESTALE","Configuration storage reported a stale file handle. Restore access to the intended file before retrying."],
+  ["EMFILE","The operating system has no available file handles for the configuration file. Close unused applications or files and retry."],
+  ["ENFILE","The operating system has no available file handles for the configuration file. Close unused applications or files and retry."],
 ]){
   for(const [entry,extra,prefix] of [
     ["cli.js",["--json"],"VEYROST-DEVKIT"],
@@ -39,7 +41,7 @@ for(const [code,detail] of [
         assert.ifError(r.error);
         assert.equal(r.status,2,r.stderr);
         assert.equal(r.stdout,"");
-        assert.equal(r.stderr,prefix+": Configuration storage reported "+detail+". Restore access to the intended file before retrying.\n");
+        assert.equal(r.stderr,prefix+": "+diagnostic+"\n");
         assert.equal(fs.existsSync(output),false);
         assert.equal(fs.readFileSync(input,"utf8"),'{"maxFiles":1}');
       }
