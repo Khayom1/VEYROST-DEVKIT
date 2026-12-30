@@ -208,6 +208,20 @@ The relative configuration path above starts inside `project/`; the output and c
 
 "Complete" is scoped. Excluded directories, ignored entries, symbolic links and unsupported types are not inspected. Those policy exclusions have counters. A selected text file that is unreadable, invalid UTF-8, binary, concurrently changed, or over budget makes coverage incomplete. The same applies to traversal failures, invalid selected metadata and exhausted work budgets. A bounded issue list uses a MAX_ISSUES marker when further issues cannot be retained.
 
+### When the issue list is truncated
+
+If `MAX_ISSUES` appears, increasing `maxIssues` can reveal more
+diagnostics on a fresh capture, but it does not fix failed reads or
+make the earlier evidence complete. For example, three selected files
+exceeding `maxFileBytes: 2` still fail with `maxIssues: 5`, even if the
+previous limit of two retained only one file issue and the marker.
+
+Keep both captures. Inspect the underlying issues and correct the
+actual cause before capturing again. If increasing a resource budget
+is appropriate for trusted local data, change just that budget and
+retain the same effective scan policy. Never infer that the number of
+recorded issues is the number of failed files.
+
 ### When the configuration itself consumes the byte budget
 
 A valid configuration can be loaded during preflight and still exceed the

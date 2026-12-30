@@ -89,6 +89,8 @@ globalThis.fetch = async (url, options) => {
   assert.equal(receipt.status, "passed");
   assert.equal(receipt.sourceCommit, sha);
   assert.equal(receipt.packagePathSetMatched, true);
+  assert.equal(receipt.installedPackageFilesMatched, receipt.package.files);
+  assert.ok(receipt.installedPackageFilesMatched > 0);
   assert.equal(receipt.installedVersionCommands, 2);
   assert.equal(receipt.cleanComparisons, 1);
   for (const [fixture, reason] of [
