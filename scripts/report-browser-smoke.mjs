@@ -139,7 +139,7 @@ function colorLuminance(rgb) {
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
 
-// The qualifying grade must respect the reader's text size without fragmenting the numeric score.
+// The verified grade or explicit provisional caveat must respect the reader's text size.
 async function checkScanScoreLayout(page, label) {
   const score = await page.evaluate(() => {
     const value = document.querySelector(".score-value"), grade = document.querySelector(".score-grade");
@@ -150,14 +150,32 @@ async function checkScanScoreLayout(page, label) {
     };
     return { root: parseFloat(getComputedStyle(document.documentElement).fontSize),
       value: value.textContent, valueLines: lines(value), valueSize: parseFloat(getComputedStyle(value).fontSize),
-      grade: grade.textContent, gradeLines: lines(grade), gradeSize: parseFloat(getComputedStyle(grade).fontSize) };
+      grade: grade.textContent, gradeLines: lines(grade), gradeSize: parseFloat(getComputedStyle(grade).fontSize),
+      coverage: document.querySelector(".coverage").textContent,
+      gradeFullyVisible: (() => {
+        const range = document.createRange();
+        range.selectNodeContents(grade);
+        const bounds = grade.getBoundingClientRect();
+        return [...range.getClientRects()].filter(rect => rect.width > 0).every(rect =>
+          rect.left >= bounds.left - 1 && rect.right <= bounds.right + 1 &&
+          rect.top >= bounds.top - 1 && rect.bottom <= bounds.bottom + 1);
+      })() };
   });
   assert.match(score.value, /^\d+\/100$/, label + " preserves the numeric score");
-  assert.match(score.grade, /^(?:Provisional observed grade|Grade) /, label + " preserves the qualifying grade");
+  const provisional = /^INCOMPLETE/.test(score.coverage);
+  if (provisional) {
+    assert.equal(score.grade, "Provisional score; grade not verified", label + " does not present an unverified letter grade");
+  } else {
+    assert.match(score.grade, /^Grade [A-F]$/, label + " preserves the verified grade");
+  }
+  assert.ok(score.gradeFullyVisible, label + " keeps the grade or caveat fully visible");
   assert.equal(score.valueLines, 1, label + " displays the numeric score on one line");
   assert.ok(score.valueSize >= score.root * 1.5, label + " retains the score's visual hierarchy");
   assert.equal(score.gradeSize, score.root, label + " honors the browser's base text size for the grade");
-  assert.ok(score.gradeLines <= 2, label + " avoids breaking the grade into a tall headline");
+  // The longer provisional qualification may wrap at 200% text size;
+  // preserve all its words rather than shrinking or truncating it.
+  assert.ok(score.gradeLines >= 1, label + " contains visible qualification text");
+  if (!provisional) assert.ok(score.gradeLines <= 2, label + " avoids breaking the grade into a tall headline");
 }
 
 async function checkScreenContrast(page, sample, scheme, expectedTheme = scheme) {
