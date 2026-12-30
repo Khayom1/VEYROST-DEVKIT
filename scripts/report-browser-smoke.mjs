@@ -641,22 +641,26 @@ try {
         {
           const navigation = page.getByRole("navigation", { name: "Report contents" });
           const links = navigation.getByRole("link");
-          const sectionCount = sample.comparison ? 7 : 3;
-          assert.equal(await links.count(), sectionCount);
-          for (const link of await links.all()) {
-            const fragment = await link.getAttribute("href");
-            assert.match(fragment, /^#report-[a-z]+$/);
-            assert.equal(await page.locator('h2' + fragment + '[tabindex="-1"]').count(), 1);
+          const targets = sample.comparison
+            ? ["coverage","coverage-before","coverage-after","introduced","worsened","persisting","resolved","unobserved","checks"]
+            : ["coverage","checks","findings"];
+          assert.deepEqual(await links.evaluateAll(items => items.map(link => link.getAttribute("href"))),
+            targets.map(id => "#report-" + id), "contents expose every section and direct snapshot destinations");
+          for (const key of targets) {
+            const tag = key.startsWith("coverage-") ? "h3" : "h2";
+            const fragment = "#report-" + key;
+            assert.equal(await page.locator(tag + fragment + '[tabindex="-1"]').count(), 1,
+              fragment + " targets one focusable heading");
           }
           const destination = sample.comparison ? "report-coverage" : "report-findings";
-          const steps = sample.comparison ? 1 : sectionCount;
+          const steps = sample.comparison ? 1 : targets.length;
           for (let i = 0; i < steps; i += 1) await page.keyboard.press("Tab");
           assert.equal(await page.locator(":focus").getAttribute("href"), "#" + destination);
           assert.equal(await page.locator(":focus").evaluate((link) => getComputedStyle(link).outlineStyle), "solid");
           await page.keyboard.press("Enter");
           await page.waitForFunction(expected => location.hash === "#" + expected, destination);
           assert.equal(await page.locator(":focus").getAttribute("id"), destination);
-          assert.equal(await page.locator("a.report-return:not(.report-return-early)").count(), sectionCount);
+          assert.equal(await page.locator("a.report-return:not(.report-return-early)").count(), sample.comparison ? 8 : 3);
           await page.keyboard.press("Tab");
           assert.equal(await page.locator(":focus").getAttribute("href"), "#report-contents");
           await page.keyboard.press("Enter");
@@ -664,6 +668,23 @@ try {
           assert.equal(await page.locator(":focus").getAttribute("id"), "report-contents");
           await page.keyboard.press("Tab");
           assert.equal(await page.locator(":focus").getAttribute("href"), "#report-coverage", "the contents links are reachable again");
+          if (sample.comparison) {
+            for (const side of ["before","after"]) {
+              const id = "report-coverage-" + side;
+              await navigation.locator('a[href="#' + id + '"]').focus();
+              await page.keyboard.press("Enter");
+              await page.waitForFunction(expected => location.hash === "#" + expected, id);
+              assert.equal(await page.locator(":focus").getAttribute("id"), id);
+              const returns = side === "before"
+                ? page.locator(".snapshot-coverage").first().locator("a.report-return:not(.report-return-early)")
+                : page.locator(".snapshot-coverage + a.report-return:not(.report-return-early)");
+              assert.equal(await returns.count(), 1, side + " has one final return");
+              await returns.focus();
+              await page.keyboard.press("Enter");
+              await page.waitForFunction(() => location.hash === "#report-contents");
+              assert.equal(await page.locator(":focus").getAttribute("id"), "report-contents");
+            }
+          }
         }
         if (sample.comparison) {
           const summary = page.getByRole("table", { name: "Finding occurrences" });
@@ -781,7 +802,7 @@ try {
           regions.every(region => getComputedStyle(region).display === "contents")), "print retains natural table pagination");
         assert.ok(await page.locator(".report-table-hint").evaluateAll(hints =>
           hints.every(hint => getComputedStyle(hint).display === "none")), "print omits table scrolling hints");
-        assert.equal(await page.locator(".report-return:not(.report-return-early)").count(), sample.comparison ? 7 : 3);
+        assert.equal(await page.locator(".report-return:not(.report-return-early)").count(), sample.comparison ? 8 : 3);
         assert.ok(await page.locator(".report-return").evaluateAll(
           links => links.every(link => getComputedStyle(link).display === "none")), "return links are not printed");
         assert.equal(print.focusedHeadingOutline, "none", "screen focus ring is not printed");
