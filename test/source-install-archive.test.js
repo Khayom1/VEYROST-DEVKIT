@@ -11,7 +11,7 @@ const script = path.join(root, "scripts", "source-install-smoke.mjs");
 
 // Exercise the actual source-install command without contacting codeload or npm.
 // The workflow itself uses a POSIX launcher and Python's standard-library tar reader.
-test("source-install accepts matching package contents and rejects missing or changed shipped files offline", { timeout: 180000 }, t => {
+test("source-install accepts matching package contents and rejects missing or changed shipped files offline", { timeout: 300000 }, t => {
   if (process.platform === "win32") {
     t.skip("source-install smoke uses POSIX launchers");
     return;
@@ -70,14 +70,37 @@ for dest, variant in ((complete, "complete"), (omitted, "omitted"), (changed, "c
   assert.equal(build.status, 0, build.stderr);
   fs.writeFileSync(preload, `
 const fs = require("node:fs");
+const path = require("node:path");
+const child = require("node:child_process");
+const {syncBuiltinESMExports} = require("node:module");
+const spawn = child.spawnSync;
+child.spawnSync = function(command, args, options) {
+  const result = spawn(command, args, options);
+  if (process.env.LOCAL_FIXTURE_INSTALL_CHANGE && command === "npm" &&
+      args[0] === "install" && result.status === 0) {
+    const consumer = args[args.indexOf("--prefix") + 1];
+    const temp = path.dirname(consumer);
+    if (path.basename(consumer) !== "consumer" ||
+        path.dirname(temp) !== fs.realpathSync(process.env.TMPDIR) ||
+        !path.basename(temp).startsWith("veyrost-source-install-")) {
+      throw new Error("Unexpected disposable installation location");
+    }
+    const guide = path.join(consumer, "node_modules", "veyrost-devkit", "docs", "scoring.md");
+    if (process.env.LOCAL_FIXTURE_INSTALL_CHANGE === "missing") fs.unlinkSync(guide);
+    else fs.appendFileSync(guide, "fixture-only changed installed guide");
+  }
+  return result;
+};
+syncBuiltinESMExports();
 globalThis.fetch = async (url, options) => {
   if (url !== "https://codeload.github.com/Khayom1/VEYROST-DEVKIT/tar.gz/" + process.env.DEVKIT_SOURCE_SHA ||
       options.redirect !== "error") throw new Error("Unexpected fixture request");
   return new Response(fs.readFileSync(process.env.LOCAL_MOCK_ARCHIVE), {status: 200});
 };
 `);
-  const run = fixture => spawnSync(process.execPath, ["--require", preload, script], {
-    cwd: root, env: { ...process.env, DEVKIT_SOURCE_SHA: sha, LOCAL_MOCK_ARCHIVE: fixture },
+  const run = (fixture, installedChange = "") => spawnSync(process.execPath, ["--require", preload, script], {
+    cwd: root, env: { ...process.env, DEVKIT_SOURCE_SHA: sha, LOCAL_MOCK_ARCHIVE: fixture,
+      LOCAL_FIXTURE_INSTALL_CHANGE: installedChange, TMPDIR: dir, TMP: dir, TEMP: dir },
     encoding: "utf8", timeout: 60000, maxBuffer: 2 * 1024 * 1024
   });
   const good = run(complete);
@@ -98,6 +121,19 @@ globalThis.fetch = async (url, options) => {
     [changed, /public archive package input must match the checked-out commit: docs\/scoring\.md/]
   ]) {
     const failure = run(fixture);
+    assert.ifError(failure.error);
+    assert.equal(failure.signal, null);
+    assert.equal(failure.status, 1, failure.stderr);
+    assert.match(failure.stderr, reason);
+    assert.doesNotMatch(failure.stdout, /SOURCE_INSTALL_RESULT/);
+  }
+  // Keep the public and checkout files identical; only the disposable
+  // consumer install is corrupted after a successful offline npm install.
+  for (const [change, reason] of [
+    ["missing", /installed package is missing: docs\/scoring\.md/],
+    ["changed", /installed package content must match the public source: docs\/scoring\.md/]
+  ]) {
+    const failure = run(complete, change);
     assert.ifError(failure.error);
     assert.equal(failure.signal, null);
     assert.equal(failure.status, 1, failure.stderr);
