@@ -139,7 +139,7 @@ function colorLuminance(rgb) {
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
 
-// The qualifying grade must respect the reader's text size without fragmenting the numeric score.
+// The verified grade or explicit provisional caveat must respect the reader's text size.
 async function checkScanScoreLayout(page, label) {
   const score = await page.evaluate(() => {
     const value = document.querySelector(".score-value"), grade = document.querySelector(".score-grade");
@@ -150,14 +150,32 @@ async function checkScanScoreLayout(page, label) {
     };
     return { root: parseFloat(getComputedStyle(document.documentElement).fontSize),
       value: value.textContent, valueLines: lines(value), valueSize: parseFloat(getComputedStyle(value).fontSize),
-      grade: grade.textContent, gradeLines: lines(grade), gradeSize: parseFloat(getComputedStyle(grade).fontSize) };
+      grade: grade.textContent, gradeLines: lines(grade), gradeSize: parseFloat(getComputedStyle(grade).fontSize),
+      coverage: document.querySelector(".coverage").textContent,
+      gradeFullyVisible: (() => {
+        const range = document.createRange();
+        range.selectNodeContents(grade);
+        const bounds = grade.getBoundingClientRect();
+        return [...range.getClientRects()].filter(rect => rect.width > 0).every(rect =>
+          rect.left >= bounds.left - 1 && rect.right <= bounds.right + 1 &&
+          rect.top >= bounds.top - 1 && rect.bottom <= bounds.bottom + 1);
+      })() };
   });
   assert.match(score.value, /^\d+\/100$/, label + " preserves the numeric score");
-  assert.match(score.grade, /^(?:Provisional observed grade|Grade) /, label + " preserves the qualifying grade");
+  const provisional = /^INCOMPLETE/.test(score.coverage);
+  if (provisional) {
+    assert.equal(score.grade, "Provisional score; grade not verified", label + " does not present an unverified letter grade");
+  } else {
+    assert.match(score.grade, /^Grade [A-F]$/, label + " preserves the verified grade");
+  }
+  assert.ok(score.gradeFullyVisible, label + " keeps the grade or caveat fully visible");
   assert.equal(score.valueLines, 1, label + " displays the numeric score on one line");
   assert.ok(score.valueSize >= score.root * 1.5, label + " retains the score's visual hierarchy");
   assert.equal(score.gradeSize, score.root, label + " honors the browser's base text size for the grade");
-  assert.ok(score.gradeLines <= 2, label + " avoids breaking the grade into a tall headline");
+  // The longer provisional qualification may wrap at 200% text size;
+  // preserve all its words rather than shrinking or truncating it.
+  assert.ok(score.gradeLines >= 1, label + " contains visible qualification text");
+  if (!provisional) assert.ok(score.gradeLines <= 2, label + " avoids breaking the grade into a tall headline");
 }
 
 async function checkScreenContrast(page, sample, scheme, expectedTheme = scheme) {
@@ -254,7 +272,8 @@ try {
   const hostile = save("hostile-text", renderHtml(hostileReport));
   const completeSvg = save("complete-score", renderSvg(report), ".svg");
   const incompleteSvg = save("incomplete-score", renderSvg(incompleteReport), ".svg");
-  const zeroSvg = save("zero-score", renderSvg({ ...report, summary: { ...report.summary, score: 0 } }), ".svg");
+  const zeroReport = { ...report, summary: { ...report.summary, score: 0 } };
+  const zeroSvg = save("zero-score", renderSvg(zeroReport), ".svg");
 
   // An ordinary README-only project produces a long list of benign documentation and project checks.
   const longProject = path.join(temporary, "readme-only-project");
@@ -623,22 +642,26 @@ try {
         {
           const navigation = page.getByRole("navigation", { name: "Report contents" });
           const links = navigation.getByRole("link");
-          const sectionCount = sample.comparison ? 7 : 3;
-          assert.equal(await links.count(), sectionCount);
-          for (const link of await links.all()) {
-            const fragment = await link.getAttribute("href");
-            assert.match(fragment, /^#report-[a-z]+$/);
-            assert.equal(await page.locator('h2' + fragment + '[tabindex="-1"]').count(), 1);
+          const targets = sample.comparison
+            ? ["coverage","coverage-before","coverage-after","introduced","worsened","persisting","resolved","unobserved","checks"]
+            : ["coverage","checks","findings"];
+          assert.deepEqual(await links.evaluateAll(items => items.map(link => link.getAttribute("href"))),
+            targets.map(id => "#report-" + id), "contents expose every section and direct snapshot destinations");
+          for (const key of targets) {
+            const tag = key.startsWith("coverage-") ? "h3" : "h2";
+            const fragment = "#report-" + key;
+            assert.equal(await page.locator(tag + fragment + '[tabindex="-1"]').count(), 1,
+              fragment + " targets one focusable heading");
           }
           const destination = sample.comparison ? "report-coverage" : "report-findings";
-          const steps = sample.comparison ? 1 : sectionCount;
+          const steps = sample.comparison ? 1 : targets.length;
           for (let i = 0; i < steps; i += 1) await page.keyboard.press("Tab");
           assert.equal(await page.locator(":focus").getAttribute("href"), "#" + destination);
           assert.equal(await page.locator(":focus").evaluate((link) => getComputedStyle(link).outlineStyle), "solid");
           await page.keyboard.press("Enter");
           await page.waitForFunction(expected => location.hash === "#" + expected, destination);
           assert.equal(await page.locator(":focus").getAttribute("id"), destination);
-          assert.equal(await page.locator("a.report-return:not(.report-return-early)").count(), sectionCount);
+          assert.equal(await page.locator("a.report-return:not(.report-return-early)").count(), sample.comparison ? 8 : 3);
           await page.keyboard.press("Tab");
           assert.equal(await page.locator(":focus").getAttribute("href"), "#report-contents");
           await page.keyboard.press("Enter");
@@ -646,6 +669,27 @@ try {
           assert.equal(await page.locator(":focus").getAttribute("id"), "report-contents");
           await page.keyboard.press("Tab");
           assert.equal(await page.locator(":focus").getAttribute("href"), "#report-coverage", "the contents links are reachable again");
+          if (sample.comparison) {
+            for (const side of ["before","after"]) {
+              const id = "report-coverage-" + side;
+              await navigation.locator('a[href="#' + id + '"]').focus();
+              await page.keyboard.press("Enter");
+              await page.waitForFunction(expected => location.hash === "#" + expected, id);
+              assert.equal(await page.locator(":focus").getAttribute("id"), id);
+              const returns = side === "before"
+                ? page.locator(".snapshot-coverage").first().locator("a.report-return:not(.report-return-early)")
+                : page.locator(".snapshot-coverage + a.report-return:not(.report-return-early)");
+              assert.equal(await returns.count(), 1, side + " has one final return");
+              await returns.focus();
+              await page.keyboard.press("Enter");
+              await page.waitForFunction(() => location.hash === "#report-contents");
+              assert.equal(await page.locator(":focus").getAttribute("id"), "report-contents");
+            }
+            // The last Return link focuses the contents heading, not its
+            // first link. Prove continued sequential keyboard navigation.
+            await page.keyboard.press("Tab");
+            assert.equal(await page.locator(":focus").getAttribute("href"), "#report-coverage");
+          }
         }
         if (sample.comparison) {
           const summary = page.getByRole("table", { name: "Finding occurrences" });
@@ -663,8 +707,17 @@ try {
             const firstJump = summary.getByRole("link").first();
             const target = await firstJump.getAttribute("href");
             assert.equal(target, "#report-introduced", "the first nonempty classification can be reached");
-            // Focus is currently on the first of seven links in the contents.
-            for (let i = 0; i < 7; i += 1) await page.keyboard.press("Tab");
+            // Focus is on the first contents link. Visit and verify every
+            // remaining link in order, including direct Before/After coverage.
+            const navigation = page.getByRole("navigation", { name: "Report contents" });
+            const contentsLinks = navigation.getByRole("link");
+            assert.equal(await contentsLinks.count(), 9);
+            assert.equal(await page.locator(":focus").getAttribute("href"), await contentsLinks.first().getAttribute("href"));
+            for (const link of (await contentsLinks.all()).slice(1)) {
+              await page.keyboard.press("Tab");
+              assert.equal(await page.locator(":focus").getAttribute("href"), await link.getAttribute("href"));
+            }
+            await page.keyboard.press("Tab");
             const colors = page.getByRole("group", { name: "Report colors" });
             assert.equal(await page.locator(":focus").getAttribute("id"), "report-theme-system");
             await page.keyboard.press("ArrowRight");
@@ -725,8 +778,12 @@ try {
         const evidenceText = () => page.locator("main").evaluate((main) => {
           const text = child => child.innerText.replace(/\s+/g, " ").trim();
           const isEvidence = child => !child.matches("nav,.report-return,.report-theme,.report-table-hint");
-          return [...main.children].filter(isEvidence).flatMap(child => child.tagName === "SECTION"
-            ? [...child.children].filter(isEvidence).map(text) : [text(child)]);
+          // Snapshot coverage now contains its own Return link. Walk
+          // those structural containers as well, retaining all visible
+          // evidence rather than stripping any arbitrary text.
+          const collect = child => child.matches("section,.snapshot-coverage")
+            ? [...child.children].filter(isEvidence).flatMap(collect) : [text(child)];
+          return [...main.children].filter(isEvidence).flatMap(collect);
         });
         await colors.getByRole("radio", { name: "Dark" }).check();
         const screenEvidence = await evidenceText();
@@ -763,7 +820,7 @@ try {
           regions.every(region => getComputedStyle(region).display === "contents")), "print retains natural table pagination");
         assert.ok(await page.locator(".report-table-hint").evaluateAll(hints =>
           hints.every(hint => getComputedStyle(hint).display === "none")), "print omits table scrolling hints");
-        assert.equal(await page.locator(".report-return:not(.report-return-early)").count(), sample.comparison ? 7 : 3);
+        assert.equal(await page.locator(".report-return:not(.report-return-early)").count(), sample.comparison ? 8 : 3);
         assert.ok(await page.locator(".report-return").evaluateAll(
           links => links.every(link => getComputedStyle(link).display === "none")), "return links are not printed");
         assert.equal(print.focusedHeadingOutline, "none", "screen focus ring is not printed");
@@ -909,14 +966,25 @@ try {
       await route.abort();
     });
     try {
-      for (const [file, complete, score] of [[completeSvg, true, report.summary.score], [incompleteSvg, false, 0], [zeroSvg, true, 0]]) {
+      for (const [file, fixture] of [[completeSvg, report], [incompleteSvg, incompleteReport], [zeroSvg, zeroReport]]) {
+        const complete = fixture.coverage.complete;
+        const score = complete ? fixture.summary.score : 0;
         const page = await context.newPage();
         page.on("pageerror", error => browserErrors.push(error.message));
         await page.goto(pathToFileURL(file).href, { waitUntil: "load", timeout: 15000 });
-        const name = complete ? report.tool + " health score" : "Incomplete " + report.tool + " health scorecard";
-        const observedScore = complete ? score : incompleteReport.summary.score;
-        const description = complete ? "Repository health score " + observedScore + " out of 100, grade " + report.summary.grade + "." :
+        const name = complete ? fixture.tool + " health score" : "Incomplete " + fixture.tool + " health scorecard";
+        const observedScore = fixture.summary.score;
+        const scoreDetail = complete ? "Repository health score " + observedScore + " out of 100, grade " + fixture.summary.grade + "." :
           "INCOMPLETE scan. Provisional observed score " + observedScore + " out of 100. No verified grade was assigned.";
+        // Derive the entire expected accessible description from the source fixture,
+        // never from the SVG or a rendered node. The independent counts must
+        // match the visible evidence, including the incomplete scan.
+        const { filesDiscovered, filesRead } = fixture.coverage.counts;
+        const { checksPassed, checksTotal } = fixture.summary;
+        assert.ok([filesDiscovered, filesRead, checksPassed, checksTotal].every(Number.isInteger));
+        const description = scoreDetail + " Captured UTC: " + new Date(fixture.generatedAt).toISOString() +
+          " · Tool version: " + fixture.version + ". Files enumerated: " + filesDiscovered +
+          ". Files read: " + filesRead + ". Checks passed: " + checksPassed + " of " + checksTotal + ". Generated locally.";
         // The Chromium accessibility tree must expose the succinct name separately from the score detail.
         const ax = await context.newCDPSession(page);
         try {

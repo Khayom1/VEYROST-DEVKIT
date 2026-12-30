@@ -100,26 +100,32 @@ export function writeOutput(filePath, content, options = {}) {
   const temporary = path.join(parent, ".veyrost-" + randomBytes(12).toString("hex") + ".tmp");
   let descriptor = null;
   let temporaryCreated = false;
+  let phase = "reserve";
   try {
     descriptor = fs.openSync(temporary, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | (fs.constants.O_NOFOLLOW || 0), 0o600);
     temporaryCreated = true;
+    phase = "verify";
     const stat = fs.fstatSync(descriptor);
     if (!stat.isFile() || !sameFile(initialParent, recheckWriteParent(parent))) throw new OutputError("Output directory changed during the write.");
+    phase = "write";
     fs.writeFileSync(descriptor, text, "utf8");
+    phase = "sync";
     fs.fsyncSync(descriptor);
     // A close can report delayed write failure after releasing the descriptor.
     // Never retry a descriptor number that may already have been reused.
     const completedDescriptor = descriptor;
     descriptor = null;
+    phase = "close";
     fs.closeSync(completedDescriptor);
+    phase = "verify";
     if (!sameFile(initialParent, recheckWriteParent(parent))) throw new OutputError("Output directory changed during the write.");
     // link is atomic and fails if target exists, including a dangling symbolic link.
+    phase = "publish";
     fs.linkSync(temporary, target);
     return target;
   } catch (error) {
     if (error instanceof OutputError) throw error;
-    if (error.code === "EEXIST") {
-      if (!temporaryCreated) throw new OutputError("Could not reserve a temporary output file. Choose another existing local directory or try again.");
+    if (error?.code === "EEXIST" && phase === "publish") {
       throw new OutputError("Output already exists. Choose a new filename; files are never overwritten.");
     }
     if (error?.code === "ENOENT" || error?.code === "ENOTDIR") {
@@ -128,6 +134,13 @@ export function writeOutput(filePath, content, options = {}) {
     if (error?.code === "EACCES" || error?.code === "EPERM") throw new OutputError("Output path access was denied. Choose a writable existing local directory.");
     const storage = outputStorageDiagnostic(error?.code);
     if (storage) throw new OutputError(storage);
+    // Only the publication step actually attempts a hard link. Earlier
+    // failures do not establish whether the destination supports them.
+    if (phase === "reserve") throw new OutputError("Could not reserve a temporary output file. Choose another existing local directory or try again.");
+    if (phase === "verify") throw new OutputError("Could not verify the temporary output file or directory. Check the destination and try again.");
+    if (phase === "write") throw new OutputError("Could not write temporary output. Check the destination directory and storage.");
+    if (phase === "sync") throw new OutputError("Could not synchronize temporary output to storage. Check the destination directory and storage.");
+    if (phase === "close") throw new OutputError("Could not close temporary output safely. Check the destination directory and storage.");
     throw new OutputError("Could not publish output safely. Use an existing local directory that supports hard links.");
   } finally {
     if (descriptor !== null) {
