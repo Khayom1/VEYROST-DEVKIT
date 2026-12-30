@@ -16,7 +16,9 @@ test("configuration metadata failures provide bounded recovery guidance", t => {
     ["EACCES", "Configuration file access was denied. Check that you have permission to read it."],
     ["EPERM", "Configuration file access was denied. Check that you have permission to read it."],
     ["ELOOP", "Configuration path contains a symbolic-link loop. Choose a path without a loop."],
-    ["EIO", "Configuration file is unavailable."]
+    ["EIO", "Configuration storage reported an I/O error. Restore access to the intended file before retrying."],
+    ["ESTALE", "Configuration storage reported a stale file handle. Restore access to the intended file before retrying."],
+    ["UNKNOWN", "Configuration file is unavailable."]
   ];
   const original = fs.lstatSync;
   for (const [code, expected] of cases) {
