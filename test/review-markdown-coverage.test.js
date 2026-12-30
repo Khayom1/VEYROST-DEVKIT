@@ -45,7 +45,7 @@ test("comparison Markdown keeps each snapshot's existing coverage in its own hea
       const lines = block.trim().split("\n").filter(Boolean);
       const { filesRead, filesDiscovered, bytesRead } = data.counts;
       const status = data.complete ? "COMPLETE" : "INCOMPLETE";
-      assert.equal(lines[0], `${status} · ${filesRead}/${filesDiscovered} files read · ${bytesRead} bytes`);
+      assert.equal(lines[0], `${status} · Read ${filesRead} of ${filesDiscovered} enumerated files · ${bytesRead} bytes read`);
       const expected = data.issues.length
         ? data.issues.map(issue => "- " + safeMarkdown(issue.code + " " + issue.path))
         : ["No coverage issues were recorded."];

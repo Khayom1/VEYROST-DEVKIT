@@ -26,8 +26,9 @@ test("known stdout storage failures retain bounded diagnostics and actual nonzer
   const captured = spawnSync(process.execPath,[review,"snapshot","project","-o","partial.json"], {cwd,encoding:"utf8",timeout:10000});
   assert.equal(captured.status,4,captured.stderr);
   for(const [code,reason] of [
-    ["ENOSPC","full or its quota is exhausted"],["EDQUOT","full or its quota is exhausted"],
-    ["EROFS","read-only"],["EIO","reported an I/O error"]
+    ["ENOSPC","storage is full or its quota is exhausted"],["EDQUOT","storage is full or its quota is exhausted"],
+    ["EROFS","storage is read-only"],["EIO","storage reported an I/O error"],
+    ["EFBIG","exceeds the destination file size limit"]
   ]){
     for(const [cli,args,exit,prefix] of [
       [scanner,["--version"],2,"VEYROST-DEVKIT"],
@@ -41,7 +42,7 @@ test("known stdout storage failures retain bounded diagnostics and actual nonzer
       assert.equal(result.signal,null);
       assert.equal(result.status,exit,code+" "+args.join(" ")+" "+result.stderr);
       assert.equal(result.stdout,"");
-      assert.equal(result.stderr,prefix+": Terminal output storage "+(code==="EIO"?"reported an I/O error":"is "+reason)+". Check the output destination.\n");
+      assert.equal(result.stderr,prefix+": Terminal output "+reason+". Check the output destination.\n");
       assert.ok(!result.stderr.includes("synthetic-private"));
     }
   }

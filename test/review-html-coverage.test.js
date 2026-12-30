@@ -6,6 +6,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 
+import { HTML_LOCALES, htmlText } from "../src/html-locale.js";
+import { renderComparison, safeHtml, displayReportCount } from "../src/review-render.js";
+
 const cli = fileURLToPath(new URL("../src/review-cli.js", import.meta.url));
 
 test("comparison HTML groups coverage by snapshot in the document outline", (t) => {
@@ -14,6 +17,7 @@ test("comparison HTML groups coverage by snapshot in the document outline", (t) 
   const project = path.join(root, "project");
   fs.mkdirSync(project);
   fs.writeFileSync(path.join(project, "README.md"), "# Coverage comparison fixture\n");
+  fs.writeFileSync(path.join(project, "palette.dat"), "blue");
   const before = path.join(root, "before.json");
   const after = path.join(root, "after.json");
   const settings = path.join(root, "budget.json");
@@ -37,16 +41,32 @@ test("comparison HTML groups coverage by snapshot in the document outline", (t) 
     return match[1];
   };
   for (const label of ["Before","After"]) {
-    assert.match(group(complete, label), /<p>COMPLETE · 1\/1 files read · \d+ bytes<\/p><p>No coverage issues were recorded\.<\/p>/);
+    assert.match(group(complete, label), /<p>COMPLETE · Read 1 of 2 enumerated files · \d+ bytes read<\/p><p>No coverage issues were recorded\.<\/p>/);
     assert.doesNotMatch(group(complete, label), /<ul>/);
   }
   for (const [html, completeSide, partialSide] of [[mixed, "Before", "After"], [reversed, "After", "Before"]]) {
-    assert.match(group(html, completeSide), /<p>COMPLETE · 1\/1 files read/);
+    assert.match(group(html, completeSide), /<p>COMPLETE · Read 1 of 2 enumerated files/);
     assert.doesNotMatch(group(html, completeSide), /notes\.md/);
-    assert.match(group(html, partialSide), /<p>INCOMPLETE · 1\/2 files read.*<ul><li>\S+ notes\.md<\/li><\/ul>/);
+    assert.match(group(html, partialSide), /<p>INCOMPLETE · Read 1 of 3 enumerated files.*<ul><li>\S+ notes\.md<\/li><\/ul>/);
     assert.match(html, /Comparison is provisional/);
   }
   const text = run(4, "compare", before, after, "--format", "text");
-  assert.match(text, /before: COMPLETE · 1\/1 files read/);
-  assert.match(text, /after: INCOMPLETE · 1\/2 files read/);
+  assert.match(text, /before: COMPLETE · Read 1 of 2 enumerated files/);
+  assert.match(text, /after: INCOMPLETE · Read 1 of 3 enumerated files/);
+  const brief = run(4, "compare", before, after, "--format", "summary");
+  assert.match(brief, /Before coverage: COMPLETE · Read 1 of 2 enumerated files/);
+  assert.match(brief, /After coverage: INCOMPLETE · Read 1 of 3 enumerated files/);
+  const result = JSON.parse(run(4, "compare", before, after, "--format", "json"));
+  for (const locale of HTML_LOCALES) {
+    const html = renderComparison(result, "html", locale);
+    for (const label of ["Before", "After"]) {
+      const { coverage } = result[label.toLowerCase()];
+      const c = coverage.counts;
+      const localized = safeHtml(htmlText(locale, coverage.complete ? "COMPLETE" : "INCOMPLETE")) + " · " +
+        safeHtml(htmlText(locale, "Read {read} of {discovered} enumerated files · {bytes} bytes read", {
+          read: displayReportCount(c.filesRead), discovered: displayReportCount(c.filesDiscovered), bytes: displayReportCount(c.bytesRead)
+        }));
+      assert.ok(html.includes("<p>" + localized + "</p>"), locale + " " + label);
+    }
+  }
 });

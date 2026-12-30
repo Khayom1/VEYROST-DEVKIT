@@ -1,4 +1,4 @@
-import { renderTextSummary, renderJsonSummary, humanScoreChange } from "./review-summary.js";
+import { renderTextSummary, renderJsonSummary, humanScoreChange, coverageSummary } from "./review-summary.js";
 import { htmlText, htmlDocumentLanguage } from "./html-locale.js";
 
 /** Escape terminal controls and bidirectional overrides without concealing their presence. */
@@ -179,11 +179,6 @@ function htmlDecision(result, locale) {
     : "No introduced or worsened findings meet the {threshold} threshold. Existing debt remains visible.";
   return htmlUi(locale, key, { threshold: htmlThreshold(locale, result.failOn) });
 }
-function coverageSummary(coverage, formatCount = String) {
-  return (coverage.complete ? "COMPLETE" : "INCOMPLETE") + " · " +
-    formatCount(coverage.counts.filesRead) + "/" + formatCount(coverage.counts.filesDiscovered) +
-    " files read · " + formatCount(coverage.counts.bytesRead) + " bytes";
-}
 function coverageLines(result) {
   const lines = [];
   for (const name of ["before","after"]) {
@@ -206,9 +201,12 @@ function coverageGroups(result, locale) {
     const issues = coverage.issues.length
       ? "<ul>" + coverage.issues.map((issue) => "<li>" + htmlRaw(locale, issue.code + " " + issue.path, "") + "</li>").join("") + "</ul>"
       : "<p>" + t("No coverage issues were recorded.") + "</p>";
-    const summary = t("{status} · {read}/{discovered} files read · {bytes} bytes", {
-      status: htmlText(locale, coverage.complete ? "COMPLETE" : "INCOMPLETE"), read: displayReportCount(coverage.counts.filesRead),
-      discovered: displayReportCount(coverage.counts.filesDiscovered), bytes: displayReportCount(coverage.counts.bytesRead) });
+    const summary = t(coverage.complete ? "COMPLETE" : "INCOMPLETE") + " · " +
+      t("Read {read} of {discovered} enumerated files · {bytes} bytes read", {
+        read: coverageCount(coverage.counts.filesRead, locale),
+        discovered: coverageCount(coverage.counts.filesDiscovered, locale),
+        bytes: coverageCount(coverage.counts.bytesRead, locale)
+      });
     return '<div class="snapshot-coverage"><h3>' + t(title) + "</h3><p>" + t("Captured:") + " " + htmlCaptureTime(generatedAt, locale) +
       "</p><p>" + summary + "</p>" + issues + htmlCoverageIssueLimitNotice(coverage, locale) + "</div>";
   }).join("");

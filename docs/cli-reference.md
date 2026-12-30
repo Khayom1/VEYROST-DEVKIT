@@ -398,6 +398,26 @@ For full storage or quota, free space only in files you intend to remove or
 choose another destination. A failed publication does not replace existing
 evidence and cannot establish a successful scan or review.
 
+### Recover from a destination file size limit
+
+A destination can reject a write with `EFBIG` even when free space is
+available. Revisions with a specific diagnostic say `Output exceeds the
+destination file size limit.`; older revisions can report a generic
+publication failure. This differs from the application's 64 MiB artifact
+limit: choosing another destination does not change that application limit.
+
+For a failed explicit save, exit 2 means no completed artifact has been
+published. Choose a different existing local directory that can hold the
+complete file, and use a new filename. Do not shorten the evidence, reduce
+the scan limits, or change the comparison threshold to make the file fit.
+For scanner and snapshot output, keep the destination outside the project.
+For a comparison, reuse the same snapshots, order, format, and gate.
+
+When redirecting stdout, the receiving file can be truncated; a reported
+terminal output failure is not proof of a complete report. Use an explicit
+`--output` to a fresh filename for an atomic saved artifact and check the
+actual exit status after recovery.
+
 If the operating system reports an overlong output path (`ENAMETOOLONG`),
 newer revisions explain that the directory or filename must be shorter.
 Older revisions may instead report an unavailable output directory or a

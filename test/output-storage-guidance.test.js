@@ -8,6 +8,7 @@ import { writeOutput } from "../src/output.js";
 for (const [code, hint] of [
   ["EROFS", "Output filesystem is read-only. Choose a writable existing local directory."],
   ["ENOSPC", "Output storage is full or its quota is exhausted. Free space or choose another existing local directory."],
+  ["EFBIG", "Output exceeds the destination file size limit. Choose another existing local directory with a sufficient file size limit."],
   ["EDQUOT", "Output storage is full or its quota is exhausted. Free space or choose another existing local directory."]
 ]) {
   test("publication distinguishes "+code+" after a temporary artifact is opened", t => {
@@ -17,7 +18,10 @@ for (const [code, hint] of [
     fs.writeFileSync(original,"existing bytes");
     const write = fs.writeFileSync;
     const mock = t.mock.method(fs,"writeFileSync",(target,...args)=>{
-      if (typeof target === "number") throw Object.assign(new Error("private-marker "+root),{code});
+      if (typeof target === "number") {
+        if (code === "EFBIG") write(target, "partial bytes");
+        throw Object.assign(new Error("private-marker "+root),{code});
+      }
       return write(target,...args);
     });
     assert.throws(()=>writeOutput(path.join(root,"report.md"),"synthetic report"),
