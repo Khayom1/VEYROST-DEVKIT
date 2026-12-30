@@ -1,5 +1,5 @@
 import { isRecordedGrade } from "./score-explain.js";
-import { safeHtml as escapeHtml, coverageStatus, coverageCount } from "./review-render.js";
+import { safeHtml as escapeHtml, coverageStatus, coverageCount, coverageIssueLimitNotice } from "./review-render.js";
 function recordedCaptureTime(value) {
   if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)) return "not available";
   const parsed = Date.parse(value);
@@ -42,6 +42,7 @@ export function renderSvg(report) {
     (hasReadEvidence ? "Files read: " + read + ". " : "") +
     "Checks passed: " + passed + " of " + total + ". Generated locally.";
   const label = complete ? (verifiedScore ? (gradeAvailable ? escapeHtml(report.summary.label || "Repository health") : "GRADE UNAVAILABLE") : "SCORE UNAVAILABLE") : status === "UNKNOWN" ? "UNKNOWN COVERAGE" : "INCOMPLETE SCAN";
+  const issueLimitNotice = coverageIssueLimitNotice(report.coverage);
   const circumference = 2 * Math.PI * 112;
   const dash = verifiedScore ? (score / 100) * circumference : 0;
   // A round cap paints a dot even for a zero-length SVG dash. Keep only the track in that state.
@@ -50,7 +51,7 @@ export function renderSvg(report) {
   // Mobile browsers can scale a wide layout viewport down to a small touch display.
   // Forced colors uses the system palette; a narrow track and thick arc remain distinct without hue.
   return '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-labelledby="title" aria-describedby="desc">' +
-    '<title id="title">' + accessibleName + '</title><desc id="desc">' + accessibleDetail + ' ' + escapeHtml(provenance + countDescription) + '</desc>' +
+    '<title id="title">' + accessibleName + '</title><desc id="desc">' + accessibleDetail + ' ' + (issueLimitNotice ? escapeHtml(issueLimitNotice) + ' ' : '') + escapeHtml(provenance + countDescription) + '</desc>' +
     '<style>svg:root{max-width:100%;height:auto}@media screen and (max-width:480px),screen and (pointer:coarse){.score-status-label{font-size:42px;font-weight:600}}' +
     '@media(forced-colors:active){.score-background{fill:Canvas}text{fill:CanvasText}.score-frame,.score-track,.score-arc{stroke:CanvasText}.score-track{stroke-width:4}.score-decoration{display:none}}' +
     '@keyframes scoreReveal{from{stroke-dasharray:0 ' + circumference + '}to{stroke-dasharray:' + dash + ' ' + circumference + '}}@keyframes pulse{0%,100%{r:8px}50%{r:13px}}@media(prefers-reduced-motion:no-preference){.score-arc{animation:scoreReveal 1.4s ease-out both}.pulse{animation:pulse 2.2s ease-in-out 2}}@media(prefers-reduced-motion:reduce){.score-arc,.pulse{animation:none}}' +
@@ -67,6 +68,7 @@ export function renderSvg(report) {
     '<text x="470" y="264" fill="#a9bfdc" font-family="system-ui,sans-serif" font-size="22">HEALTH GRADE</text>' +
     '<text x="470" y="350" fill="#ffffff" font-family="system-ui,sans-serif" font-size="92" font-weight="800">' + grade + '</text>' +
     '<text class="score-status-label" x="470" y="396" fill="#8ee7e0" font-family="system-ui,sans-serif" font-size="24">' + label + '</text>' +
+    (issueLimitNotice ? '<text class="score-issue-limit" x="470" y="442" fill="#ffcb76" font-family="system-ui,sans-serif" font-size="24">ISSUE LIST CAPPED</text>' : '') +
     '<text x="64" y="490" fill="#8197b5" font-family="system-ui,sans-serif" font-size="16">' + fileLine + ' · ' + passed + '/' + total + ' CHECKS PASSED · GENERATED LOCALLY</text>' +
     '<text class="score-provenance" x="64" y="515" fill="#c1cde0" font-family="system-ui,sans-serif" font-size="16">' + escapeHtml(provenance) + '</text>' +
     '<path class="score-decoration" d="M0 180H960" stroke="#294361" opacity=".6"/><path class="score-decoration" d="M35 0V540" stroke="#294361" opacity=".4"/>' +
