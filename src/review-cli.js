@@ -176,11 +176,13 @@ export function parseReviewArgs(argv) {
     result.target = positional[0] ?? ".";
     if (!result.output) throw new UsageError("snapshot requires --output FILE outside the target directory.");
   } else if (result.command === "inspect") {
+    // Explain incompatible presentation options before a missing input,
+    // just as compare does. Neither check opens a snapshot.
+    if (result.locale !== undefined && result.format === "json") throw new UsageError("--locale is available for inspect text or Markdown only; omit it for JSON (--json or --format json).");
+    if (result.locale !== undefined && !isReviewLocale(result.locale)) throw new UsageError("Inspect locale must be one of: " + REVIEW_LOCALE_LIST + ".");
     if (positional.length !== 1) throw new UsageError("inspect requires exactly one SNAPSHOT.json.");
     if (positional[0] === "") throw new UsageError("SNAPSHOT.json path cannot be empty.");
     result.input = positional[0];
-    if (result.locale !== undefined && result.format === "json") throw new UsageError("--locale is available for inspect text or Markdown only; omit it for JSON (--json or --format json).");
-    if (result.locale !== undefined && !isReviewLocale(result.locale)) throw new UsageError("Inspect locale must be one of: " + REVIEW_LOCALE_LIST + ".");
   } else {
     if (positional.length !== 2) throw new UsageError("compare requires BEFORE.json and AFTER.json.");
     [result.before,result.after] = positional;
