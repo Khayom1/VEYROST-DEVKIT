@@ -37,3 +37,16 @@ test("shorter output path examples preserve the artifact boundary and no-overwri
   }
   assert.deepEqual(fs.readdirSync(path.join(root,"project")),["README.md"]);
 });
+
+test("temporary reservation recovery is distinct from an occupied final destination", () => {
+  const guide = fs.readFileSync(new URL("../docs/cli-reference.md", import.meta.url), "utf8");
+  const section = guide.split("If exclusive reservation of the temporary output file fails,")[1]
+    .split("For an existing saved comparison")[0];
+  assert.match(section,/Could not reserve a temporary output\s+file\. Choose another existing local directory or try again\./);
+  assert.match(section,/local publication failure \(exit 2\)/);
+  assert.match(section,/not evidence that the requested report already exists/);
+  assert.match(section,/a pre-existing temporary file is left untouched/);
+  assert.match(section,/Older\s+revisions may instead report that the output already exists/);
+  assert.match(section,/Preserve\s+unfamiliar temporary files; do not delete them or use them as reports/);
+  assert.match(section,/keeping earlier evidence intact/);
+});

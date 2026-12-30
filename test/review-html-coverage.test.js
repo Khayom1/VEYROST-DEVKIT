@@ -71,3 +71,38 @@ test("comparison HTML groups coverage by snapshot in the document outline", (t) 
     }
   }
 });
+
+test("direct snapshot navigation offers a return before long individual coverage lists", t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "devkit-coverage-return-"));
+  t.after(() => fs.rmSync(root,{recursive:true,force:true}));
+  const project=path.join(root,"project");
+  fs.mkdirSync(project);
+  fs.writeFileSync(path.join(project,"README.md"),"# Fixture notes\n");
+  const config=path.join(root,"budget.json");
+  fs.writeFileSync(config,JSON.stringify({maxFileBytes:64}));
+  const before=path.join(root,"before.json"),after=path.join(root,"after.json");
+  const run=(exit,...args)=>{
+    const r=spawnSync(process.execPath,[cli,...args],{encoding:"utf8",timeout:15000});
+    assert.ifError(r.error);
+    assert.equal(r.status,exit,r.stderr);
+    return r.stdout;
+  };
+  run(0,"snapshot",project,"--config",config,"--output",before);
+  for(let i=0;i<12;i++)fs.writeFileSync(path.join(project,"note-"+i+".md"),"Local note ".repeat(20));
+  run(4,"snapshot",project,"--config",config,"--output",after);
+  for(const [left,right,side] of [[before,after,"after"],[after,before,"before"]]){
+    const result=JSON.parse(run(4,"compare",left,right,"--format","json"));
+    assert.ok(result[side].coverage.issues.length>=10);
+    assert.ok(result[side==="before"?"after":"before"].coverage.issues.length<10);
+    const original=JSON.stringify(result);
+    for(const locale of HTML_LOCALES){
+      const html=renderComparison(result,"html",locale);
+      const early='<a class="report-return report-return-early" href="#report-contents">'+
+        safeHtml(htmlText(locale,"Back to contents"))+'</a>';
+      const group=name=>html.split('<h3 id="report-coverage-'+name+'" tabindex="-1">')[1].split("</div>")[0];
+      assert.ok(group(side).includes(early+"<ul>"));
+      assert.ok(!group(side==="before"?"after":"before").includes(early));
+    }
+    assert.equal(JSON.stringify(result),original);
+  }
+});

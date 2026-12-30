@@ -214,7 +214,8 @@ function coverageGroups(result, locale, versions) {
       });
     return '<div class="snapshot-coverage"><h3 id="report-coverage-' + name + '" tabindex="-1">' + t(title) + "</h3><p>" + t("Captured:") + " " + htmlCaptureTime(generatedAt, locale) +
       "</p><p>" + t("Tool version:") + ' <span class="snapshot-tool-version">' +
-      (versions[name] === undefined ? t("not available") : safeHtml(versions[name])) + "</span></p><p>" + summary + "</p>" + issues + htmlCoverageIssueLimitNotice(coverage, locale) + "</div>";
+      (versions[name] === undefined ? t("not available") : safeHtml(versions[name])) + "</span></p><p>" + summary + "</p>" +
+      earlyReportReturnLink(coverage.issues.length, locale) + issues + htmlCoverageIssueLimitNotice(coverage, locale) + "</div>";
   }).join("");
 }
 const UNOBSERVED_CHECK_NOTE = "An unobserved check has no recorded result on that side; it is not zero points.";

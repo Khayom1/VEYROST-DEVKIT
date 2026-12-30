@@ -389,6 +389,17 @@ existing local directory and a new filename. Do not treat a leftover
 temporary file as a saved report. If the parent was replaced, cleanup may
 not be possible without following the replaced path.
 
+If exclusive reservation of the temporary output file fails, newer
+revisions distinguish the error `Could not reserve a temporary output
+file. Choose another existing local directory or try again.` from an
+existing final destination. This is a local publication failure (exit 2),
+not evidence that the requested report already exists. No artifact is
+published, and a pre-existing temporary file is left untouched. Older
+revisions may instead report that the output already exists. Preserve
+unfamiliar temporary files; do not delete them or use them as reports.
+Choose a stable, permitted output directory with a new filename and
+repeat only the intended save, keeping earlier evidence intact.
+
 For an existing saved comparison, a destination failure does not require
 new snapshots. Keep the original inputs, their order, format, and threshold
 unchanged; retry only the destination. For example, with these saved
