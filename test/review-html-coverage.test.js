@@ -36,7 +36,8 @@ test("comparison HTML groups coverage by snapshot in the document outline", (t) 
   const mixed = run(4, "compare", before, after, "--format", "html");
   const reversed = run(4, "compare", after, before, "--format", "html");
   const group = (html, label) => {
-    const match = html.match(new RegExp("<h3>" + label + " snapshot</h3>(.*?)</div>"));
+    const match = html.match(new RegExp('<h3 id="report-coverage-' + label.toLowerCase() +
+      '" tabindex="-1">' + label + " snapshot</h3>(.*?)</div>"));
     assert.ok(match, label + " has a level-three heading under Coverage");
     return match[1];
   };
