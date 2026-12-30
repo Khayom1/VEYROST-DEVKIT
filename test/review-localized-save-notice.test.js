@@ -289,7 +289,8 @@ test("compact inspection Markdown presents only existing localized summary field
 test("inspect Markdown incompatible or duplicate flags fail before any stored-artifact read or write",t=>{
   const inp="private-missing.json",out="private-never.md";
   const invalid=[
-    ...["md","html","summary","summary-md","summary-json","private-unsupported"].map(format=>[
+    // md is a supported alias, tested as a valid save in review-inspect-aliases.
+    ...["svg","html","summary","summary-md","summary-json","private-unsupported"].map(format=>[
       "inspect",inp,"--format",format,"--output",out
     ]),
     ["inspect",inp,"--format","json","--json","--output",out],

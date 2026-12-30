@@ -170,6 +170,11 @@ export function parseReviewArgs(argv) {
       if (result.format !== "html" && !isReviewLocale(result.locale)) throw new UsageError("Review locale must be one of: " + REVIEW_LOCALE_LIST + ".");
     }
   }
+  // Validate quiet-save's presentation and destination before requesting
+  // input paths. Help still works without paths and no snapshot is opened.
+  if (result.command === "compare" && result.quietSave && (!result.output || !isCompactHumanReview(result))) {
+    throw new UsageError("--quiet-save requires --output FILE with inspect text or Markdown, or compare --format summary or summary-md.");
+  }
   if (result.command === "snapshot") {
     if (positional.length > 1) throw new UsageError("snapshot accepts one target directory.");
     if (positional[0] === "") throw new UsageError("Target directory cannot be empty. Omit it or use .");
@@ -180,6 +185,9 @@ export function parseReviewArgs(argv) {
     // just as compare does. Neither check opens a snapshot.
     if (result.locale !== undefined && result.format === "json") throw new UsageError("--locale is available for inspect text or Markdown only; omit it for JSON (--json or --format json).");
     if (result.locale !== undefined && !isReviewLocale(result.locale)) throw new UsageError("Inspect locale must be one of: " + REVIEW_LOCALE_LIST + ".");
+    if (result.quietSave && (!result.output || !isCompactHumanReview(result))) {
+      throw new UsageError("--quiet-save requires --output FILE with inspect text or Markdown, or compare --format summary or summary-md.");
+    }
     if (positional.length !== 1) throw new UsageError("inspect requires exactly one SNAPSHOT.json.");
     if (positional[0] === "") throw new UsageError("SNAPSHOT.json path cannot be empty.");
     result.input = positional[0];
@@ -189,9 +197,6 @@ export function parseReviewArgs(argv) {
     if (result.before === "") throw new UsageError("BEFORE.json path cannot be empty.");
     if (result.after === "") throw new UsageError("AFTER.json path cannot be empty.");
 
-  }
-  if (result.quietSave && (!result.output || !isCompactHumanReview(result))) {
-    throw new UsageError("--quiet-save requires --output FILE with inspect text or Markdown, or compare --format summary or summary-md.");
   }
   return result;
 }
