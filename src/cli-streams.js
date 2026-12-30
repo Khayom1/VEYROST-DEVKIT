@@ -10,6 +10,9 @@ const STORAGE_ERRORS = new Map([
 ]);
 
 export function installCliStreamHandlers(program) {
+  // Commands may write multiple acknowledgments; retain the first diagnostic
+  // rather than reporting the same failed destination for every chunk.
+  let stdoutDiagnosticSent = false;
   for (const stream of [process.stdout, process.stderr]) {
     stream.on("error", error => {
       if (error.code === "EPIPE") {
@@ -21,7 +24,8 @@ export function installCliStreamHandlers(program) {
       // Preserve an already determined nonzero scan/gate result. A successful
       // result cannot be reported as delivered when its output failed.
       process.exitCode ||= storageMessage ? 2 : 3;
-      if (stream === process.stdout) {
+      if (stream === process.stdout && !stdoutDiagnosticSent) {
+        stdoutDiagnosticSent = true;
         process.stderr.write(program + ": " + message + " Check the output destination.\n");
       }
     });
