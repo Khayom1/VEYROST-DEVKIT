@@ -99,8 +99,10 @@ export function writeOutput(filePath, content, options = {}) {
   catch (error) { throw outputPathError(error); }
   const temporary = path.join(parent, ".veyrost-" + randomBytes(12).toString("hex") + ".tmp");
   let descriptor = null;
+  let temporaryCreated = false;
   try {
     descriptor = fs.openSync(temporary, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | (fs.constants.O_NOFOLLOW || 0), 0o600);
+    temporaryCreated = true;
     const stat = fs.fstatSync(descriptor);
     if (!stat.isFile() || !sameFile(initialParent, recheckWriteParent(parent))) throw new OutputError("Output directory changed during the write.");
     fs.writeFileSync(descriptor, text, "utf8");
@@ -116,7 +118,10 @@ export function writeOutput(filePath, content, options = {}) {
     return target;
   } catch (error) {
     if (error instanceof OutputError) throw error;
-    if (error.code === "EEXIST") throw new OutputError("Output already exists. Choose a new filename; files are never overwritten.");
+    if (error.code === "EEXIST") {
+      if (!temporaryCreated) throw new OutputError("Could not reserve a temporary output file. Choose another existing local directory or try again.");
+      throw new OutputError("Output already exists. Choose a new filename; files are never overwritten.");
+    }
     if (error?.code === "ENOENT" || error?.code === "ENOTDIR") {
       throw new OutputError("An output path became unavailable during the write. Check the destination directory and try again.");
     }
@@ -129,7 +134,9 @@ export function writeOutput(filePath, content, options = {}) {
       try { fs.closeSync(descriptor); } catch { /* Preserve the original write diagnostic. */ }
     }
     try {
-      if (sameFile(initialParent, checkParents(parent))) fs.unlinkSync(temporary);
+      // An exclusive open that failed did not establish ownership of the
+      // existing temporary path. Never unlink it on that failure.
+      if (temporaryCreated && sameFile(initialParent, checkParents(parent))) fs.unlinkSync(temporary);
     } catch { /* Do not follow a replaced parent during cleanup. */ }
   }
 }
