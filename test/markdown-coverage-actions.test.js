@@ -18,12 +18,17 @@ function nextSteps(value) {
 test("incomplete and unknown coverage put recovery before available recommendations", () => {
   for (const meta of [undefined, coverage]) {
     const steps = nextSteps({...report, coverage: meta});
-    const recovery = steps.indexOf("Resolve coverage issues and scan again before using a gate.");
+    const guidance = meta === undefined
+      ? "Capture fresh evidence with recorded coverage before using a gate."
+      : "Resolve coverage issues and scan again before using a gate.";
+    const recovery = steps.indexOf(guidance);
     const recommendation = steps.indexOf("1. **Finding 1:** Read the guide.");
     assert.ok(recovery >= 0 && recommendation > recovery);
-    assert.equal(steps.match(/Resolve coverage issues/g)?.length, 1);
+    assert.equal(steps.split(guidance).length, 2);
     const noActions = nextSteps({...report, findings: [], coverage: meta});
-    assert.match(noActions, /Resolve coverage issues and scan again before using a gate/);
+    assert.ok(noActions.includes(guidance));
+    assert.ok(!steps.includes(meta === undefined ? "Resolve coverage issues" : "Capture fresh evidence"));
+    assert.ok(!noActions.includes(meta === undefined ? "Resolve coverage issues" : "Capture fresh evidence"));
     assert.doesNotMatch(noActions, /Keep checks passing/);
   }
 });
@@ -32,7 +37,7 @@ test("complete coverage retains existing recommendation and clean-report guidanc
   const complete = {...coverage, complete: true, issues: []};
   const steps = nextSteps({...report, coverage: complete});
   assert.match(steps, /1\. \*\*Finding 1:\*\* Read the guide\./);
-  assert.doesNotMatch(steps, /Resolve coverage issues/);
+  assert.doesNotMatch(steps, /Resolve coverage issues|Capture fresh evidence/);
   assert.match(nextSteps({...report, coverage: complete, findings: []}), /Keep checks passing/);
 });
 

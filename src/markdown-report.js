@@ -48,7 +48,9 @@ export function renderMarkdown(report) {
   lines.push("", "## Next steps", "");
   const available = report.findings.map((item, index) => ({ item, number: index + 1 })).filter(({item}) => item.recommendation);
   const actions = available.slice(0,12);
-  if (provisional) lines.push("Resolve coverage issues and scan again before using a gate.", "");
+  if (provisional) lines.push(status === "UNKNOWN"
+    ? "Capture fresh evidence with recorded coverage before using a gate."
+    : "Resolve coverage issues and scan again before using a gate.", "");
   if (!actions.length) {
     if (report.findings.length) lines.push("Review the observed findings; no specific recommendations were recorded.");
     else if (!provisional) lines.push("Keep checks passing and review changes regularly.");
