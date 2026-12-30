@@ -148,6 +148,16 @@ try {
   assert.equal(packed[0].version, expectedVersion);
   assert.equal(packed[0].filename, "veyrost-devkit-" + expectedVersion + ".tgz");
   assert.ok(packed[0].files.length > 0 && packed[0].files.length <= 2000);
+  // Checking only the files that survived in the public archive could silently
+  // accept an incomplete package (for example, an omitted shipped guide).
+  const checkoutPack = JSON.parse(run(npm, ["pack", "--json", "--dry-run", "--offline", "--ignore-scripts"], checkout));
+  assert.equal(checkoutPack.length, 1);
+  assert.ok(checkoutPack[0].files.length > 0 && checkoutPack[0].files.length <= 2000);
+  const packagePaths = (result) => result.files.map(file => file.path).sort();
+  const archivePaths = packagePaths(packed[0]);
+  const checkoutPaths = packagePaths(checkoutPack[0]);
+  assert.ok(archivePaths.length === checkoutPaths.length && archivePaths.every((item, index) => item === checkoutPaths[index]),
+    "public archive and checked-out commit must include the same package paths");
   for (const file of packed[0].files) {
     assert.ok(typeof file.path === "string" && !file.path.startsWith("/") && !/[\\:\x00-\x1f]/.test(file.path));
     assert.ok(file.path.split("/").every(part => part && part !== "." && part !== ".."));
@@ -209,7 +219,7 @@ try {
     package: { name: pkg.name, version: installed.version, files: packed[0].files.length, integrity: packed[0].integrity },
     node: process.version, npm: run(npm, ["--version"]).trim(), platform: process.platform,
     distribution: "public commit source archive; local offline pack/install",
-    lifecycleScripts: "disabled", installedVersionCommands: 2, installedHelpCommands: 2,
+    lifecycleScripts: "disabled", packagePathSetMatched: true, installedVersionCommands: 2, installedHelpCommands: 2,
     cleanSnapshots: 2, cleanComparisons: 1, sourceUnchanged: true
   }));
 } finally {
