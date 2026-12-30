@@ -14,7 +14,11 @@ test("configuration recovery and recorded provenance distinguish current and old
   assert.match(cliRef,/returns exit 2 before a report or snapshot is\s+published/);
   assert.match(cliRef,/Older versions may say only that the configuration is unavailable/);
   assert.match(reportGuide,/missing, blank or non-string recorded version/);
-  assert.match(reportGuide,/compact SVG scorecard additionally requires a short version token/);
+  assert.match(reportGuide,/Earlier compact SVG scorecards with provenance required a short\s+version token/);
+  assert.match(reportGuide,/longer snapshot-valid\s+version tokens on two footer lines/);
+  assert.match(reportGuide,/recorded tool version, also present in the accessible description/);
+  assert.match(reportGuide,/Invalid\s+or unsupported tokens remain `not available`/);
+  assert.match(reportGuide,/older scorecards may omit\s+provenance entirely/);
   assert.match(reportGuide,/do not edit the old report/);
 });
 for(const [entry, extra] of [["cli.js",[]],["review-cli.js",["snapshot"]]]) {

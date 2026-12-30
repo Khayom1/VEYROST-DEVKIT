@@ -59,9 +59,13 @@ time or installed tool version when an older artifact lacks that metadata.
 
 Recent terminal, Markdown and HTML renderers show `not available` for a
 missing, blank or non-string recorded version (translated in localized
-HTML). A compact SVG scorecard additionally requires a short version token
-for legibility. A normal version string is retained, not replaced with the
-version of the reader. If the version is unavailable, use the original
+HTML). Earlier compact SVG scorecards with provenance required a short
+version token for legibility. Newer renderers retain longer snapshot-valid
+version tokens on two footer lines: the capture time and the complete
+recorded tool version, also present in the accessible description. Invalid
+or unsupported tokens remain `not available`; older scorecards may omit
+provenance entirely. A normal version string is retained, not replaced
+with the version of the reader. If the version is unavailable, use the original
 artifact and capture a new observation when you need verified provenance;
 do not edit the old report to fill in the missing value.
 
