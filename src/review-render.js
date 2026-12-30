@@ -262,7 +262,10 @@ function coverageGroups(result, locale, versions) {
     return '<div class="snapshot-coverage"><h3 id="report-coverage-' + name + '" tabindex="-1">' + t(title) + "</h3><p>" + t("Captured:") + " " + htmlCaptureTime(generatedAt, locale) +
       "</p><p>" + t("Tool version:") + ' <span class="snapshot-tool-version">' +
       (versions[name] === undefined ? t("not available") : safeHtml(versions[name])) + "</span></p><p>" + summary + "</p>" +
-      earlyReportReturnLink(coverage.issues.length, locale) + issues + htmlCoverageIssueLimitNotice(coverage, locale) + "</div>";
+      earlyReportReturnLink(coverage.issues.length, locale) + issues + htmlCoverageIssueLimitNotice(coverage, locale) +
+      // A reader who jumped directly to Before can return without traversing
+      // the After evidence. The shared section-end link serves After.
+      (name === "before" ? reportReturnLink(locale) : "") + "</div>";
   }).join("");
 }
 const UNOBSERVED_CHECK_NOTE = "An unobserved check has no recorded result on that side; it is not zero points.";
@@ -425,7 +428,7 @@ function renderHtml(result, locale, versions) {
     ".comparison-finding{margin-block:0 16px}.comparison-finding p{margin:0 0 4px}" +
     "nav ul{display:flex;flex-wrap:wrap;gap:8px 20px;padding:0;list-style:none}nav a,.report-return,.comparison-jump{color:#9de6ff;text-underline-offset:.18em}" +
     "nav a:focus-visible,.report-return:focus-visible,.comparison-jump:focus-visible,h2:focus-visible,.snapshot-coverage h3:focus-visible{outline:2px solid #ffcb76;outline-offset:3px}@media(prefers-reduced-motion:reduce){*{animation:none}}" +
-    REPORT_NARROW_CSS + COMPARISON_TITLE_CSS + COMPARISON_OVERVIEW_CSS + REPORT_LIGHT_CSS + REPORT_PRINT_CSS + COMPARISON_ADVISORY_PRINT_CSS + "@media print{.snapshot-coverage h3{break-after:avoid}.comparison-jump{color:inherit;text-decoration:none}}" + htmlLocaleFontCss(locale) + "</style></head><body><main><h1" + titleName + ">" + titleMarkup + "</h1>" +
+    REPORT_NARROW_CSS + "@media screen{.snapshot-coverage h3[tabindex=\"-1\"]{scroll-margin-block-start:8px}}" + COMPARISON_TITLE_CSS + COMPARISON_OVERVIEW_CSS + REPORT_LIGHT_CSS + REPORT_PRINT_CSS + COMPARISON_ADVISORY_PRINT_CSS + "@media print{.snapshot-coverage h3{break-after:avoid}.comparison-jump{color:inherit;text-decoration:none}}" + htmlLocaleFontCss(locale) + "</style></head><body><main><h1" + titleName + ">" + titleMarkup + "</h1>" +
     "<p class=\"status\">" + htmlDecision(result, locale) + "</p><p>" + t("Exit {exit} · threshold {threshold}", { exit: result.exitCode, threshold: htmlThreshold(locale, result.failOn) }) +
     "</p>" + htmlScoreSummary(result.score, locale) +
     htmlReasons(result.reasons, locale) + (locale === "en" ? "" : '<p class="report-source-language">' + t("Raw findings, messages and identifiers remain in their original language.") + "</p>") +

@@ -102,6 +102,11 @@ test("direct snapshot navigation offers a return before long individual coverage
       const group=name=>html.split('<h3 id="report-coverage-'+name+'" tabindex="-1">')[1].split("</div>")[0];
       assert.ok(group(side).includes(early+"<ul>"));
       assert.ok(!group(side==="before"?"after":"before").includes(early));
+      const end='<a class="report-return" href="#report-contents">'+
+        safeHtml(htmlText(locale,"Back to contents"))+'</a>';
+      assert.ok(group("before").endsWith(end), locale + " returns after Before evidence");
+      assert.ok(!group("after").includes(end), locale + " does not duplicate the shared After return");
+      assert.ok(html.includes(group("after")+"</div>"+end), locale + " returns after After evidence");
     }
     assert.equal(JSON.stringify(result),original);
   }
