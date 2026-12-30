@@ -684,6 +684,10 @@ try {
               await page.waitForFunction(() => location.hash === "#report-contents");
               assert.equal(await page.locator(":focus").getAttribute("id"), "report-contents");
             }
+            // The last Return link focuses the contents heading, not its
+            // first link. Prove continued sequential keyboard navigation.
+            await page.keyboard.press("Tab");
+            assert.equal(await page.locator(":focus").getAttribute("href"), "#report-coverage");
           }
         }
         if (sample.comparison) {
