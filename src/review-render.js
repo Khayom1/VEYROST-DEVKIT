@@ -28,6 +28,13 @@ export function coverageNotice(report) {
   if (state === "UNKNOWN") return "INCOMPLETE / UNKNOWN coverage: this report has no verifiable coverage metadata.";
   return "INCOMPLETE: the score and findings describe only inspected evidence; do not use this report as a clean gate.";
 }
+// A retained overflow marker is not an additional filesystem failure or an
+// exact count of omitted issues. Keep evidence unchanged and explain the limit.
+export function coverageIssueLimitNotice(coverage) {
+  return coverage?.issues?.some(issue => issue.code === "MAX_ISSUES")
+    ? "The coverage issue list exceeded its retention limit. MAX_ISSUES replaces the last issue slot; the number of omitted issues is not recorded. Resolve underlying coverage problems and recapture."
+    : null;
+}
 // Give evidence more room on narrow screens while retaining semantic table layout.
 // At larger default text sizes, leave the whole page responsive and scroll only the tables.
 // The mixed breakpoint keeps ordinary 320px layouts unchanged while covering 200% default text.
@@ -245,6 +252,8 @@ function renderMarkdown(result) {
     if (coverage.issues.length) {
       for (const issue of coverage.issues) lines.push("- " + safeMarkdown(issue.code + " " + issue.path));
     } else lines.push("No coverage issues were recorded.");
+    const limitNotice = coverageIssueLimitNotice(coverage);
+    if (limitNotice) lines.push("", "> " + safeMarkdown(limitNotice));
     lines.push("");
   }
   for (const [key,title] of GROUPS) {

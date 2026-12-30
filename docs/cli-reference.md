@@ -271,6 +271,18 @@ All configurable limits are positive safe integers, except maxDepth which permit
 
 excludedDirectories contains directory names, not paths. Default exclusions .git, node_modules, coverage, dist and build remain in force; custom names add to them. ignorePatterns adds bounded patterns to the root .gitignore policy. Each configurable array permits at most 1,000 nonempty single-line strings of at most 1,024 characters. The bounded ignore matcher has a fixed 10,000,000-step safety budget; exceeding it produces MAX_IGNORE_STEPS and incomplete coverage. This is a declared local root-ignore policy, not a complete Git index/history implementation.
 
+A nested ignore file is not a second policy source. For example,
+`assets/.gitignore` containing `large.txt` does not exclude
+`assets/large.txt` from DevKit. Both are ordinary selected text files
+unless the supported root policy excludes them. With `maxFileBytes: 32`,
+an oversized `assets/large.txt` records `MAX_FILE_BYTES` and exit 4;
+an oversized nested `.gitignore` can itself record the same issue.
+Neither nested rule text nor its modification changes the effective root
+policy fingerprint. Use the declared scope, not Git's ignored-file list,
+when interpreting a capture. Keep original evidence and agree on any
+scope changes before recapturing both baseline and candidate; do not
+exclude a file merely to make a gate pass.
+
 Scanner configuration failOn accepts critical, high, medium, low or none. The compare command has its own --fail-on option and additionally accepts info. Thresholds do not change the coverage policy fingerprint.
 
 For example, an external configuration containing only `{"failOn":"none"}`
