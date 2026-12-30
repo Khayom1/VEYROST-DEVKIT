@@ -46,6 +46,7 @@ test("recorded zero and absent check evidence remain distinct in detailed report
     for(const format of ["text","markdown"]){
       const output=renderComparison(result,format);
       assert.equal(output.includes(note),missing,format);
+      assert.equal(output.includes("Capture both snapshots using the same check set and weights."), missing, format);
       assert.ok(output.includes("0/"+zero.possible+" REVIEW"));
     }
     for(const locale of HTML_LOCALES){

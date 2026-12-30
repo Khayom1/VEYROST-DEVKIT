@@ -285,7 +285,10 @@ function renderText(result, versions) {
     "Score: " + humanScoreChange(result.score),
     "Introduced " + result.counts.introduced + " · worsened " + result.counts.worsened +
       " · persisting " + result.counts.persisting + " · resolved " + result.counts.resolved + " · unobserved " + result.counts.unobserved];
-  if (result.reasons.length) lines.push("Reasons: " + result.reasons.join(", "));
+  if (result.reasons.length) {
+    lines.push("Reasons: " + result.reasons.map(safeTerminal).join(", "), "Why this comparison cannot pass:");
+    for (const reason of result.reasons) lines.push("  " + safeTerminal(reason) + ": " + comparisonReasonHelp(reason));
+  }
   lines.push("", ...snapshotProvenance(result, versions), "","Coverage:",...coverageLines(result).map(safeTerminal));
   for (const [key,title] of GROUPS) {
     lines.push("",title + " (" + result[key].length + ")" + (!result.comparable && ["introduced","worsened"].includes(key) ? " [PROVISIONAL]" : ""));
@@ -311,7 +314,10 @@ function renderMarkdown(result, versions) {
     const label = title + (!result.comparable && ["introduced","worsened"].includes(key) ? " (provisional)" : "");
     lines.push("| " + safeMarkdown(label) + " | " + result[key].length + " |");
   }
-  if (result.reasons.length) lines.push("","**Reasons:** " + result.reasons.map(safeMarkdown).join(", "));
+  if (result.reasons.length) {
+    lines.push("", "**Reasons:** " + result.reasons.map(safeMarkdown).join(", "), "", "**Why this comparison cannot pass:**", "");
+    for (const reason of result.reasons) lines.push("- " + safeMarkdown(reason) + ": " + safeMarkdown(comparisonReasonHelp(reason)));
+  }
   lines.push("", "## Snapshot provenance", "", ...snapshotProvenance(result, versions).map(line => "- " + safeMarkdown(line)), "", "## Coverage","");
   // Keep existing coverage details under their corresponding snapshot heading.
   for (const [name, title] of [["before", "Before snapshot"], ["after", "After snapshot"]]) {
@@ -357,10 +363,15 @@ const COMPARISON_REASON_HELP = new Map([
   ["TOOL_VERSION_MISMATCH", "The snapshots use different tool versions. Capture both with the same version."],
   ["CHECK_POLICY_MISMATCH", "The health checks or their weights differ. Capture both snapshots using the same check set and weights."],
 ]);
+// One reason-to-recovery mapping for all detailed presentations. The
+// decision, reason codes and aggregate/machine output remain unchanged.
+function comparisonReasonHelp(reason) {
+  return COMPARISON_REASON_HELP.get(reason) ?? "Unrecognized comparison reason.";
+}
 function htmlReasons(reasons, locale) {
   if (!reasons.length) return "";
   return '<p><strong>' + htmlUi(locale, "Why this comparison cannot pass:") + '</strong></p><ul class="comparison-reasons">' +
-    reasons.map((reason) => "<li>" + htmlUi(locale, COMPARISON_REASON_HELP.get(reason) ?? "Unrecognized comparison reason.") +
+    reasons.map((reason) => "<li>" + htmlUi(locale, comparisonReasonHelp(reason)) +
       " <code>" + htmlRaw(locale, reason, "") + "</code></li>").join("") + "</ul>";
 }
 // The comparison title includes the localized canonical gate result. At an
