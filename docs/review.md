@@ -78,6 +78,16 @@ an intact copy of the original evidence. A regular file is required, not
 a symbolic link. Preserve the trusted baseline and candidate roles: a
 missing original baseline cannot be repaired by using the candidate twice.
 
+If the operating system runs out of file handles while opening a saved
+snapshot (`EMFILE` or `ENFILE`), newer revisions report
+`no available file handles for input`. Older revisions can use the generic
+read-safety diagnostic. This is a local resource failure, not a failed
+digest or a finding about the original project. Close unused applications
+or files, then retry with the same trusted inputs in their original roles
+and a new output filename. Exit 2 and no saved comparison indicate that
+the review did not run to completion; do not substitute, edit, or recapture
+the original evidence merely to silence this error.
+
 A later file-operation failure is different from an initial path lookup.
 Newer revisions report `input could not be closed safely` if a validated
 snapshot cannot be closed normally. This still returns exit 2, with no

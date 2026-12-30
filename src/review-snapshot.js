@@ -234,7 +234,14 @@ export function readSnapshot(filename) {
       }
     }
     if (!beforePath.isFile() || beforePath.isSymbolicLink()) invalid("input must be a regular file, not a symbolic link");
-    descriptor = fs.openSync(absolute, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
+    try {
+      descriptor = fs.openSync(absolute, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
+    } catch (error) {
+      if (error?.code === "EMFILE" || error?.code === "ENFILE") {
+        invalid("no available file handles for input; close unused applications or files and retry");
+      }
+      throw error;
+    }
     const before = fs.fstatSync(descriptor);
     if (!before.isFile() || !sameFile(before, beforePath)) invalid("input changed while opening");
     if (before.size < 2 || before.size > MAX_SNAPSHOT_BYTES) invalid("input size must be between 2 bytes and 32 MiB");
