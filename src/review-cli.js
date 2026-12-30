@@ -139,6 +139,12 @@ export function parseReviewArgs(argv) {
       seen.add(field);
       result[field] = wantsJson ? "json" :
         requireValue(flag,equal < 0 ? argv[++index] : arg.slice(equal+1),equal < 0);
+      if (flag === "--format" && result.command === "inspect") {
+        // Use the same presentation aliases as the scanner and comparison.
+        // Canonicalize before locale and quiet-save validation.
+        if (result.format === "terminal") result.format = "text";
+        else if (result.format === "md") result.format = "markdown";
+      }
       if (flag === "--format" && result.command === "inspect" && !["text","json","markdown"].includes(result.format)) {
         throw new UsageError("Inspect format must be text (default), json (compact summary), or markdown. --json is a shortcut for --format json. Run veyrost-review inspect --help.");
       }
@@ -241,6 +247,7 @@ export function reviewHelp(command) {
       "",
       "Validates the file and prints capture time, recorded coverage, score and counts to stdout.",
       "Use --format TYPE: text (default), json (compact summary), or markdown.",
+      "Format aliases: terminal = text; md = markdown.",
       "--json is a shortcut for --format json, not the full snapshot. Specify the format only once.",
       "Markdown contains a compact heading, summary items and integrity caveat.",
       "Use --locale CODE for text or Markdown: " + REVIEW_LOCALE_LIST + " (default en; not with JSON).",
