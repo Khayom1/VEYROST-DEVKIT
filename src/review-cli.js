@@ -264,7 +264,7 @@ export function runReview(argv = process.argv.slice(2), io = process) {
     const before = readLabeledSnapshot(options.before, "BEFORE.json");
     const after = readLabeledSnapshot(options.after, "AFTER.json");
     const result = compareSnapshots(before,after,{failOn:options.failOn});
-    const output = validateOutputSize(renderComparison(result,options.format,options.locale));
+    const output = validateOutputSize(renderComparison(result,options.format,options.locale,{before:before.report.version,after:after.report.version}));
     if (options.output) io.stdout.write("Review written to " + safeTerminal(writeOutput(options.output,output)) + "\n");
     else io.stdout.write(output);
     return result.exitCode;

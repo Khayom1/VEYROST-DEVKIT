@@ -159,10 +159,12 @@ export function htmlCaptureTime(value, locale = "en") {
   return display === null ? htmlUi(locale, "not available") :
     '<time datetime="' + safeHtml(value) + '">' + safeHtml(display) + "</time>";
 }
-function snapshotProvenance(result) {
+function snapshotProvenance(result, versions) {
   // The comparison's argument order is authoritative, not timestamp order.
-  return ["Before snapshot captured: " + (captureTimeLabel(result.before.generatedAt) ?? "not available"),
-    "After snapshot captured: " + (captureTimeLabel(result.after.generatedAt) ?? "not available")];
+  return [["before", "Before"], ["after", "After"]].flatMap(([side, label]) => [
+    label + " snapshot captured: " + (captureTimeLabel(result[side].generatedAt) ?? "not available"),
+    label + " snapshot tool version: " + safeTerminal(versions[side] ?? "not available")
+  ]);
 }
 const REPORT_COUNT_FORMAT = new Intl.NumberFormat("en-US");
 export function displayReportCount(value) {
@@ -244,7 +246,7 @@ export function htmlCoverageIssueLimitNotice(coverage, locale) {
   const notice = coverageIssueLimitNotice(coverage);
   return notice ? '<p class="coverage-issue-limit">' + htmlUi(locale, notice) + "</p>" : "";
 }
-function coverageGroups(result, locale) {
+function coverageGroups(result, locale, versions) {
   const t = (key, values) => htmlUi(locale, key, values);
   return [["before", "Before snapshot"],["after", "After snapshot"]].map(([name,title]) => {
     const { coverage, generatedAt } = result[name];
@@ -258,21 +260,22 @@ function coverageGroups(result, locale) {
         bytes: coverageCount(coverage.counts.bytesRead, locale)
       });
     return '<div class="snapshot-coverage"><h3>' + t(title) + "</h3><p>" + t("Captured:") + " " + htmlCaptureTime(generatedAt, locale) +
-      "</p><p>" + summary + "</p>" + issues + htmlCoverageIssueLimitNotice(coverage, locale) + "</div>";
+      "</p><p>" + t("Tool version:") + ' <span class="snapshot-tool-version">' +
+      (versions[name] === undefined ? t("not available") : safeHtml(versions[name])) + "</span></p><p>" + summary + "</p>" + issues + htmlCoverageIssueLimitNotice(coverage, locale) + "</div>";
   }).join("");
 }
 const UNOBSERVED_CHECK_NOTE = "An unobserved check has no recorded result on that side; it is not zero points.";
 function hasUnobservedCheck(result) {
   return result.checks.some(check => check.before === null || check.after === null);
 }
-function renderText(result) {
+function renderText(result, versions) {
   const lines = ["VEYROST REVIEW — " + result.status.toUpperCase(),decision(result),
     "Exit code: " + result.exitCode + " · threshold: " + result.failOn,
     "Score: " + humanScoreChange(result.score),
     "Introduced " + result.counts.introduced + " · worsened " + result.counts.worsened +
       " · persisting " + result.counts.persisting + " · resolved " + result.counts.resolved + " · unobserved " + result.counts.unobserved];
   if (result.reasons.length) lines.push("Reasons: " + result.reasons.join(", "));
-  lines.push("", ...snapshotProvenance(result), "","Coverage:",...coverageLines(result).map(safeTerminal));
+  lines.push("", ...snapshotProvenance(result, versions), "","Coverage:",...coverageLines(result).map(safeTerminal));
   for (const [key,title] of GROUPS) {
     lines.push("",title + " (" + result[key].length + ")" + (!result.comparable && ["introduced","worsened"].includes(key) ? " [PROVISIONAL]" : ""));
     if (!result[key].length) lines.push("  " + (key === "resolved" && !result.comparable ? decision(result) : "None observed."));
@@ -288,7 +291,7 @@ function renderText(result) {
   lines.push("","Evidence digests detect accidental changes; they do not authenticate a scan.","");
   return lines.join("\n");
 }
-function renderMarkdown(result) {
+function renderMarkdown(result, versions) {
   const lines = ["# VEYROST review — " + result.status.toUpperCase(),"",decision(result),"",
     "**Exit code:** " + result.exitCode + " · **Threshold:** " + result.failOn,
     "**Score:** " + (result.score.provisional ? humanScoreChange(result.score) : result.score.before + " → " + result.score.after),"",
@@ -298,7 +301,7 @@ function renderMarkdown(result) {
     lines.push("| " + safeMarkdown(label) + " | " + result[key].length + " |");
   }
   if (result.reasons.length) lines.push("","**Reasons:** " + result.reasons.map(safeMarkdown).join(", "));
-  lines.push("", "## Snapshot provenance", "", ...snapshotProvenance(result).map(line => "- " + safeMarkdown(line)), "", "## Coverage","");
+  lines.push("", "## Snapshot provenance", "", ...snapshotProvenance(result, versions).map(line => "- " + safeMarkdown(line)), "", "## Coverage","");
   // Keep existing coverage details under their corresponding snapshot heading.
   for (const [name, title] of [["before", "Before snapshot"], ["after", "After snapshot"]]) {
     const coverage = result[name].coverage;
@@ -375,7 +378,7 @@ const COMPARISON_OVERVIEW_CSS = "@media screen and (max-width:calc(24em - 80px))
 // the browser to keep the closing note together with the preceding table row
 // rather than leaving the note alone on an otherwise empty final page.
 const COMPARISON_ADVISORY_PRINT_CSS = "@media print{main > p:last-child{break-before:avoid;break-inside:avoid}}";
-function renderHtml(result, locale = "en") {
+function renderHtml(result, locale, versions) {
   const t = (key, values) => htmlUi(locale, key, values);
   const displayStatus = locale === "en" ? result.status.toUpperCase() : htmlText(locale, result.status.toUpperCase());
   const title = t("VEYROST review — {status}", { status: displayStatus });
@@ -430,19 +433,20 @@ function renderHtml(result, locale = "en") {
     scrollableReportTable("occurrences", htmlText(locale, "Finding occurrences"), "<table><caption>" + t("Finding occurrences") + "</caption><thead><tr><th scope=\"col\">" + t("Classification") + "</th><th scope=\"col\">" + t("Count") + "</th></tr></thead><tbody>" + summary + "</tbody></table>", locale) +
     '<h2 id="report-coverage" tabindex="-1">' + t("Coverage") + '</h2>' +
     earlyReportReturnLink(result.before.coverage.issues.length + result.after.coverage.issues.length, locale) +
-    coverageGroups(result, locale) + back + sections +
+    coverageGroups(result, locale, versions) + back + sections +
     '<h2 id="report-checks" tabindex="-1">' + t("Check changes") + (result.comparable ? "" : t(" (provisional)")) + "</h2>" +
     checkConfidence + checkAbsence + scrollableReportTable("checks", htmlText(locale, "Before and after check results"), checkTable +
     '<caption>' + t("Before and after check results") + '</caption><thead><tr><th scope="col">' + t("Check") + '</th>' +
     "<th scope=\"col\">" + t("Before") + "</th><th scope=\"col\">" + t("After") + "</th><th scope=\"col\">" + t("Change") + "</th></tr></thead><tbody>" + checks +
     "</tbody></table>", locale) + back + "<p><small>" + t("Generated locally. Evidence digests detect accidental changes; they do not authenticate a scan. Scores are advisory.") + "</small></p></main></body></html>\n";
 }
-export function renderComparison(result, format = "text", locale = "en") {
+// Capture versions are presentation-only metadata; do not change the comparison JSON contract.
+export function renderComparison(result, format = "text", locale = "en", versions = {}) {
   if (format === "json") return JSON.stringify(result,null,2) + "\n";
-  if (format === "markdown" || format === "md") return renderMarkdown(result);
-  if (format === "html") return renderHtml(result, locale);
+  if (format === "markdown" || format === "md") return renderMarkdown(result, versions);
+  if (format === "html") return renderHtml(result, locale, versions);
   if (format === "summary") return renderTextSummary(result, decision(result));
   if (format === "summary-json") return renderJsonSummary(result);
-  if (format === "text" || format === "terminal") return renderText(result);
+  if (format === "text" || format === "terminal") return renderText(result, versions);
   throw new TypeError("Unsupported comparison format.");
 }
