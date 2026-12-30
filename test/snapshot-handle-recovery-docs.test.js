@@ -9,10 +9,13 @@ import {fileURLToPath} from "node:url";
 const guide=fs.readFileSync(new URL("../docs/review.md",import.meta.url),"utf8");
 const source=fs.readFileSync(new URL("../src/review-snapshot.js",import.meta.url),"utf8");
 const cli=fileURLToPath(new URL("../src/review-cli.js",import.meta.url));
-test("handle exhaustion recovery reuses the original snapshots after a local failure",t=>{
+for(const code of ["EMFILE","ESTALE"]) {
+test("snapshot "+code+" recovery reuses the original snapshots after a local failure",t=>{
   assert.match(guide,/\(`EMFILE` or `ENFILE`\), newer revisions report\s+`no available file handles for input`/);
   assert.match(guide,/not a failed\s+digest or a finding/);
   assert.match(guide,/retry with the same trusted inputs in their original roles/);
+  assert.match(guide,/stale input filesystem handle \(`ESTALE`\)/);
+  assert.match(guide,/not a digest mismatch,\s+malformed JSON diagnosis/);
   const root=fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()),"veyrost-handle-recovery-"));
   t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
   const project=fs.mkdirSync(path.join(root,"project"),{recursive:true});
@@ -34,7 +37,7 @@ test("handle exhaustion recovery reuses the original snapshots after a local fai
     const fs=require("node:fs"), original=fs.openSync;
     fs.openSync=function(filename,...args) {
       if(filename===${JSON.stringify(candidate)}) {
-        throw Object.assign(new Error("private raw detail "+filename),{code:"EMFILE"});
+        throw Object.assign(new Error("private raw detail "+filename),{code:${JSON.stringify(code)}});
       }
       return original.call(this,filename,...args);
     };
@@ -43,9 +46,12 @@ test("handle exhaustion recovery reuses the original snapshots after a local fai
   const rejected=run([...args,"--output","failed.json"],preload);
   assert.equal(rejected.status,2,rejected.stderr);
   assert.equal(rejected.stdout,"");
-  const specific=source.includes("no available file handles for input");
+  const message=code==="EMFILE"
+    ?"no available file handles for input; close unused applications or files and retry."
+    :"input storage reported a stale file handle; restore access to the intended snapshot and retry.";
+  const specific=source.includes(message.slice(0,-1));
   assert.equal(rejected.stderr,"VEYROST REVIEW: AFTER.json: Invalid snapshot: "+
-    (specific?"no available file handles for input; close unused applications or files and retry.":"input could not be read safely.")+"\n");
+    (specific?message:"input could not be read safely.")+"\n");
   assert.equal(fs.existsSync(path.join(root,"failed.json")),false);
   const recovered=run([...args,"--output","recovered.json"]);
   assert.equal(recovered.status,0,recovered.stderr);
@@ -54,3 +60,4 @@ test("handle exhaustion recovery reuses the original snapshots after a local fai
   assert.equal(comparison.exitCode,0);
   assert.deepEqual([fs.readFileSync(baseline),fs.readFileSync(candidate)],original);
 });
+}

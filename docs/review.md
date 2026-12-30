@@ -90,6 +90,16 @@ and a new output filename. Exit 2 and no saved comparison indicate that
 the review did not run to completion; do not substitute, edit, or recapture
 the original evidence merely to silence this error.
 
+A stale input filesystem handle (`ESTALE`) can occur during lookup,
+opening, reading or checking the snapshot again. Newer revisions report
+`input storage reported a stale file handle`; older revisions may report
+that the input could not be read safely. This is not a digest mismatch,
+malformed JSON diagnosis or verdict on the original project.
+Restore access to the intended trusted snapshot; use the same original
+before and after roles and a fresh output filename. Exit 2 means the
+comparison failed to complete. Do not replace the baseline with the
+candidate, edit evidence, or bypass filesystem restrictions to retry.
+
 A later file-operation failure is different from an initial path lookup.
 Newer revisions report `input could not be closed safely` if a validated
 snapshot cannot be closed normally. This still returns exit 2, with no
