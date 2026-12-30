@@ -23,3 +23,15 @@ test("recorded zero and 100 remain valid, with familiar rounding for valid fract
   assert.match(renderBadge(100, "A", {complete:true, issues:[]}), />100\/100 A<\/text>/);
   assert.match(renderBadge(88.4, "B", {complete:true, issues:[]}), />88\/100 B<\/text>/);
 });
+
+test("badge retains a visible outline, heading separation and text in forced colors", () => {
+  for (const coverage of [{complete:true,issues:[]}, {complete:false,issues:[]}, undefined]) {
+    const badge = renderBadge(80, "B", coverage);
+    assert.match(badge, /@media\(forced-colors:active\)\{\.badge-base,\.badge-heading\{fill:Canvas\}\.badge-divider,\.badge-border\{display:inline;stroke:CanvasText\}text\{fill:CanvasText\}\}/);
+    assert.match(badge, /<rect class="badge-border" x="\.5" y="\.5" width="259" height="31" rx="6\.5" fill="none" display="none"\/>/);
+    assert.match(badge, /<path class="badge-divider" d="M112 1V31" fill="none" display="none"\/>/);
+    assert.match(badge, /role="img" aria-label="[^"]+"/);
+    assert.match(badge, /VEYROST HEALTH<\/text>/);
+    assert.match(badge, coverage?.complete ? /80\/100 B<\/text>/ : coverage ? /INCOMPLETE<\/text>/ : /UNKNOWN<\/text>/);
+  }
+});

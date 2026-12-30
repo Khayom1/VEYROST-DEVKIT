@@ -124,16 +124,16 @@ The after snapshot should represent actual changes made after before. Repeated s
 | 3 | Unexpected internal error | Unexpected internal error | Unexpected internal error | Unexpected internal error |
 | 4 | Incomplete declared inspection | Incomplete evidence saved | Valid incomplete snapshot; summary printed or saved | Incomplete or incompatible evidence |
 
-If a review output pipe closes early (for example, when a downstream reader stops), the executable stops without a stack trace. It returns 1 if the review otherwise succeeded, or keeps the existing nonzero result (including 4 for incomplete evidence). Use a reader that consumes the full report for automation.
-
-If a terminal consumer closes the output pipe, an otherwise successful
+Terminal delivery is separate from the scan or review result. If a terminal consumer closes the output pipe, an otherwise successful
 review returns 1; a previously determined nonzero outcome is retained.
 That 1 does not by itself prove that findings met the threshold.
 Newer source revisions also handle output storage errors such as a full
 disk, an exhausted quota, a read-only destination or an I/O error:
 an otherwise successful review returns 2, and an already determined
-nonzero status remains unchanged. A bounded diagnostic is written to
-stderr when available. Older versions may handle these failures differently.
+nonzero status remains unchanged. Unexpected terminal stream errors
+return 3 when the command otherwise succeeded. A bounded diagnostic is
+written to stderr when available. Older versions may handle these failures
+differently.
 
 In either case the terminal output may be incomplete. In particular,
 exit 4 still means the evidence was incomplete or incompatible; a failure
@@ -144,7 +144,6 @@ Retain the original exit code and error, keep both input snapshots,
 and choose a fresh allowed output filename when repeating the same review.
 Do not change the finding threshold or suppress a nonzero code to obtain a
 successful-looking result.
-
 
 Incomplete has priority over finding thresholds and failOn none. A comparison never treats unobserved findings as confirmed resolved. Missing coverage in a legacy report is not evidence of a complete scan.
 

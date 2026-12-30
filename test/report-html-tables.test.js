@@ -109,7 +109,14 @@ test("long HTML findings have a return link before and after the list without ad
     const listEnd = html.indexOf("</ul>", headingEnd) + "</ul>".length;
     const section = html.slice(headingEnd, listEnd);
     assert.ok((section.match(/<li(?: |>)/g) || []).length >= 10, "fixture must contain a long list");
-    assert.ok(section.startsWith(link + "<ul>"), "return link is reachable before reading the long list");
+    assert.ok(section.startsWith(link), "return link is reachable before reading the long list");
+    const afterEarlyReturn = section.slice(link.length);
+    if (id === "report-findings") {
+      assert.match(afterEarlyReturn, /^<p class="finding-severity-summary"><strong>Observed findings by severity:<\/strong> [^<]+<\/p><ul>/);
+      assert.equal(html.split('class="finding-severity-summary"').length - 1, 1);
+    } else {
+      assert.ok(afterEarlyReturn.startsWith("<ul>"), "comparison list follows the early return link");
+    }
     assert.ok(html.startsWith(endLink, listEnd), "the original end link is preserved");
     assert.equal(html.split(classes).length - 1, 1, "no extra link is added to empty or short sections");
   }

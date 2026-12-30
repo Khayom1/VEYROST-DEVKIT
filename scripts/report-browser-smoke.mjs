@@ -52,12 +52,14 @@ async function checkEarlyReturn(context, file, id, coverageComparison = null) {
     assert.equal(await early.innerText(), "Back to contents");
     const bounds = await early.boundingBox();
     assert.ok(bounds && bounds.y >= 0 && bounds.y + bounds.height <= 680, "the return is onscreen before scrolling");
+    const listSuffix = coverageComparison === false ? " + p + ul" :
+      id === "report-findings" ? " + .finding-severity-summary + ul" : " + ul";
     const listSelector = coverageComparison === true ? ".snapshot-coverage ul > li" :
-      start + (coverageComparison === false ? " + p + ul > li" : " + ul > li");
+      start + listSuffix + " > li";
     const entries = page.locator(listSelector);
     assert.ok(await entries.count() >= 10, "the fixture has a long evidence list");
     const endSelector = coverageComparison === true ? ".snapshot-coverage" :
-      start + (coverageComparison === false ? " + p + ul" : " + ul");
+      start + listSuffix;
     const end = page.locator(endSelector + " + a.report-return:not(.report-return-early)");
     assert.equal(await end.getAttribute("href"), "#report-contents");
     assert.ok((await end.boundingBox()).y > 680, "the original return link is below the viewport");
@@ -83,7 +85,8 @@ async function checkPrintedFindings(context, file, id, extractPdfText) {
   const normalize = text => text.replace(/\s+/g, " ").trim();
   try {
     await page.goto(pathToFileURL(file).href, { waitUntil: "load", timeout: 15000 });
-    const entries = page.locator("#" + id + " + .report-return-early + ul > li");
+    const summary = id === "report-findings" ? " + .finding-severity-summary" : "";
+    const entries = page.locator("#" + id + " + .report-return-early" + summary + " + ul > li");
     const expected = (await entries.allInnerTexts()).map(normalize);
     assert.ok(expected.length >= 10, "the print fixture has multiple findings");
     await page.emulateMedia({ media: "print" });

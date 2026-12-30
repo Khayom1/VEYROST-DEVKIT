@@ -62,10 +62,12 @@ test("scan HTML exposes no findings as text and keeps real results in lists", (t
   const populated = scan(0);
   assert.match(populated, / · 1 findings?/);
   const expected = '<p class="finding-severity-summary"><strong>Observed findings by severity:</strong> Medium: 1</p>';
-  assert.ok(populated.includes(expected));
+  assert.ok(reportSection(populated, "findings").startsWith(expected));
+  assert.equal(populated.split(expected).length, 2);
   const populatedPartial = scan(4, "--config", budget);
   assert.match(populatedPartial, /INCOMPLETE:/);
-  assert.ok(populatedPartial.includes(expected));
+  assert.ok(reportSection(populatedPartial, "findings").startsWith(expected));
+  assert.equal(populatedPartial.split(expected).length, 2);
   assert.match(reportSection(populated, "findings"), /<ul><li><strong>MEDIUM — License missing<\/strong>.*<\/li><\/ul>$/);
   assert.match(reportSection(populated, "findings"), /<p><strong>Recommendation:<\/strong> Choose a license that matches the project&#39;s intended reuse\.<\/p>/);
 });

@@ -20,8 +20,13 @@ test("the package smoke creates its fixture under the canonical temporary parent
     }
     throw error;
   }
-  const temporary = createPackageTemporaryDirectory(alias);
-  assert.equal(path.dirname(temporary), fs.realpathSync(actual));
-  assert.equal(temporary, fs.realpathSync(temporary));
-  assert.match(path.basename(temporary), /^veyrost-package-smoke-/);
+  for (const [prefix, pattern] of [
+    [undefined, /^veyrost-package-smoke-/],
+    ["veyrost-source-install-", /^veyrost-source-install-/],
+  ]) {
+    const temporary = createPackageTemporaryDirectory(alias, prefix);
+    assert.equal(path.dirname(temporary), fs.realpathSync(actual));
+    assert.equal(temporary, fs.realpathSync(temporary));
+    assert.match(path.basename(temporary), pattern);
+  }
 });

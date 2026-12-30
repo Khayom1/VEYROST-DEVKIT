@@ -37,3 +37,25 @@ Check the selected command's help before using revision-dependent options.
 Do not delete installations or edit persistent PATH settings merely to
 diagnose a mismatch. Shell resolution paths and transcripts may reveal
 local directories; keep them private unless you intentionally share them.
+
+## Distinguish package installation from public archive verification
+
+The local package smoke test (`node scripts/package-smoke.mjs`) packs and
+installs the checkout without a network download. The separate
+`scripts/source-install-smoke.mjs` test downloads a public archive of the
+exact Git commit before packing and installing it locally in offline mode.
+It requires `DEVKIT_SOURCE_SHA` to match the checkout's HEAD; an unpublished
+or dirty checkout is not proof of a matching public archive.
+
+The newer smoke scripts create their disposable fixtures under the
+canonical system temporary directory, including when the configured
+temporary directory is a symbolic link. Their installation explicitly
+enables npm bin links for the fixture without changing the user's saved
+npm configuration. Both installed launchers are exercised. This keeps
+the test compatible with a symlinked temporary root without relaxing the
+scanner's refusal to write reports through symbolic-link destinations.
+
+A locally mocked archive can test extraction and the subsequent offline
+installation, but does not prove the live public archive was downloaded
+successfully. Record the precise test route and source commit; do not
+infer native Windows, macOS or Android compatibility from a POSIX run.
