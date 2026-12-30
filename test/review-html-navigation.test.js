@@ -31,13 +31,17 @@ test("comparison HTML supports round trips between contents and all section head
   assert.ok(nav.includes('<h2 id="report-contents" tabindex="-1">In this report</h2>'), "return target is the focusable contents heading");
   assert.equal(html.split('id="report-contents"').length - 1, 1, "contents target is unique");
   assert.deepEqual(ids, [
-    "report-coverage", "report-introduced", "report-worsened", "report-persisting",
+    "report-coverage", "report-coverage-before", "report-coverage-after", "report-introduced", "report-worsened", "report-persisting",
     "report-resolved", "report-unobserved", "report-checks",
   ]);
   for (const id of ids) {
     assert.equal(html.split('id="' + id + '"').length - 1, 1, id + " exists once");
-    assert.ok(html.includes('<h2 id="' + id + '" tabindex="-1">'), id + " targets a focusable heading");
+    const tag = id.startsWith("report-coverage-") ? "h3" : "h2";
+    assert.ok(html.includes("<" + tag + ' id="' + id + '" tabindex="-1">'), id + " targets a focusable heading");
   }
+  assert.ok(nav.includes('<a href="#report-coverage-before">Before snapshot</a>'));
+  assert.ok(nav.includes('<a href="#report-coverage-after">After snapshot</a>'));
+  assert.match(html,/\.snapshot-coverage h3:focus-visible/);
   const counts = JSON.parse(run("compare", snapshot, snapshot, "--format", "json").stdout).counts;
   const summary = html.match(/<table><caption>Finding occurrences<\/caption>([\s\S]*?)<\/table>/)?.[1];
   assert.ok(summary, "comparison includes the table of finding counts");
@@ -46,9 +50,10 @@ test("comparison HTML supports round trips between contents and all section head
   assert.deepEqual(tableLinks,
     ["introduced", "worsened", "persisting", "resolved", "unobserved"].filter(key => counts[key] > 0));
   const returns = '<a class="report-return" href="#report-contents">Back to contents</a>';
-  for (const [i, id] of ids.entries()) {
+  const sections = ids.filter(id => !id.startsWith("report-coverage-"));
+  for (const [i, id] of sections.entries()) {
     const start = html.indexOf('<h2 id="' + id + '"');
-    const end = i + 1 < ids.length ? html.indexOf('<h2 id="' + ids[i + 1] + '"') : html.length;
+    const end = i + 1 < sections.length ? html.indexOf('<h2 id="' + sections[i + 1] + '"') : html.length;
     assert.equal(html.slice(start, end).split(returns).length - 1, 1, id + " offers one return after its content");
   }
   assert.doesNotMatch(run("compare", snapshot, snapshot, "--format", "markdown").stdout, /Report contents|report-introduced|Back to contents/);

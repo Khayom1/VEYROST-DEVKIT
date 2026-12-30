@@ -52,6 +52,13 @@ test("HTML explains retained coverage overflow only in the affected capture, in 
     assert.ok(scanHtml.includes(markup));
     assert.match(scanHtml,/MAX_ISSUES: \./);
     const html=renderComparison(result,"html",locale);
+    for (const [side, label] of [["before", "Before snapshot"], ["after", "After snapshot"]]) {
+      const id = "report-coverage-" + side;
+      const translated = safeHtml(htmlText(locale, label));
+      assert.ok(html.includes('<a href="#' + id + '">' + translated + '</a>'));
+      assert.ok(html.includes('<h3 id="' + id + '" tabindex="-1">' + translated + '</h3>'));
+      assert.equal(html.split('id="' + id + '"').length, 2);
+    }
     const sections=html.split('<div class="snapshot-coverage">');
     assert.equal(sections.length,3);
     assert.ok(!sections[1].includes(markup));

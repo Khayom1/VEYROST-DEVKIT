@@ -98,7 +98,7 @@ function lightThemeCss(root) {
     within("small") + "{color:#42566d}" + within("th", "td") + "{border-color:#a4b3c4}" +
     within(".coverage", ".status") + "{background:#fff1d2;color:#382814;border-left-color:#8a5600}" +
     within("nav a", ".report-return", ".comparison-jump") + "{color:#155789}" +
-    within("nav a:focus-visible", ".report-return:focus-visible", ".comparison-jump:focus-visible", "h2:focus-visible") +
+    within("nav a:focus-visible", ".report-return:focus-visible", ".comparison-jump:focus-visible", "h2:focus-visible", ".snapshot-coverage h3:focus-visible") +
     "{outline-color:#0d5ca6}";
 }
 const SUPPORTS_THEME_CHOICE = "selector(body:has(#report-theme-light:checked))";
@@ -259,7 +259,7 @@ function coverageGroups(result, locale, versions) {
         discovered: coverageCount(coverage.counts.filesDiscovered, locale),
         bytes: coverageCount(coverage.counts.bytesRead, locale)
       });
-    return '<div class="snapshot-coverage"><h3>' + t(title) + "</h3><p>" + t("Captured:") + " " + htmlCaptureTime(generatedAt, locale) +
+    return '<div class="snapshot-coverage"><h3 id="report-coverage-' + name + '" tabindex="-1">' + t(title) + "</h3><p>" + t("Captured:") + " " + htmlCaptureTime(generatedAt, locale) +
       "</p><p>" + t("Tool version:") + ' <span class="snapshot-tool-version">' +
       (versions[name] === undefined ? t("not available") : safeHtml(versions[name])) + "</span></p><p>" + summary + "</p>" + issues + htmlCoverageIssueLimitNotice(coverage, locale) + "</div>";
   }).join("");
@@ -396,7 +396,7 @@ function renderHtml(result, locale, versions) {
     const heading = count ? '<a class="comparison-jump" href="#report-' + key + '">' + label + "</a>" : label;
     return '<tr><th scope="row">' + heading + "</th><td>" + count + "</td></tr>";
   }).join("");
-  const links = [["coverage","Coverage"], ...GROUPS, ["checks","Check changes"]].map(([key,title]) =>
+  const links = [["coverage","Coverage"], ["coverage-before","Before snapshot"], ["coverage-after","After snapshot"], ...GROUPS, ["checks","Check changes"]].map(([key,title]) =>
      '<li><a href="#report-' + key + '">' + t(title) + "</a></li>").join("");
   const back = reportReturnLink(locale);
   const sections = GROUPS.map(([key,title]) => '<section><h2 id="report-' + key + '" tabindex="-1">' + t(title) +
@@ -423,7 +423,7 @@ function renderHtml(result, locale, versions) {
     "li,p,td,th{overflow-wrap:anywhere}section{margin-top:32px}small{color:#c1cde0}" +
     ".comparison-finding{margin-block:0 16px}.comparison-finding p{margin:0 0 4px}" +
     "nav ul{display:flex;flex-wrap:wrap;gap:8px 20px;padding:0;list-style:none}nav a,.report-return,.comparison-jump{color:#9de6ff;text-underline-offset:.18em}" +
-    "nav a:focus-visible,.report-return:focus-visible,.comparison-jump:focus-visible,h2:focus-visible{outline:2px solid #ffcb76;outline-offset:3px}@media(prefers-reduced-motion:reduce){*{animation:none}}" +
+    "nav a:focus-visible,.report-return:focus-visible,.comparison-jump:focus-visible,h2:focus-visible,.snapshot-coverage h3:focus-visible{outline:2px solid #ffcb76;outline-offset:3px}@media(prefers-reduced-motion:reduce){*{animation:none}}" +
     REPORT_NARROW_CSS + COMPARISON_TITLE_CSS + COMPARISON_OVERVIEW_CSS + REPORT_LIGHT_CSS + REPORT_PRINT_CSS + COMPARISON_ADVISORY_PRINT_CSS + "@media print{.snapshot-coverage h3{break-after:avoid}.comparison-jump{color:inherit;text-decoration:none}}" + htmlLocaleFontCss(locale) + "</style></head><body><main><h1" + titleName + ">" + titleMarkup + "</h1>" +
     "<p class=\"status\">" + htmlDecision(result, locale) + "</p><p>" + t("Exit {exit} · threshold {threshold}", { exit: result.exitCode, threshold: htmlThreshold(locale, result.failOn) }) +
     "</p>" + htmlScoreSummary(result.score, locale) +

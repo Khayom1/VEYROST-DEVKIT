@@ -41,7 +41,7 @@ test("comparison HTML identifies both captured snapshots without exposing their 
     [after, before, afterTime, beforeTime, 4]
   ]) {
     const html = run(["compare", left, right, "--format", "html"], exit);
-    const sides = [...html.matchAll(/<h3>(Before snapshot|After snapshot)<\/h3><p>Captured: <time datetime="([^"]+)">([^<]+)<\/time><\/p>/g)];
+    const sides = [...html.matchAll(/<h3 id="report-coverage-(?:before|after)" tabindex="-1">(Before snapshot|After snapshot)<\/h3><p>Captured: <time datetime="([^"]+)">([^<]+)<\/time><\/p>/g)];
     assert.deepEqual(sides.map((match) => match.slice(1)), [
       ["Before snapshot", leftTime, leftTime.replace("T", " ").replace(/Z$/, " UTC")],
       ["After snapshot", rightTime, rightTime.replace("T", " ").replace(/Z$/, " UTC")]
