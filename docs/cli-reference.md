@@ -83,6 +83,13 @@ fields and exit codes, not the full snapshot or a comparison. For example, `cove
 the same text or JSON to a new file instead of printing it. Inspect never overwrites an existing
 file. It still exits 4 after saving a summary for a valid but incomplete snapshot.
 
+When inspection help lists format aliases, `--format terminal` is
+equivalent to `--format text`, and `--format md` to `--format markdown`;
+otherwise use the supported canonical value or default text. Both aliases
+retain the locale and quiet-save constraints of their canonical formats.
+Do not specify a second format selection. See
+[the version-aware examples](report-selection.md#explicit-one-snapshot-output-choices).
+
 | Compare option | Meaning |
 |---|---|
 | --format text | Terminal output; default (terminal alias supported) |

@@ -220,3 +220,40 @@ for(const partial of [false,true]){
     unchanged();
   });
 }
+
+for(const partial of [false,true]){
+  test(`documented inspect aliases preserve ${partial?"incomplete":"complete"} evidence and output rules`,t=>{
+    const {folder,run,unchanged}=setup(t,partial);
+    const status=partial?4:0,selected=partial?"after.json":"before.json";
+    const help=run(["inspect","--help"],0).stdout;
+    const aliases=help.includes("Format aliases: terminal = text; md = markdown.");
+    const expected=process.env.VEYROST_INSPECT_SHORT_ALIAS_DOCS_EXPECT;
+    if(expected!==undefined){
+      assert.ok(["0","1"].includes(expected));
+      assert.equal(aliases,expected==="1");
+    }
+    const base=["inspect",selected];
+    for(const [alias,canonical] of [["terminal","text"],["md","markdown"]]){
+      if(!aliases){
+        const refused=run([...base,"--format",alias,"--output","alias-not-written.md"],2);
+        assert.equal(refused.stdout,"");
+        assert.ok(!fs.existsSync(path.join(folder,"alias-not-written.md")));
+        continue;
+      }
+      const locale=["--locale","tg"];
+      const canonicalResult=run([...base,"--format",canonical,...locale],status).stdout;
+      assert.equal(run([...base,"--format",alias,...locale],status).stdout,canonicalResult);
+      const dest=alias+".txt";
+      const saved=run([...base,"--format",alias,...locale,"--output",dest,"--quiet-save"],status);
+      assert.equal(saved.stdout,"");
+      assert.equal(fs.readFileSync(path.join(folder,dest),"utf8"),canonicalResult);
+      for(const again of [canonical,"json"]){
+        const refused=run(["inspect","missing-input.json","--format",alias,"--format",again,"--output","not-written.txt"],2);
+        assert.equal(refused.stdout,"");
+        assert.match(refused.stderr,/more than once/);
+        assert.ok(!fs.existsSync(path.join(folder,"not-written.txt")));
+      }
+    }
+    unchanged();
+  });
+}

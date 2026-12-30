@@ -238,6 +238,21 @@ value is not listed. Both read the same existing local snapshot. A newer
 help line such as `Use --format TYPE: text (default), json (compact summary), or markdown.`
 advertises Markdown too, even if the literal two-word option is not printed.
 
+If the installed inspection help also advertises
+`Format aliases: terminal = text; md = markdown.`, these spellings are
+equivalent to the canonical values:
+
+```sh
+veyrost-review inspect before.json --format terminal
+veyrost-review inspect before.json --format md --output inspection.md
+```
+
+Use a new output file. On older revisions, use the advertised canonical
+`text` or `markdown` (or default text if neither is listed). The aliases
+select the same compact summary, not another evidence format. They count
+as the same single format selection; do not combine an alias with a
+canonical value or `--json`. A valid incomplete snapshot still exits 4.
+
 Only human text and compact Markdown accept `--locale CODE`, and
 only when that command's help lists the specific code. JSON is not
 localized. Choose either `--json` or `--format json`, not both, and do
