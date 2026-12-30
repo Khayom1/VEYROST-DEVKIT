@@ -258,6 +258,16 @@ If the effective scan policy changed because you selected a different configurat
 
 This only addresses a configuration difference. If the checkouts' root `.gitignore` policies or tool versions also differ, using the same configuration file alone does not make them compatible. If you no longer have the original baseline checkout, keep the comparison provisional; capturing the candidate twice is not a replacement.
 
+If two root ignore policies differ only in an unused pattern, both scans
+may complete with the same number of files and identical observed
+findings, but still report `POLICY_MISMATCH`. For example, compare
+a checkout whose root `.gitignore` contains `*.log` with one containing
+`*.tmp`, neither of which actually has matching files. Even the same
+external config cannot erase this scope difference. Do not edit
+historical capture metadata, change the checkout just to manufacture
+a passing comparison, or accept exit 4 as a pass. Keep the observed
+differences explicitly provisional.
+
 ### Recovering from a tool-version mismatch
 
 If a comparison reports `TOOL_VERSION_MISMATCH`, check which version produced each saved capture and which executable you are using now:
