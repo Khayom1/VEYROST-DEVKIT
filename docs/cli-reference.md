@@ -173,6 +173,25 @@ just to make an error disappear. Once the path is corrected, use a new
 output filename. The diagnostic does not repeat the selected path or the
 operating-system error text.
 
+### Recover from configuration storage errors
+
+During initial file lookup, newer source revisions distinguish
+`Configuration storage reported an I/O error. Restore access to the intended file before retrying.`
+from
+`Configuration storage reported a stale file handle. Restore access to the intended file before retrying.`
+(`EIO` and `ESTALE` respectively). Older revisions may report only
+`Configuration file is unavailable.` This is not a JSON syntax error or
+evidence that the configuration is absent. Both commands refuse the
+attempt with exit 2 and do not publish a new artifact.
+
+Restore normal access to the intended storage and verify the same regular
+JSON file before retrying with a fresh output name. If the default file
+was selected, ensure it is present before retrying; if an explicit file
+was selected, keep the same `--config` argument. Do not delete or replace
+the file, change scan limits, or use elevated privileges to bypass the
+failure. Retain prior evidence and confirm the recorded policy limits
+in the successful new capture.
+
 ### Recover from a configuration changed during reading
 
 If the scanner or snapshot command reports
