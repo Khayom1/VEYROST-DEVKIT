@@ -242,10 +242,8 @@ If the installed inspection help also advertises
 `Format aliases: terminal = text; md = markdown.`, these spellings are
 equivalent to the canonical values:
 
-```sh
-veyrost-review inspect before.json --format terminal
-veyrost-review inspect before.json --format md --output inspection.md
-```
+- `veyrost-review inspect before.json --format terminal`
+- `veyrost-review inspect before.json --format md --output inspection.md`
 
 Use a new output file. On older revisions, use the advertised canonical
 `text` or `markdown` (or default text if neither is listed). The aliases
