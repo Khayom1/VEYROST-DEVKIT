@@ -55,3 +55,12 @@ test("package documentation distinguishes real archive delivery from offline fix
   assert.match(section, /does not prove the live public archive was downloaded/);
   assert.match(section, /without relaxing the\s+scanner's refusal/);
 });
+
+test("source package documentation distinguishes matching path sets from matching individual bytes", () => {
+  const section = guide.split("## Distinguish package installation from public archive verification")[1].split("## ")[0];
+  assert.match(section, /same package paths as an offline dry run/);
+  assert.match(section, /SHA-256 of every packaged input file/);
+  assert.match(section, /omitted shipped guide fails the path-set check/);
+  assert.match(section, /not a claim that unshipped\s+files or an entire archive are byte-identical/);
+  assert.match(section, /installed launchers\s+must report the expected version/);
+});

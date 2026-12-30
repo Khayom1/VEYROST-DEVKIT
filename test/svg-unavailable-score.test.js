@@ -42,3 +42,26 @@ test("SVG visible score caption distinguishes withheld provisional evidence from
     assert.doesNotMatch(svg, /<text x="270" y="370"[^>]*>OUT OF 100<\/text>/);
   }
 });
+
+test("standalone scorecard has a low-ink, stationary print presentation without losing evidence", () => {
+  for (const [coverage, score] of [
+    [{complete:true, issues:[]},88],
+    [{complete:true, issues:[]},0],
+    [{complete:false, issues:[{code:"LIMIT"}]},88],
+    [undefined, undefined]
+  ]) {
+    const svg = renderSvg({...report, coverage, summary:{...report.summary,score}});
+    const style = svg.match(/<style>([^<]+)<\/style>/)[1];
+    const print = style.slice(style.indexOf("@media print{"));
+    assert.match(print, /^@media print\{\.score-background\{fill:none\}/);
+    assert.match(print, /text\{fill:#171717\}/);
+    assert.match(print, /\.score-frame,\.score-arc,\.score-track\{stroke:#171717\}/);
+    assert.match(print, /\.score-track\{stroke-width:4\}/);
+    assert.match(print, /\.score-decoration\{display:none\}/);
+    assert.match(print, /\.score-arc,\.pulse\{animation:none\}/);
+    assert.doesNotMatch(print, /visibility:visible|display:none[^}]*\}text/);
+    assert.match(svg, /<text class="score-provenance"/);
+    assert.match(svg, /<desc id="desc">/);
+    assert.equal(svg.includes('class="score-arc" visibility="hidden"'), score !== 88 || coverage?.complete !== true);
+  }
+});
