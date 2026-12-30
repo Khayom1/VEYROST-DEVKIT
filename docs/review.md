@@ -210,6 +210,28 @@ The relative configuration path above starts inside `project/`; the output and c
 
 "Complete" is scoped. Excluded directories, ignored entries, symbolic links and unsupported types are not inspected. Those policy exclusions have counters. A selected text file that is unreadable, invalid UTF-8, binary, concurrently changed, or over budget makes coverage incomplete. The same applies to traversal failures, invalid selected metadata and exhausted work budgets. A bounded issue list uses a MAX_ISSUES marker when further issues cannot be retained.
 
+### When the configuration itself consumes the byte budget
+
+A valid configuration can be loaded during preflight and still exceed the
+repository's `maxFileBytes` when the configuration file is admitted as
+a scanned input. For example, a repository containing only
+`veyrost.config.json` (64 bytes) can load its valid policy with
+`maxFileBytes: 32`, but `snapshot` saves incomplete evidence (exit 4)
+with `MAX_FILE_BYTES` at `veyrost.config.json`. That is different from
+an invalid configuration (exit 2, no new snapshot).
+
+Selecting an identical external copy with `--config` does not remove
+the original file from the repository's declared scope. Its bytes still
+need to fit the scan budgets. The external copy is separately bounded
+during preflight and is not itself an additional scanned file.
+
+For a trusted local project, keep the original evidence and configuration
+unchanged; save a copy outside the target with just the necessary
+resource limit raised. Capture again to a new output filename. Check
+`report.coverage.complete` in the new snapshot and retain the original
+incomplete capture; it cannot be repaired by a comparison threshold.
+Use the same effective scope and tool version throughout.
+
 Use an immutable checkout or a quiescent working tree for reproducible evidence. Metadata checks detect obvious concurrent changes; no portable filesystem walk can promise an atomic view of an actively changing tree.
 
 ### Recovering from a scope mismatch
