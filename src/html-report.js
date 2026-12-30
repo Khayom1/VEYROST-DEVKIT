@@ -53,10 +53,10 @@ export function renderHtml(report, locale = "en") {
     (!scoreAvailable ? t("Grade") + ": " + t("not available") :
       provisional ? t("Provisional score; grade not verified") :
       isRecordedGrade(s.grade) ? t("Grade") + " " + e(s.grade) : t("Grade") + ": " + t("not available")) +
-    "</small></p><p>" + t("{files} files enumerated · {passed}/{total} checks passed · {findings} findings", { files: coverageCount(s.filesScanned, locale), passed: coverageCount(s.checksPassed, locale), total: coverageCount(s.checksTotal, locale), findings: coverageCount(s.findings, locale) }) + "</p>" + severitySummary +
+    "</small></p><p>" + t("{files} files enumerated · {passed}/{total} checks passed · {findings} findings", { files: coverageCount(s.filesScanned, locale), passed: coverageCount(s.checksPassed, locale), total: coverageCount(s.checksTotal, locale), findings: coverageCount(s.findings, locale) }) + "</p>" +
     (locale === "en" ? "" : '<p class="report-source-language">' + t("Raw findings, messages and identifiers remain in their original language.") + "</p>") + contents + reportThemeChoice(locale) + coverage +
     '<h2 id="report-checks" tabindex="-1">' + sectionHeading("checks", "Checks") + '</h2>' +
     scrollableReportTable("checks", htmlText(locale, "Repository health checks"), '<table' + sectionDescription("checks") + '><caption>' + t("Repository health checks") + '</caption><thead><tr><th scope="col">' + t("Rule") + '</th><th scope="col">' + t("Status") + '</th><th scope="col">' + t("Points") + '</th></tr></thead><tbody>' + rows + "</tbody></table>", locale) + back +
     '<h2 id="report-findings" tabindex="-1">' + sectionHeading("findings", "Findings") + '</h2>' + earlyReportReturnLink(report.findings.length, locale) +
-    findings + back + "<p><small>" + t("Advisory results only. Not a security certification.") + "</small></p></main></body></html>";
+    severitySummary + findings + back + "<p><small>" + t("Advisory results only. Not a security certification.") + "</small></p></main></body></html>";
 }
