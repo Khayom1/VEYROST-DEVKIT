@@ -152,3 +152,22 @@ test("long HTML coverage has a return link at both ends, while short coverage ke
     }
   }
 });
+
+test("printed report tables and headings preserve readable page boundaries", t => {
+  const {root,project} = fixture(t);
+  const snapshot = path.join(root,"before.json");
+  run(review,"snapshot",project,"--output",snapshot);
+  for (const html of [
+    run(scanner,project,"--format","html"),
+    run(review,"compare",snapshot,snapshot,"--format","html")
+  ]) {
+    const print = html.match(/@media print\{@page\{margin:12mm\}[\s\S]*?\.comparison-finding\{margin-block-end:8pt\}\}/)?.[0];
+    assert.ok(print);
+    assert.match(print,/body\{color-scheme:light;[^}]*orphans:2;widows:2/);
+    assert.match(print,/h1,h2,h3,caption\{break-after:avoid\}/);
+    assert.match(print,/table\{table-layout:fixed;max-inline-size:100%\}/);
+    assert.match(print,/th,td\{border-color:#777;overflow-wrap:anywhere\}/);
+    assert.match(print,/thead\{display:table-header-group\}/);
+    assert.match(html, /@media screen[^>]*?\.report-table-scroll\{display:block;max-width:100%;overflow-x:auto\}/);
+  }
+});
