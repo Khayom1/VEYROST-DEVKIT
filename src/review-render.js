@@ -100,13 +100,22 @@ export function htmlCheckLabel(id, locale = "en") {
   if (!label) return htmlRaw(locale, id, "");
   return htmlUi(locale, label) + (label.toLowerCase() === id && locale === "en" ? "" : " <small>(" + htmlRaw(locale, id, "") + ")</small>");
 }
-export function htmlCaptureTime(value, locale = "en") {
-  if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)) return htmlUi(locale, "not available");
+function captureTimeLabel(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)) return null;
   const parsed = Date.parse(value);
   const canonical = Number.isFinite(parsed) && new Date(parsed).toISOString();
-  if (canonical !== value && canonical !== value.replace(/Z$/, ".000Z")) return htmlUi(locale, "not available");
-  const display = value.replace("T", " ").replace(/Z$/, " UTC");
-  return '<time datetime="' + safeHtml(value) + '">' + safeHtml(display) + "</time>";
+  if (canonical !== value && canonical !== value.replace(/Z$/, ".000Z")) return null;
+  return value.replace("T", " ").replace(/Z$/, " UTC");
+}
+export function htmlCaptureTime(value, locale = "en") {
+  const display = captureTimeLabel(value);
+  return display === null ? htmlUi(locale, "not available") :
+    '<time datetime="' + safeHtml(value) + '">' + safeHtml(display) + "</time>";
+}
+function snapshotProvenance(result) {
+  // The comparison's argument order is authoritative, not timestamp order.
+  return ["Before snapshot captured: " + (captureTimeLabel(result.before.generatedAt) ?? "not available"),
+    "After snapshot captured: " + (captureTimeLabel(result.after.generatedAt) ?? "not available")];
 }
 const REPORT_COUNT_FORMAT = new Intl.NumberFormat("en-US");
 export function displayReportCount(value) {
@@ -216,7 +225,7 @@ function renderText(result) {
     "Introduced " + result.counts.introduced + " · worsened " + result.counts.worsened +
       " · persisting " + result.counts.persisting + " · resolved " + result.counts.resolved + " · unobserved " + result.counts.unobserved];
   if (result.reasons.length) lines.push("Reasons: " + result.reasons.join(", "));
-  lines.push("","Coverage:",...coverageLines(result).map(safeTerminal));
+  lines.push("", ...snapshotProvenance(result), "","Coverage:",...coverageLines(result).map(safeTerminal));
   for (const [key,title] of GROUPS) {
     lines.push("",title + " (" + result[key].length + ")" + (!result.comparable && ["introduced","worsened"].includes(key) ? " [PROVISIONAL]" : ""));
     if (!result[key].length) lines.push("  " + (key === "resolved" && !result.comparable ? decision(result) : "None observed."));
@@ -242,7 +251,7 @@ function renderMarkdown(result) {
     lines.push("| " + safeMarkdown(label) + " | " + result[key].length + " |");
   }
   if (result.reasons.length) lines.push("","**Reasons:** " + result.reasons.map(safeMarkdown).join(", "));
-  lines.push("","## Coverage","");
+  lines.push("", "## Snapshot provenance", "", ...snapshotProvenance(result).map(line => "- " + safeMarkdown(line)), "", "## Coverage","");
   // Keep existing coverage details under their corresponding snapshot heading.
   for (const [name, title] of [["before", "Before snapshot"], ["after", "After snapshot"]]) {
     const coverage = result[name].coverage;

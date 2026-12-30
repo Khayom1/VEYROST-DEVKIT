@@ -268,6 +268,7 @@ export function readSnapshot(filename) {
     return snapshot;
   } catch (error) {
     if (error instanceof SnapshotError) throw error;
+    if (error?.code === "ESTALE") invalid("input storage reported a stale file handle; restore access to the intended snapshot and retry");
     throw new SnapshotError("Invalid snapshot: input could not be read safely.");
   } finally {
     if (descriptor !== null) {
