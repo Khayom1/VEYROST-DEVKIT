@@ -100,6 +100,18 @@ before and after roles and a fresh output filename. Exit 2 means the
 comparison failed to complete. Do not replace the baseline with the
 candidate, edit evidence, or bypass filesystem restrictions to retry.
 
+An input storage I/O error (`EIO`) is a failure to obtain reliable saved
+evidence, not a finding about the scanned project. Revisions with a
+specific diagnostic report `input storage reported an I/O error`; older
+revisions may use the generic read-safety diagnostic. Check storage
+health and restore normal access to the intended evidence or recover an
+intact trusted copy. If a comparison names `AFTER.json`, retain the
+original before snapshot and retry with the intended candidate in the
+same role; the reverse applies to `BEFORE.json`. Use a fresh output name.
+A failed read returns exit 2 without a new comparison report; it does
+not establish that the digest is wrong. Do not recapture the current
+checkout as a replacement for historic evidence, or bypass restrictions.
+
 A later file-operation failure is different from an initial path lookup.
 Newer revisions report `input could not be closed safely` if a validated
 snapshot cannot be closed normally. This still returns exit 2, with no

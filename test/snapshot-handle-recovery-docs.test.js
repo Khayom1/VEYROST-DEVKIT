@@ -9,13 +9,15 @@ import {fileURLToPath} from "node:url";
 const guide=fs.readFileSync(new URL("../docs/review.md",import.meta.url),"utf8");
 const source=fs.readFileSync(new URL("../src/review-snapshot.js",import.meta.url),"utf8");
 const cli=fileURLToPath(new URL("../src/review-cli.js",import.meta.url));
-for(const code of ["EMFILE","ESTALE"]) {
+for(const code of ["EMFILE","ESTALE","EIO"]) {
 test("snapshot "+code+" recovery reuses the original snapshots after a local failure",t=>{
   assert.match(guide,/\(`EMFILE` or `ENFILE`\), newer revisions report\s+`no available file handles for input`/);
   assert.match(guide,/not a failed\s+digest or a finding/);
   assert.match(guide,/retry with the same trusted inputs in their original roles/);
   assert.match(guide,/stale input filesystem handle \(`ESTALE`\)/);
   assert.match(guide,/not a digest mismatch,\s+malformed JSON diagnosis/);
+  assert.match(guide,/input storage I\/O error \(`EIO`\)/);
+  assert.match(guide,/does\s+not establish that the digest is wrong/);
   const root=fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()),"veyrost-handle-recovery-"));
   t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
   const project=fs.mkdirSync(path.join(root,"project"),{recursive:true});
@@ -48,7 +50,9 @@ test("snapshot "+code+" recovery reuses the original snapshots after a local fai
   assert.equal(rejected.stdout,"");
   const message=code==="EMFILE"
     ?"no available file handles for input; close unused applications or files and retry."
-    :"input storage reported a stale file handle; restore access to the intended snapshot and retry.";
+    :code==="ESTALE"
+      ?"input storage reported a stale file handle; restore access to the intended snapshot and retry."
+      :"input storage reported an I/O error; check storage health and restore access to the intended snapshot before retrying.";
   const specific=source.includes(message.slice(0,-1));
   assert.equal(rejected.stderr,"VEYROST REVIEW: AFTER.json: Invalid snapshot: "+
     (specific?message:"input could not be read safely.")+"\n");
