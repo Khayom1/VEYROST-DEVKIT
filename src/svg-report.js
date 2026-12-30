@@ -29,17 +29,17 @@ export function renderSvg(report) {
   const provenance = "Captured UTC: " + recordedCaptureTime(report.generatedAt) + " · Tool version: " + version;
   // The card is one accessible image. Include the visible footer's recorded
   // counts in its description, retaining unavailable fields rather than zero.
-  const files = coverageCount(report.summary.filesScanned);
   const passed = coverageCount(report.summary.checksPassed);
   const total = coverageCount(report.summary.checksTotal);
-  // A compact card should not imply that every enumerated file was read.
-  // Older reports without coverage counts retain the recorded summary count.
+  // Read and enumerated counters must come from the same coverage record.
+  // Do not manufacture a ratio by using a conflicting legacy summary count.
   const counts = report.coverage?.counts;
-  const hasReadEvidence = counts !== null && typeof counts === "object";
+  const hasReadEvidence = counts !== null && typeof counts === "object" && !Array.isArray(counts);
+  const files = coverageCount(hasReadEvidence ? counts.filesDiscovered : report.summary.filesScanned);
   const read = coverageCount(counts?.filesRead);
-  const fileLine = hasReadEvidence ? read + "/" + files + " FILES READ" : files + " FILES";
-  const countDescription = ". Files enumerated: " + files + ". " +
-    (hasReadEvidence ? "Files read: " + read + ". " : "") +
+  const fileLine = hasReadEvidence ? read + "/" + files + " FILES READ" : files + " FILES ENUMERATED";
+  const countDescription = ". Files enumerated: " + files + ". Files read: " +
+    (hasReadEvidence ? read : "not available") + ". " +
     "Checks passed: " + passed + " of " + total + ". Generated locally.";
   const label = complete ? (verifiedScore ? (gradeAvailable ? escapeHtml(report.summary.label || "Repository health") : "GRADE UNAVAILABLE") : "SCORE UNAVAILABLE") : status === "UNKNOWN" ? "UNKNOWN COVERAGE" : "INCOMPLETE SCAN";
   const issueLimitNotice = coverageIssueLimitNotice(report.coverage);

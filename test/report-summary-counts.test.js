@@ -20,7 +20,7 @@ test("human report summaries distinguish unavailable counts from recorded zero",
     assert.match(md,/Files enumerated \| not available/);
     assert.match(md,/Checks passed \| not available\/not available/);
     assert.match(md,/Findings \| not available/);
-    assert.match(svg,/not available FILES · not available\/not available CHECKS PASSED/);
+    assert.match(svg,/not available FILES ENUMERATED · not available\/not available CHECKS PASSED/);
     assert.doesNotMatch(text+md+svg,/private-marker|NaN|undefined/);
     for(const lang of HTML_LOCALES){
       const html=renderHtml(fixture,lang);
@@ -35,7 +35,7 @@ test("human report summaries distinguish unavailable counts from recorded zero",
     checksTotal:0,findings:0,severity:{critical:0,high:0}}};
   assert.match(formatTerminal(fixture),/Findings: 0 \(0 high\/critical\)/);
   assert.match(renderMarkdown(fixture),/Files enumerated \| 0/);
-  assert.match(renderSvg(fixture),/0 FILES · 0\/0 CHECKS PASSED/);
+  assert.match(renderSvg(fixture),/0 FILES ENUMERATED · 0\/0 CHECKS PASSED/);
 });
 
 test("SVG description exposes the same recorded counts as the visible footer",()=>{
@@ -48,10 +48,10 @@ test("SVG description exposes the same recorded counts as the visible footer",()
     const svg=renderSvg(fixture);
     const desc=svg.match(/<desc id="desc">([^<]+)<\/desc>/)[1];
     const expected=counts.filesScanned===0 ?
-      "Files enumerated: 0. Checks passed: 0 of 0. Generated locally." :
+      "Files enumerated: 0. Files read: not available. Checks passed: 0 of 0. Generated locally." :
       counts.filesScanned===1234 ?
-        "Files enumerated: 1,234. Checks passed: 7 of 9. Generated locally." :
-        "Files enumerated: not available. Checks passed: not available of not available. Generated locally.";
+        "Files enumerated: 1,234. Files read: not available. Checks passed: 7 of 9. Generated locally." :
+        "Files enumerated: not available. Files read: not available. Checks passed: not available of not available. Generated locally.";
     assert.ok(desc.includes(expected),desc);
     assert.doesNotMatch(desc,/private-marker|undefined|NaN/);
   }

@@ -35,10 +35,10 @@ test("SVG report and badge contain accessible labels and bounded values",()=>{
   const complete = { complete: true, issues: [] };
   const svg = renderSvg({ ...sample, coverage: complete });
   assert.match(svg, /role="img" aria-labelledby="title" aria-describedby="desc"/);
-  assert.match(svg, /<title id="title">VEYROST-DEVKIT health score<\/title><desc id="desc">Repository health score 88 out of 100, grade B\. Captured UTC: 2026-11-11T10:00:00\.000Z · Tool version: not available\. Files enumerated: 12\. Checks passed: 4 of 5\. Generated locally\.<\/desc>/);
+  assert.match(svg, /<title id="title">VEYROST-DEVKIT health score<\/title><desc id="desc">Repository health score 88 out of 100, grade B\. Captured UTC: 2026-11-11T10:00:00\.000Z · Tool version: not available\. Files enumerated: 12\. Files read: not available\. Checks passed: 4 of 5\. Generated locally\.<\/desc>/);
   const incomplete = renderSvg(sample);
   assert.match(incomplete, /<title id="title">Unknown coverage: VEYROST-DEVKIT health scorecard<\/title>/);
-  assert.match(incomplete, /<desc id="desc">UNKNOWN coverage\. Provisional observed score 88 out of 100\. No verified grade was assigned\. Captured UTC: 2026-11-11T10:00:00\.000Z · Tool version: not available\. Files enumerated: 12\. Checks passed: 4 of 5\. Generated locally\.<\/desc>/);
+  assert.match(incomplete, /<desc id="desc">UNKNOWN coverage\. Provisional observed score 88 out of 100\. No verified grade was assigned\. Captured UTC: 2026-11-11T10:00:00\.000Z · Tool version: not available\. Files enumerated: 12\. Files read: not available\. Checks passed: 4 of 5\. Generated locally\.<\/desc>/);
   assert.match(renderBadge(140,"A"),/recorded score not available/);
 });
 
@@ -96,5 +96,25 @@ test("SVG coverage footer distinguishes recorded reads, zero and unavailable",()
     assert.ok(svg.includes(label+"/12 FILES READ"));
     assert.ok(svg.includes("Files enumerated: 12. Files read: "+label+"."));
     assert.match(svg,/No verified grade was assigned/);
+  }
+});
+
+test("SVG uses one source for file counts and clearly labels legacy enumeration",()=>{
+  const cases=[
+    [{filesRead:2,filesDiscovered:3},"2/3 FILES READ","Files enumerated: 3. Files read: 2."],
+    [{filesRead:0},"0/not available FILES READ","Files enumerated: not available. Files read: 0."],
+    [{filesDiscovered:3},"not available/3 FILES READ","Files enumerated: 3. Files read: not available."],
+    [undefined,"12 FILES ENUMERATED","Files enumerated: 12. Files read: not available."],
+    [[],"12 FILES ENUMERATED","Files enumerated: 12. Files read: not available."]
+  ];
+  for(const [counts,footer,description] of cases){
+    const report={...sample,coverage:{complete:false,issues:[],counts}};
+    const before=JSON.stringify(report);
+    const svg=renderSvg(report);
+    assert.ok(svg.includes(footer),footer);
+    assert.ok(svg.includes(description),description);
+    assert.doesNotMatch(svg,/2\/12 FILES READ/);
+    assert.match(svg,/No verified grade was assigned/);
+    assert.equal(JSON.stringify(report),before);
   }
 });
