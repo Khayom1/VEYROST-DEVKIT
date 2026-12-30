@@ -702,8 +702,17 @@ try {
             const firstJump = summary.getByRole("link").first();
             const target = await firstJump.getAttribute("href");
             assert.equal(target, "#report-introduced", "the first nonempty classification can be reached");
-            // Focus is currently on the first of seven links in the contents.
-            for (let i = 0; i < 7; i += 1) await page.keyboard.press("Tab");
+            // Focus is on the first contents link. Visit and verify every
+            // remaining link in order, including direct Before/After coverage.
+            const navigation = page.getByRole("navigation", { name: "Report contents" });
+            const contentsLinks = navigation.getByRole("link");
+            assert.equal(await contentsLinks.count(), 9);
+            assert.equal(await page.locator(":focus").getAttribute("href"), await contentsLinks.first().getAttribute("href"));
+            for (const link of (await contentsLinks.all()).slice(1)) {
+              await page.keyboard.press("Tab");
+              assert.equal(await page.locator(":focus").getAttribute("href"), await link.getAttribute("href"));
+            }
+            await page.keyboard.press("Tab");
             const colors = page.getByRole("group", { name: "Report colors" });
             assert.equal(await page.locator(":focus").getAttribute("id"), "report-theme-system");
             await page.keyboard.press("ArrowRight");
