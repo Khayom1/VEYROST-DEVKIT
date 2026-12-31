@@ -75,6 +75,10 @@ export function loadConfig(root, explicitPath = null) {
         throw new ConfigurationError("Configuration storage reported an I/O error. Restore access to the intended file before retrying.");
       case "ESTALE":
         throw new ConfigurationError("Configuration storage reported a stale file handle. Restore access to the intended file before retrying.");
+      case "ETIMEDOUT":
+        throw new ConfigurationError("Configuration storage did not respond in time. Restore access to the intended file before retrying.");
+      case "ENOTCONN":
+        throw new ConfigurationError("Configuration storage is disconnected. Restore access to the intended file before retrying.");
       default:
         throw new ConfigurationError("Configuration file is unavailable.");
     }
