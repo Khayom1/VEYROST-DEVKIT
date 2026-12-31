@@ -22,6 +22,15 @@ export function humanScoreChange(score) {
   return pair + " (" + delta + ")";
 }
 
+// Project the same aggregate counters as compact JSON; confidence follows the
+// comparison, not the score or finding threshold.
+function checkChangesSummary(result, locale) {
+  return reviewText(locale, result.comparable
+    ? "Check changes: regressions {regressions} · improvements {improvements}"
+    : "Observed check changes (provisional): regressions {regressions} · improvements {improvements}",
+  { regressions: result.counts.checkRegressions, improvements: result.counts.checkImprovements });
+}
+
 function localizedTextSummary(result, locale) {
   const t = (key, values) => reviewText(locale, key, values);
   const { score, counts, before, after, reasons } = result;
@@ -53,6 +62,7 @@ function localizedTextSummary(result, locale) {
     t(score.provisional ? "Observed scores (provisional)" : "Health score") +
       `: ${score.before} → ${score.after}` + (score.provisional ? " [PROVISIONAL] — " + t("This is not a verified score change.") : " (" + delta + ")"),
     occurrenceLabels.map(([key, label]) => t(label) + ": " + counts[key]).join(" · "),
+    checkChangesSummary(result, locale),
     ...(reasons.length ? [t("Why this comparison cannot pass:") + " " + reasons.join(", ")] : []),
     cover("Before snapshot", before),
     ...(coverageIssueLimitNotice(before.coverage) ? [t("Before snapshot") + ": " + t(coverageIssueLimitNotice(before.coverage))] : []),
@@ -73,6 +83,7 @@ export function renderTextSummary(result, decision, locale = "en") {
     `Exit code: ${result.exitCode} · threshold: ${result.failOn}`,
     "Score: " + humanScoreChange(score),
     `Introduced ${counts.introduced} · worsened ${counts.worsened} · persisting ${counts.persisting} · resolved ${counts.resolved} · unobserved ${counts.unobserved}`,
+    checkChangesSummary(result, locale),
     ...(reasons.length ? ["Reasons: " + reasons.join(", ")] : []),
     "Before coverage: " + coverageSummary(before.coverage),
     ...(coverageIssueLimitNotice(before.coverage) ? ["Before coverage notice: " + coverageIssueLimitNotice(before.coverage)] : []),
