@@ -170,3 +170,25 @@ test("synchronous scanner stdout failure retains scan status and saved evidence"
     }
   }
 });
+
+test("synchronous diagnostic delivery failure preserves usage exit and never retries", t => {
+  const cwd=fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()),"veyrost-stderr-sync-"));
+  t.after(()=>fs.rmSync(cwd,{recursive:true,force:true}));
+  const syncWrapper=[
+    'import {pathToFileURL} from "node:url";',
+    'let attempts=0;',
+    'process.stderr.write = () => { attempts++; throw Object.assign(new Error("synthetic-private-diagnostic"), {code:process.env.FIXTURE_STREAM_ERROR}); };',
+    'process.on("exit",()=>process.stdout.write(String(attempts)));',
+    'await import(pathToFileURL(process.argv[1]));'
+  ].join("\n");
+  for(const code of ["EPIPE","EIO","EINVAL"]){
+    for(const [cli,args] of [[scanner,["--unknown-option"]],[review,["inspect","missing.json"]],[review,["--unknown-option"]]]){
+      const result=spawnSync(process.execPath,["--input-type=module","-e",syncWrapper,"--",cli,...args],
+        {cwd,env:{...process.env,FIXTURE_STREAM_ERROR:code},encoding:"utf8",timeout:10000});
+      assert.ifError(result.error);assert.equal(result.signal,null);
+      assert.equal(result.status,2,result.stderr);
+      assert.equal(result.stdout,"1");
+      assert.equal(result.stderr,"");
+    }
+  }
+});
