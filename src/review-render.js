@@ -191,6 +191,12 @@ export function reportReadCount(counts, locale = "en") {
 export function reportPassedCount(summary, locale = "en") {
   return boundedPartCount(summary.checksPassed, summary.checksTotal, locale);
 }
+// Missing or contradictory empty detail must not be presented as a clean list.
+// Retain the recorded summary independently; do not infer counts or repair JSON.
+export function findingListUnavailable(report) {
+  return !Array.isArray(report.findings) ||
+    (report.findings.length === 0 && Number.isSafeInteger(report.summary.findings) && report.summary.findings > 0);
+}
 // A known nonnegative severity subtotal cannot exceed the recorded
 // total findings. Do not repair either counter or infer absent buckets.
 export function inconsistentSeverityCounts(summary) {

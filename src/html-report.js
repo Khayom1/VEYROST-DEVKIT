@@ -1,5 +1,5 @@
 import { isRecordedGrade } from "./score-explain.js";
-import { safeHtml as e, htmlUi, htmlRaw, htmlCoverageIssueLimitNotice, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, reportPassedCount, inconsistentSeverityCounts, recordedCheckEvidence, earlyReportReturnLink, htmlCaptureTime, htmlCheckLabel, scrollableReportTable, REPORT_NARROW_CSS, REPORT_LIGHT_CSS, REPORT_PRINT_CSS, reportReturnLink, reportThemeChoice } from "./review-render.js";
+import { safeHtml as e, htmlUi, htmlRaw, htmlCoverageIssueLimitNotice, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, reportPassedCount, inconsistentSeverityCounts, findingListUnavailable, recordedCheckEvidence, earlyReportReturnLink, htmlCaptureTime, htmlCheckLabel, scrollableReportTable, REPORT_NARROW_CSS, REPORT_LIGHT_CSS, REPORT_PRINT_CSS, reportReturnLink, reportThemeChoice } from "./review-render.js";
 import { htmlText, htmlDocumentLanguage, htmlLocaleFontCss } from "./html-locale.js";
 // Devanagari's local print metrics can put a short closing note on its own
 // sheet. Keep the reader's text size/line height and finding separation;
@@ -8,6 +8,8 @@ const HINDI_SCAN_PRINT_CSS = "@media print{#report-findings ~ ul > li > p{margin
 export function renderHtml(report, locale = "en") {
   const t = (key, values) => htmlUi(locale, key, values);
   const s = report.summary;
+  const unavailableFindings = findingListUnavailable(report);
+  const recordedFindings = Array.isArray(report.findings) ? report.findings : [];
   const severities = inconsistentSeverityCounts(s) ? [t("not available")] : ["Critical", "High", "Medium", "Low", "Info"].flatMap((label) => {
     const count = s.severity?.[label.toLowerCase()];
     return Number.isSafeInteger(count) && count > 0 ? [t(label) + ": " + count] : [];
@@ -30,7 +32,7 @@ export function renderHtml(report, locale = "en") {
     const status = evidence.status === "pass" ? "Passed" : evidence.status === "review" ? "Review" : "not available";
     return "<tr><th scope=\"row\">" + htmlCheckLabel(c.id, locale) + "</th><td>" + t(status) + "</td><td>" + e(evidence.score) + "</td></tr>";
   }).join("");
-  const findings = report.findings.length ? "<ul" + sectionDescription("findings") + ">" + report.findings.map((f) =>
+  const findings = unavailableFindings ? "<p>" + t("Findings") + ": " + t("not available") + "</p>" : recordedFindings.length ? "<ul" + sectionDescription("findings") + ">" + recordedFindings.map((f) =>
     "<li><strong>" + htmlRaw(locale, f.severity.toUpperCase() + " — " + f.title) + "</strong><p>" + htmlRaw(locale, f.message) + "</p><small>" +
     htmlRaw(locale, (f.location?.file || "repository") + (f.location?.line ? ":" + f.location.line : ""), "") + "</small>" +
     (f.recommendation ? "<p><strong>" + t("Recommendation:") + "</strong> " + htmlRaw(locale, f.recommendation) + "</p>" : "") + "</li>"
@@ -69,6 +71,6 @@ export function renderHtml(report, locale = "en") {
     (locale === "en" ? "" : '<p class="report-source-language">' + t("Raw findings, messages and identifiers remain in their original language.") + "</p>") + contents + reportThemeChoice(locale) + coverage +
     '<h2 id="report-checks" tabindex="-1">' + sectionHeading("checks", "Checks") + '</h2>' +
     scrollableReportTable("checks", htmlText(locale, "Repository health checks"), '<table' + sectionDescription("checks") + '><caption>' + t("Repository health checks") + '</caption><thead><tr><th scope="col">' + t("Rule") + '</th><th scope="col">' + t("Status") + '</th><th scope="col">' + t("Points") + '</th></tr></thead><tbody>' + rows + "</tbody></table>", locale) + back +
-    '<h2 id="report-findings" tabindex="-1">' + sectionHeading("findings", "Findings") + '</h2>' + earlyReportReturnLink(report.findings.length, locale) +
+    '<h2 id="report-findings" tabindex="-1">' + sectionHeading("findings", "Findings") + '</h2>' + earlyReportReturnLink(recordedFindings.length, locale) +
     severitySummary + findings + back + "<p><small>" + t("Advisory results only. Not a security certification.") + "</small></p></main></body></html>";
 }

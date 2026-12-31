@@ -1,5 +1,5 @@
 import { isRecordedGrade } from "./score-explain.js";
-import { safeMarkdown as e, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, reportPassedCount, inconsistentSeverityCounts, recordedCheckEvidence, markdownCheckLabel, coverageIssueLimitNotice } from "./review-render.js";
+import { safeMarkdown as e, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, reportPassedCount, inconsistentSeverityCounts, findingListUnavailable, recordedCheckEvidence, markdownCheckLabel, coverageIssueLimitNotice } from "./review-render.js";
 function captureTime(value) {
   if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)) return "not available";
   const parsed = Date.parse(value);
@@ -8,6 +8,8 @@ function captureTime(value) {
 }
 export function renderMarkdown(report) {
   const s = report.summary;
+  const unavailableFindings = findingListUnavailable(report);
+  const recordedFindings = Array.isArray(report.findings) ? report.findings : [];
   const status = coverageStatus(report);
   const provisional = status !== "COMPLETE";
   const issueList = report.coverage?.issues;
@@ -51,20 +53,22 @@ export function renderMarkdown(report) {
     const count = s.severity?.[label.toLowerCase()];
     return Number.isSafeInteger(count) && count > 0 ? [label + ": " + count] : [];
   });
-  if (report.findings.length && severities.length) {
+  if (recordedFindings.length && severities.length) {
     lines.push("**Observed findings by severity:** " + severities.join(" · "), "");
   }
-  if (!report.findings.length) lines.push("No findings were observed within the inspected scope.");
-  else for (const [index, item] of report.findings.entries()) lines.push((index + 1) + ". **" + e(item.severity.toUpperCase()) + " — " + e(item.title) + "** (" +
+  if (unavailableFindings) lines.push("Findings list: not available");
+  else if (!recordedFindings.length) lines.push("No findings were observed within the inspected scope.");
+  else for (const [index, item] of recordedFindings.entries()) lines.push((index + 1) + ". **" + e(item.severity.toUpperCase()) + " — " + e(item.title) + "** (" +
     e((item.location?.file || "repository") + (item.location?.line ? ":" + item.location.line : "")) + "): " + e(item.message));
   lines.push("", "## Next steps", "");
-  const available = report.findings.map((item, index) => ({ item, number: index + 1 })).filter(({item}) => item.recommendation);
+  const available = recordedFindings.map((item, index) => ({ item, number: index + 1 })).filter(({item}) => item.recommendation);
   const actions = available.slice(0,12);
   if (provisional) lines.push(status === "UNKNOWN" || !issueListAvailable
     ? "Capture fresh evidence with recorded coverage before using a gate."
     : "Resolve coverage issues and scan again before using a gate.", "");
   if (!actions.length) {
-    if (report.findings.length) lines.push("Review the observed findings; no specific recommendations were recorded.");
+    if (unavailableFindings) lines.push("Capture fresh evidence with recorded findings before using a gate.");
+    else if (recordedFindings.length) lines.push("Review the observed findings; no specific recommendations were recorded.");
     else if (!provisional) lines.push("Keep checks passing and review changes regularly.");
   } else {
     if (available.length > actions.length) lines.push("Only the first " + actions.length + " of " + available.length + " recorded recommendations are shown below, in finding order (" + (available.length - actions.length) + " omitted from this summary).", "");
