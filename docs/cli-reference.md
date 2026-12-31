@@ -490,4 +490,18 @@ shorter path does not relax the no-overwrite rule, output size limit, or
 scan coverage policy. Retain the original exit status; correcting a path
 is not proof that the next scan passes its configured gate.
 
+### Recover from a symbolic-link loop in the output path
+
+A native `ELOOP` error during destination lookup, temporary reservation
+or publication means the output path could not be used normally.
+Supporting revisions report `Output path contains a symbolic-link loop.`;
+older revisions may give a generic path, reservation or publication
+diagnostic. Choose a stable, existing local directory without symbolic
+links and a new filename. Do not follow the loop, weaken the path
+restrictions or delete earlier evidence. Exit 2 is failed publication,
+not a review verdict or proof that hard links are unsupported.
+For a saved comparison, keep the original snapshot files, their order,
+format and gate unchanged; repeat only the intended save at the new
+destination. A recovered save can still return exit 1 or 4.
+
 Snapshot and scanner output must be outside the scanned repository. Compare inputs contain no absolute root, so comparison output cannot enforce a former scan boundary; use the same external artifacts directory. No existing source or evidence file is overwritten.
