@@ -12,6 +12,22 @@ const DESTINATION_ERRORS = new Map([
   ["EPERM", "Terminal output destination access was denied."]
 ]);
 
+// A synchronous writer can fail before the native error listener runs.
+// The caller already knows the report/gate result; retain it and stop
+// delivering the remaining chunks. Do not retry or expose native prose.
+export function writeCliResult(io, program, result, ...chunks) {
+  try {
+    for (const chunk of chunks) io.stdout.write(chunk);
+    return result;
+  } catch (error) {
+    if (error?.code === "EPIPE") return result || 1;
+    const message = DESTINATION_ERRORS.get(error?.code);
+    try { io.stderr.write(program + ": " + (message ?? "Terminal output could not be delivered.") + " Check the output destination.\n"); }
+    catch { /* No usable diagnostic destination. */ }
+    return result || (message ? 2 : 3);
+  }
+}
+
 export function installCliStreamHandlers(program) {
   // Commands may write multiple acknowledgments; retain the first diagnostic
   // rather than reporting the same failed destination for every chunk.

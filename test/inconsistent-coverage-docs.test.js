@@ -1,0 +1,46 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import test from "node:test";
+import {formatTerminal} from "../src/report.js";
+import {renderMarkdown} from "../src/markdown-report.js";
+import {renderSvg} from "../src/svg-report.js";
+import {renderHtml} from "../src/html-report.js";
+import * as rendering from "../src/review-render.js";
+
+const doc=fs.readFileSync(new URL("../docs/report-selection.md",import.meta.url),"utf8");
+test("coverage guide gives a recovery path rather than a repaired counter",()=>{
+  const section=doc.split("### Understand recorded coverage counts")[1].split("These numbers are observations")[0].replace(/\s+/g," ");
+  for(const phrase of ["seven reads and two enumerated files",
+    "read count as `not available`", "preserve the recorded enumeration and byte count",
+    "Older renderers may still display the inconsistent pair verbatim or omit one count",
+    "neither zero nor a repair of the original JSON",
+    "capture fresh evidence before relying on these counts",
+    "Do not edit the original counters"]){
+    assert.ok(section.includes(phrase),phrase);
+  }
+});
+
+test("documented impossible pair and zero control preserve original evidence",()=>{
+  const modern=typeof rendering.reportReadCount==="function";
+  if(process.env.VEYROST_READ_COUNT_EXPECT!==undefined)
+    assert.equal(modern,process.env.VEYROST_READ_COUNT_EXPECT==="1");
+  for(const [read,discovered] of [[7,2],[0,2],[2,2]]){
+    const report={tool:"VEYROST-DEVKIT",summary:{score:80,grade:"B",filesScanned:discovered,
+      checksPassed:0,checksTotal:0,findings:0},checks:[],findings:[],recommendations:[],
+      coverage:{complete:false,issues:[],counts:{filesRead:read,filesDiscovered:discovered,bytesRead:9}}};
+    const before=JSON.stringify(report);
+    const terminal=formatTerminal(report),markdown=renderMarkdown(report),svg=renderSvg(report),html=renderHtml(report);
+    if(modern){
+      const display=read>discovered?"not available":String(read);
+      for(const output of [terminal,markdown,html]) assert.ok(output.includes("Read "+display+" of "+discovered+" enumerated files"),output);
+      assert.ok(svg.includes(display+"/"+discovered+" FILES READ"));
+      assert.ok(svg.includes("Files enumerated: "+discovered+". Files read: "+display+"."));
+      for(const output of [terminal,markdown,html]) assert.match(output,/9 bytes read/);
+    }else{
+      // Historical lane renders raw read counts; the guide must not promise the new behavior.
+      assert.ok(terminal.includes("Files read: "+read)||terminal.includes("Read "+read+" of "+discovered));
+      assert.ok(svg.includes("FILES")||svg.includes("Files enumerated"));
+    }
+    assert.equal(JSON.stringify(report),before);
+  }
+});

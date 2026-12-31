@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import fs from "node:fs";
-import { installCliStreamHandlers } from "./cli-streams.js";
+import { installCliStreamHandlers, writeCliResult } from "./cli-streams.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { analyzeRepository } from "./engine.js";
@@ -376,22 +376,19 @@ function readLabeledSnapshot(filename, label) {
 // write at all, and failed writes still reach the existing error handler.
 function saveReviewResult(options, output, exitCode, io) {
   const target = writeOutput(options.output,output);
-  if (options.quietSave) return;
-  if (isCompactHumanReview(options) && options.locale !== undefined && options.locale !== "en") {
-    io.stdout.write(localizedReviewSaveNotice(options.locale,options.command,exitCode));
-    return;
-  }
-  io.stdout.write((options.command === "inspect" ? "Inspection written to " : "Review written to ") +
-    safeTerminal(target) + "\n");
+  if (options.quietSave) return exitCode;
+  const notice = isCompactHumanReview(options) && options.locale !== undefined && options.locale !== "en"
+    ? localizedReviewSaveNotice(options.locale,options.command,exitCode)
+    : (options.command === "inspect" ? "Inspection written to " : "Review written to ") + safeTerminal(target) + "\n";
+  return writeCliResult(io,"VEYROST REVIEW",exitCode,notice);
 }
 export function runReview(argv = process.argv.slice(2), io = process) {
   try {
     const options = parseReviewArgs(argv);
-    if (options.help) { io.stdout.write(reviewHelp(options.command)); return 0; }
-    if (options.version) { io.stdout.write(TOOL_VERSION + "\n"); return 0; }
+    if (options.help) return writeCliResult(io,"VEYROST REVIEW",0,reviewHelp(options.command));
+    if (options.version) return writeCliResult(io,"VEYROST REVIEW",0,TOOL_VERSION + "\n");
     if (options.command === "guide") {
-      io.stdout.write(options.listLocales ? renderReviewLocales() : renderReviewGuide(options.locale));
-      return 0;
+      return writeCliResult(io,"VEYROST REVIEW",0,options.listLocales ? renderReviewLocales() : renderReviewGuide(options.locale));
     }
     if (options.command === "snapshot") {
       const root = path.resolve(options.target);
@@ -404,11 +401,11 @@ export function runReview(argv = process.argv.slice(2), io = process) {
       catch (error) { throw new UsageError(describeConfigError(error)); }
       const snapshot = createSnapshot(analyzeRepository(root,config));
       const target = writeOutput(options.output,serializeSnapshot(snapshot),{forbiddenRoots:[root]});
-      io.stdout.write("Snapshot written to " + safeTerminal(target) + "\n");
-      io.stdout.write(snapshot.report.coverage.complete ?
-        "COMPLETE for the declared policy; existing findings captured: " + snapshot.report.findings.length + ".\n" :
-        "INCOMPLETE — evidence saved, but this scan cannot pass a comparison gate.\n");
-      return snapshot.report.coverage.complete ? 0 : 4;
+      const exitCode = snapshot.report.coverage.complete ? 0 : 4;
+      return writeCliResult(io,"VEYROST REVIEW",exitCode,"Snapshot written to " + safeTerminal(target) + "\n",
+        snapshot.report.coverage.complete ?
+          "COMPLETE for the declared policy; existing findings captured: " + snapshot.report.findings.length + ".\n" :
+          "INCOMPLETE — evidence saved, but this scan cannot pass a comparison gate.\n");
     }
     if (options.output) validateOutputPath(options.output);
     if (options.command === "inspect") {
@@ -417,17 +414,15 @@ export function runReview(argv = process.argv.slice(2), io = process) {
         renderSnapshotInspectionMarkdown(snapshot, options.locale) :
         renderSnapshotInspection(snapshot, options.format === "json", options.locale);
       const exitCode = snapshot.report.coverage.complete ? 0 : 4;
-      if (options.output) saveReviewResult(options,output,exitCode,io);
-      else io.stdout.write(output);
-      return exitCode;
+      return options.output ? saveReviewResult(options,output,exitCode,io) :
+        writeCliResult(io,"VEYROST REVIEW",exitCode,output);
     }
     const before = readLabeledSnapshot(options.before, "BEFORE.json");
     const after = readLabeledSnapshot(options.after, "AFTER.json");
     const result = compareSnapshots(before,after,{failOn:options.failOn});
     const output = validateOutputSize(renderComparison(result,options.format,options.locale,{before:before.report.version,after:after.report.version}));
-    if (options.output) saveReviewResult(options,output,result.exitCode,io);
-    else io.stdout.write(output);
-    return result.exitCode;
+    return options.output ? saveReviewResult(options,output,result.exitCode,io) :
+      writeCliResult(io,"VEYROST REVIEW",result.exitCode,output);
   } catch (error) {
     if (error instanceof UsageError || error instanceof SnapshotError || error instanceof OutputError) {
       io.stderr.write("VEYROST REVIEW: " + safeTerminal(error.message) + "\n");
