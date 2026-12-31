@@ -142,6 +142,20 @@ recorded list, not independent proof of complete coverage.
 Retain the original artifact and capture fresh evidence using the same
 intended project and policy before making a gate decision.
 
+Similarly, the detailed `checks` list is not the aggregate
+`summary.checksPassed` or `summary.checksTotal`. A missing or non-array
+check list, or an empty list with a positive recorded total, does not
+provide verified per-check detail. Updated terminal and Markdown
+renderers show `Checks list: not available`; English HTML shows
+`Checks: not available` after the check table (localized when supported).
+Older renderers may leave an empty check table or fail to render.
+The recorded summary remains unchanged, and an unavailable list does
+not convert past checks into passes or failures. Do not reconstruct
+missing rows from a score or edit original JSON. A recorded zero and
+a genuinely empty list remain distinguishable. Keep the original
+artifact and recapture using the same intended project and policy
+before making a gate decision.
+
 These numbers are observations, not a success ratio. A complete declared
 scan may read one of two enumerated files when the other is an unsupported
 asset excluded from text inspection by policy. Conversely, a file may

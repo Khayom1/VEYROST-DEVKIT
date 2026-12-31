@@ -9,6 +9,8 @@ import test from "node:test";
 for(const [code,diagnostic] of [
   ["EIO","Configuration storage reported an I/O error. Restore access to the intended file before retrying."],
   ["ESTALE","Configuration storage reported a stale file handle. Restore access to the intended file before retrying."],
+  ["ETIMEDOUT","Configuration storage did not respond in time. Restore access to the intended file before retrying."],
+  ["ENOTCONN","Configuration storage is disconnected. Restore access to the intended file before retrying."],
   ["EMFILE","The operating system has no available file handles for the configuration file. Close unused applications or files and retry."],
   ["ENFILE","The operating system has no available file handles for the configuration file. Close unused applications or files and retry."],
 ]){

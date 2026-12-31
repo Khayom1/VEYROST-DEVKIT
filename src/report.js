@@ -1,5 +1,5 @@
 import { isRecordedGrade } from "./score-explain.js";
-import { safeTerminal, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, inconsistentSeverityCounts, findingListUnavailable, recordedCheckEvidence, coverageIssueLimitNotice } from "./review-render.js";
+import { safeTerminal, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, inconsistentSeverityCounts, findingListUnavailable, checkListUnavailable, recordedCheckEvidence, coverageIssueLimitNotice } from "./review-render.js";
 export function createReport(scan, assessment) {
   return {
     tool:"VEYROST-DEVKIT", schemaVersion:1, generatedAt:new Date().toISOString(),
@@ -11,6 +11,8 @@ export function createReport(scan, assessment) {
 export function formatTerminal(report) {
   const s=report.summary;
   const unavailableFindings = findingListUnavailable(report);
+  const unavailableChecks = checkListUnavailable(report);
+  const recordedChecks = Array.isArray(report.checks) ? report.checks : [];
   const recordedFindings = Array.isArray(report.findings) ? report.findings : [];
   const findingCount=coverageCount(s.findings);
   const highCounts=[s.severity?.critical,s.severity?.high];
@@ -50,11 +52,12 @@ export function formatTerminal(report) {
     if(limitNotice) lines.push(safeTerminal(limitNotice));
   }
   lines.push("","Checks:");
-  for(const check of report.checks) {
+  for(const check of recordedChecks) {
     const evidence = recordedCheckEvidence(check);
     const status = evidence.status === "pass" ? "PASS" : evidence.status === "review" ? "REVIEW" : "not available";
     lines.push(status+"  "+safeTerminal(check.id || check.name)+" ("+evidence.score+")");
   }
+  if(unavailableChecks) lines.push("Checks list: not available");
   if(recordedFindings.length) {
     lines.push("","Findings:");
     for(const [index,item] of recordedFindings.entries()) lines.push("Finding "+(index+1)+": "+safeTerminal((item.severity || "info").toUpperCase()+" "+(item.ruleId || item.type || "")+" "+
