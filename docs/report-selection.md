@@ -98,6 +98,15 @@ fail to display malformed evidence. Use the original local artifact or
 a fresh capture; never replace an unavailable list with `[]` to make
 a report appear complete. No renderer changes the stored evidence.
 
+Newer HTML scanner reports show the same unavailable-list notice and
+fresh-capture action in **Coverage**, in the selected supported HTML
+interface language. They preserve readable recorded issue codes and paths
+as original evidence, including the retention-limit notice when a valid
+`MAX_ISSUES` record is present. Older HTML renderers may fail to display
+malformed issue data; do not use that failure to infer an empty list or
+complete coverage. The underlying JSON remains unchanged. A translated
+message is interface guidance, not new evidence and not a browser test.
+
 Older renderers may show only the original coverage label or issue
 details without this explicit next step. Inspect the full local JSON
 coverage object, resolve the recorded limits or failed reads, and capture
