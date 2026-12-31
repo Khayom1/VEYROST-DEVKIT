@@ -56,3 +56,24 @@ test("SVG description exposes the same recorded counts as the visible footer",()
     assert.doesNotMatch(desc,/private-marker|undefined|NaN/);
   }
 });
+
+test("impossible passed-check count is unavailable in card, accessible description and summary",()=>{
+  for(const [passed,total,expected,denominator] of [
+    [7,2,"not available","2"],[1,0,"not available","0"],
+    [2,2,"2","2"],[0,2,"0","2"],[1,undefined,"1","not available"],
+  ]){
+    const fixture={...report,summary:{...report.summary,filesScanned:3,checksPassed:passed,checksTotal:total,findings:0}};
+    const original=JSON.stringify(fixture);
+    assert.ok(renderMarkdown(fixture).includes("Checks passed | "+expected+"/"+denominator+" |"));
+    const svg=renderSvg(fixture);
+    assert.ok(svg.includes(expected+"/"+denominator+" CHECKS PASSED"));
+    assert.ok(svg.includes("Checks passed: "+expected+" of "+denominator+"."));
+    for(const lang of HTML_LOCALES){
+      const label=value=>value==="not available"?htmlText(lang,value):value;
+      assert.ok(renderHtml(fixture,lang).includes(htmlUi(lang,"{files} files enumerated · {passed}/{total} checks passed · {findings} findings",{
+        files:"3",passed:label(expected),total:label(denominator),findings:"0"
+      })),lang);
+    }
+    assert.equal(JSON.stringify(fixture),original);
+  }
+});

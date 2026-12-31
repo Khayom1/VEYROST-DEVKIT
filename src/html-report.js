@@ -1,5 +1,5 @@
 import { isRecordedGrade } from "./score-explain.js";
-import { safeHtml as e, htmlUi, htmlRaw, htmlCoverageIssueLimitNotice, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, recordedCheckEvidence, earlyReportReturnLink, htmlCaptureTime, htmlCheckLabel, scrollableReportTable, REPORT_NARROW_CSS, REPORT_LIGHT_CSS, REPORT_PRINT_CSS, reportReturnLink, reportThemeChoice } from "./review-render.js";
+import { safeHtml as e, htmlUi, htmlRaw, htmlCoverageIssueLimitNotice, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, reportPassedCount, recordedCheckEvidence, earlyReportReturnLink, htmlCaptureTime, htmlCheckLabel, scrollableReportTable, REPORT_NARROW_CSS, REPORT_LIGHT_CSS, REPORT_PRINT_CSS, reportReturnLink, reportThemeChoice } from "./review-render.js";
 import { htmlText, htmlDocumentLanguage, htmlLocaleFontCss } from "./html-locale.js";
 // Devanagari's local print metrics can put a short closing note on its own
 // sheet. Keep the reader's text size/line height and finding separation;
@@ -65,7 +65,7 @@ export function renderHtml(report, locale = "en") {
     (!scoreAvailable ? t("Grade") + ": " + t("not available") :
       provisional ? t("Provisional score; grade not verified") :
       isRecordedGrade(s.grade) ? t("Grade") + " " + e(s.grade) : t("Grade") + ": " + t("not available")) +
-    "</small></p><p>" + t("{files} files enumerated · {passed}/{total} checks passed · {findings} findings", { files: reportEnumeratedCount(report, locale), passed: coverageCount(s.checksPassed, locale), total: coverageCount(s.checksTotal, locale), findings: coverageCount(s.findings, locale) }) + "</p>" +
+    "</small></p><p>" + t("{files} files enumerated · {passed}/{total} checks passed · {findings} findings", { files: reportEnumeratedCount(report, locale), passed: reportPassedCount(s, locale), total: coverageCount(s.checksTotal, locale), findings: coverageCount(s.findings, locale) }) + "</p>" +
     (locale === "en" ? "" : '<p class="report-source-language">' + t("Raw findings, messages and identifiers remain in their original language.") + "</p>") + contents + reportThemeChoice(locale) + coverage +
     '<h2 id="report-checks" tabindex="-1">' + sectionHeading("checks", "Checks") + '</h2>' +
     scrollableReportTable("checks", htmlText(locale, "Repository health checks"), '<table' + sectionDescription("checks") + '><caption>' + t("Repository health checks") + '</caption><thead><tr><th scope="col">' + t("Rule") + '</th><th scope="col">' + t("Status") + '</th><th scope="col">' + t("Points") + '</th></tr></thead><tbody>' + rows + "</tbody></table>", locale) + back +
