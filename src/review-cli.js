@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import fs from "node:fs";
-import { installCliStreamHandlers, writeCliResult } from "./cli-streams.js";
+import { installCliStreamHandlers, writeCliResult, writeCliDiagnostic } from "./cli-streams.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { analyzeRepository } from "./engine.js";
@@ -425,11 +425,9 @@ export function runReview(argv = process.argv.slice(2), io = process) {
       writeCliResult(io,"VEYROST REVIEW",result.exitCode,output);
   } catch (error) {
     if (error instanceof UsageError || error instanceof SnapshotError || error instanceof OutputError) {
-      io.stderr.write("VEYROST REVIEW: " + safeTerminal(error.message) + "\n");
-      return 2;
+      return writeCliDiagnostic(io,2,"VEYROST REVIEW: " + safeTerminal(error.message) + "\n");
     }
-    io.stderr.write("VEYROST REVIEW: Internal error. No successful gate result is available.\n");
-    return 3;
+    return writeCliDiagnostic(io,3,"VEYROST REVIEW: Internal error. No successful gate result is available.\n");
   }
 }
 function isMainModule() {

@@ -28,6 +28,14 @@ export function writeCliResult(io, program, result, ...chunks) {
   }
 }
 
+// Failed diagnostic delivery cannot change a known command failure or
+// trigger a second attempted write to the same unusable destination.
+export function writeCliDiagnostic(io, exitCode, message) {
+  try { io.stderr.write(message); }
+  catch { /* Preserve the known failure without exposing native text. */ }
+  return exitCode;
+}
+
 export function installCliStreamHandlers(program) {
   // Commands may write multiple acknowledgments; retain the first diagnostic
   // rather than reporting the same failed destination for every chunk.

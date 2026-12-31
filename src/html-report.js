@@ -1,10 +1,10 @@
 import { isRecordedGrade } from "./score-explain.js";
-import { safeHtml as e, htmlUi, htmlRaw, htmlCoverageIssueLimitNotice, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, reportPassedCount, recordedCheckEvidence, earlyReportReturnLink, htmlCaptureTime, htmlCheckLabel, scrollableReportTable, REPORT_NARROW_CSS, REPORT_LIGHT_CSS, REPORT_PRINT_CSS, reportReturnLink, reportThemeChoice } from "./review-render.js";
+import { safeHtml as e, htmlUi, htmlRaw, htmlCoverageIssueLimitNotice, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, reportPassedCount, inconsistentSeverityCounts, recordedCheckEvidence, earlyReportReturnLink, htmlCaptureTime, htmlCheckLabel, scrollableReportTable, REPORT_NARROW_CSS, REPORT_LIGHT_CSS, REPORT_PRINT_CSS, reportReturnLink, reportThemeChoice } from "./review-render.js";
 import { htmlText, htmlDocumentLanguage } from "./html-locale.js";
 export function renderHtml(report, locale = "en") {
   const t = (key, values) => htmlUi(locale, key, values);
   const s = report.summary;
-  const severities = ["Critical", "High", "Medium", "Low", "Info"].flatMap((label) => {
+  const severities = inconsistentSeverityCounts(s) ? [t("not available")] : ["Critical", "High", "Medium", "Low", "Info"].flatMap((label) => {
     const count = s.severity?.[label.toLowerCase()];
     return Number.isSafeInteger(count) && count > 0 ? [t(label) + ": " + count] : [];
   });

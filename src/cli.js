@@ -15,7 +15,7 @@ import { writeOutput, validateOutputPath, validateOutputSize, OutputError } from
 import { getExitCode, EXIT_CODES } from "./exit-codes.js";
 import { renderHelp } from "./cli-help.js";
 import { safeTerminal } from "./review-render.js";
-import { installCliStreamHandlers, writeCliResult } from "./cli-streams.js";
+import { installCliStreamHandlers, writeCliResult, writeCliDiagnostic } from "./cli-streams.js";
 class UsageError extends Error {}
 installCliStreamHandlers("VEYROST-DEVKIT");
 function render(report, format, locale) {
@@ -54,10 +54,8 @@ try {
   }
 } catch(error) {
   if (error instanceof UsageError || error instanceof OutputError) {
-    console.error("VEYROST-DEVKIT: "+safeTerminal(error.message));
-    process.exitCode=EXIT_CODES.USAGE;
+    process.exitCode=writeCliDiagnostic(process,EXIT_CODES.USAGE,"VEYROST-DEVKIT: "+safeTerminal(error.message)+"\n");
   } else {
-    console.error("VEYROST-DEVKIT: Internal error. No successful scan result is available.");
-    process.exitCode=EXIT_CODES.INTERNAL;
+    process.exitCode=writeCliDiagnostic(process,EXIT_CODES.INTERNAL,"VEYROST-DEVKIT: Internal error. No successful scan result is available.\n");
   }
 }
