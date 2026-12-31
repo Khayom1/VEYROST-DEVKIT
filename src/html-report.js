@@ -1,5 +1,5 @@
 import { isRecordedGrade } from "./score-explain.js";
-import { safeHtml as e, htmlUi, htmlRaw, htmlCoverageIssueLimitNotice, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, reportPassedCount, inconsistentSeverityCounts, findingListUnavailable, checkListUnavailable, isRecordedCheckSlot, recordedCheckEvidence, earlyReportReturnLink, htmlCaptureTime, htmlCheckLabel, scrollableReportTable, REPORT_NARROW_CSS, REPORT_LIGHT_CSS, REPORT_PRINT_CSS, reportReturnLink, reportThemeChoice } from "./review-render.js";
+import { safeHtml as e, htmlUi, htmlRaw, htmlCoverageIssueLimitNotice, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, reportPassedCount, inconsistentSeverityCounts, findingListUnavailable, isRecordedFindingSlot, checkListUnavailable, isRecordedCheckSlot, recordedCheckEvidence, earlyReportReturnLink, htmlCaptureTime, htmlCheckLabel, scrollableReportTable, REPORT_NARROW_CSS, REPORT_LIGHT_CSS, REPORT_PRINT_CSS, reportReturnLink, reportThemeChoice } from "./review-render.js";
 import { htmlText, htmlDocumentLanguage } from "./html-locale.js";
 export function renderHtml(report, locale = "en") {
   const t = (key, values) => htmlUi(locale, key, values);
@@ -24,8 +24,8 @@ export function renderHtml(report, locale = "en") {
     const status = evidence.status === "pass" ? "Passed" : evidence.status === "review" ? "Review" : "not available";
     return "<tr><th scope=\"row\">" + htmlCheckLabel(c.id, locale) + "</th><td>" + t(status) + "</td><td>" + e(evidence.score) + "</td></tr>";
   }).join("");
-  const findings = unavailableFindings ? "<p>" + t("Findings") + ": " + t("not available") + "</p>" : recordedFindings.length ? "<ul>" + recordedFindings.map((f) =>
-    "<li><strong>" + htmlRaw(locale, f.severity.toUpperCase() + " — " + f.title) + "</strong><p>" + htmlRaw(locale, f.message) + "</p><small>" +
+  const findings = unavailableFindings ? "<p>" + t("Findings") + ": " + t("not available") + "</p>" : recordedFindings.length ? "<ul>" + Array.from(recordedFindings, (f) =>
+    !isRecordedFindingSlot(f) ? "<li>" + t("not available") + "</li>" : "<li><strong>" + htmlRaw(locale, f.severity.toUpperCase() + " — " + f.title) + "</strong><p>" + htmlRaw(locale, f.message) + "</p><small>" +
     htmlRaw(locale, (f.location?.file || "repository") + (f.location?.line ? ":" + f.location.line : ""), "") + "</small>" +
     (f.recommendation ? "<p><strong>" + t("Recommendation:") + "</strong> " + htmlRaw(locale, f.recommendation) + "</p>" : "") + "</li>"
   ).join("") + "</ul>" : "<p>" + t("No findings were observed within the inspected scope.") + "</p>";

@@ -1,5 +1,5 @@
 import { isRecordedGrade } from "./score-explain.js";
-import { safeTerminal, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, inconsistentSeverityCounts, findingListUnavailable, checkListUnavailable, isRecordedCheckSlot, recordedCheckEvidence, coverageIssueLimitNotice } from "./review-render.js";
+import { safeTerminal, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, inconsistentSeverityCounts, findingListUnavailable, isRecordedFindingSlot, checkListUnavailable, isRecordedCheckSlot, recordedCheckEvidence, coverageIssueLimitNotice } from "./review-render.js";
 export function createReport(scan, assessment) {
   return {
     tool:"VEYROST-DEVKIT", schemaVersion:1, generatedAt:new Date().toISOString(),
@@ -61,7 +61,7 @@ export function formatTerminal(report) {
   if(unavailableChecks) lines.push("Checks list: not available");
   if(recordedFindings.length) {
     lines.push("","Findings:");
-    for(const [index,item] of recordedFindings.entries()) lines.push("Finding "+(index+1)+": "+safeTerminal((item.severity || "info").toUpperCase()+" "+(item.ruleId || item.type || "")+" "+
+    for(const [index,item] of recordedFindings.entries()) lines.push(!isRecordedFindingSlot(item) ? "Finding "+(index+1)+": not available" : "Finding "+(index+1)+": "+safeTerminal((item.severity || "info").toUpperCase()+" "+(item.ruleId || item.type || "")+" "+
       (item.location?.file || "repository")+(item.location?.line?":"+item.location.line:"")+" — "+(item.title || "")+". "+(item.message || "")));
   } else if (unavailableFindings) lines.push("","Findings list: not available");
   else lines.push("","No findings were observed within the inspected scope.");
@@ -72,7 +72,9 @@ export function formatTerminal(report) {
       ? "Capture fresh evidence with recorded coverage before using a gate."
       : "Resolve coverage issues and scan again before using a gate.");
   }
-  const actions=recordedFindings.map((item,index)=>({item,number:index+1})).filter(({item})=>item.recommendation) || [];
+  if (Array.from(recordedFindings).some(item => !isRecordedFindingSlot(item)))
+    lines.push("", "Capture fresh evidence with recorded findings before using a gate.");
+  const actions=recordedFindings.map((item,index)=>({item,number:index+1})).filter(({item})=>isRecordedFindingSlot(item)&&item.recommendation) || [];
   if(actions.length) {
     const preview = actions.slice(0,10);
     const heading = actions.length > preview.length

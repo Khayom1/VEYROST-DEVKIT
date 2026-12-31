@@ -151,6 +151,11 @@ export function findingListUnavailable(report) {
   return !Array.isArray(report.findings) ||
     (report.findings.length === 0 && Number.isSafeInteger(report.summary.findings) && report.summary.findings > 0);
 }
+// A slot without a readable severity cannot establish a finding record.
+export function isRecordedFindingSlot(finding) {
+  return finding !== null && typeof finding === "object" && !Array.isArray(finding) &&
+    typeof finding.severity === "string" && finding.severity.trim().length > 0;
+}
 // Keep detail availability separate from the recorded aggregate check counts.
 export function checkListUnavailable(report) {
   return !Array.isArray(report.checks) ||
