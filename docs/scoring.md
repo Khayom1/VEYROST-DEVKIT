@@ -41,6 +41,29 @@ precedence over these interpretations. Use original JSON for exact
 evidence; do not infer a pass or score from a display label alone.
 
 
+### Interpret unavailable individual check evidence
+
+When rendering a retained report directly, a newer terminal, Markdown
+or HTML renderer labels a missing or non-Boolean check result as
+`not available` (localized in HTML). A string such as `"false"` is
+not a recorded Boolean. The existing explicit Boolean false remains
+**REVIEW**, even if its point pair cannot be interpreted.
+
+A usable raw point pair contains integers: possible points from 1
+through 1000, and earned points from 0 through possible. A valid
+pair such as 0/15 is recorded evidence, not an unavailable value.
+If the points are malformed or inconsistent, the pair is displayed as
+`not available`. A claimed pass with only 3/5 points is not a verified
+passing check; the valid 3/5 pair remains visible while the result is
+unavailable. Do not infer a check passed solely because the displayed
+points are equal.
+
+Earlier human renderers may incorrectly label a truthy non-Boolean
+value as PASS or display malformed points. Review the original JSON
+and capture fresh evidence when needed. The newer rendering is not
+snapshot validation, a recomputed score, or a changed gate decision;
+the original structured evidence and scoring rules remain unchanged.
+
 ## Grade bands
 
 | Normalized score | Grade | Interpretation |
