@@ -1,5 +1,5 @@
 import { isRecordedGrade } from "./score-explain.js";
-import { safeTerminal, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, recordedCheckEvidence, coverageIssueLimitNotice } from "./review-render.js";
+import { safeTerminal, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, inconsistentSeverityCounts, recordedCheckEvidence, coverageIssueLimitNotice } from "./review-render.js";
 export function createReport(scan, assessment) {
   return {
     tool:"VEYROST-DEVKIT", schemaVersion:1, generatedAt:new Date().toISOString(),
@@ -12,7 +12,7 @@ export function formatTerminal(report) {
   const s=report.summary;
   const findingCount=coverageCount(s.findings);
   const highCounts=[s.severity?.critical,s.severity?.high];
-  const highCount=coverageCount(highCounts.every(value=>Number.isSafeInteger(value)&&value>=0)
+  const highCount=coverageCount(!inconsistentSeverityCounts(s) && highCounts.every(value=>Number.isSafeInteger(value)&&value>=0)
     ? highCounts[0]+highCounts[1] : undefined);
   const provisional=coverageStatus(report)!=="COMPLETE";
   const issueList = report.coverage?.issues;

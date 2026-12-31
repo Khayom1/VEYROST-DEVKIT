@@ -1,5 +1,5 @@
 import { isRecordedGrade } from "./score-explain.js";
-import { safeMarkdown as e, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, reportPassedCount, recordedCheckEvidence, markdownCheckLabel, coverageIssueLimitNotice } from "./review-render.js";
+import { safeMarkdown as e, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, reportPassedCount, inconsistentSeverityCounts, recordedCheckEvidence, markdownCheckLabel, coverageIssueLimitNotice } from "./review-render.js";
 function captureTime(value) {
   if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)) return "not available";
   const parsed = Date.parse(value);
@@ -47,7 +47,7 @@ export function renderMarkdown(report) {
     lines.push("| " + markdownCheckLabel(check.id) + " | " + status + " | " + e(evidence.score) + " |");
   }
   lines.push("", "## Findings", "", ...sectionNotice);
-  const severities = ["Critical", "High", "Medium", "Low", "Info"].flatMap(label => {
+  const severities = inconsistentSeverityCounts(s) ? ["not available"] : ["Critical", "High", "Medium", "Low", "Info"].flatMap(label => {
     const count = s.severity?.[label.toLowerCase()];
     return Number.isSafeInteger(count) && count > 0 ? [label + ": " + count] : [];
   });
