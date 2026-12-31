@@ -234,6 +234,15 @@ Do not treat an earlier output file as evidence of the refused attempt;
 keep earlier artifacts and compare only independently completed captures.
 Do not increase limits or disable the reader's checks to make it pass.
 
+Newer source revisions also compare the initial configuration file
+observation with the bounded read. A file changed after the first lookup,
+but before the reader opens it, can therefore trigger the same refusal.
+Older loaders may accept the later stable contents instead; a successful
+exit from such a loader does not prove the initially observed settings
+were used. This is not a lock against concurrent edits. Stop concurrent
+writers before capture and verify the recorded limits against the
+intended configuration, including when the selected file is the default.
+
 ### Recover from a configuration that disappears
 
 If the diagnostic says
