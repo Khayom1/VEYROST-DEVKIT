@@ -11,6 +11,7 @@ export function renderHtml(report, locale = "en") {
   const unavailableFindings = findingListUnavailable(report);
   const unavailableChecks = checkListUnavailable(report);
   const recordedChecks = Array.isArray(report.checks) ? report.checks : [];
+  const incompleteCheckDetails = unavailableChecks || Array.from(recordedChecks).some(check => !isRecordedCheckSlot(check));
   const recordedFindings = Array.isArray(report.findings) ? report.findings : [];
   const severities = inconsistentSeverityCounts(s) ? [t("not available")] : ["Critical", "High", "Medium", "Low", "Info"].flatMap((label) => {
     const count = s.severity?.[label.toLowerCase()];
@@ -74,7 +75,8 @@ export function renderHtml(report, locale = "en") {
     (locale === "en" ? "" : '<p class="report-source-language">' + t("Raw findings, messages and identifiers remain in their original language.") + "</p>") + contents + reportThemeChoice(locale) + coverage +
     '<h2 id="report-checks" tabindex="-1">' + sectionHeading("checks", "Checks") + '</h2>' +
     scrollableReportTable("checks", htmlText(locale, "Repository health checks"), '<table' + sectionDescription("checks") + '><caption>' + t("Repository health checks") + '</caption><thead><tr><th scope="col">' + t("Rule") + '</th><th scope="col">' + t("Status") + '</th><th scope="col">' + t("Points") + '</th></tr></thead><tbody>' + rows + "</tbody></table>", locale) +
-    (unavailableChecks ? "<p>" + t("Checks") + ": " + t("not available") + "</p>" : "") + back +
+    (unavailableChecks ? "<p>" + t("Checks") + ": " + t("not available") + "</p>" : "") +
+    (incompleteCheckDetails ? '<p class="check-recovery">' + t("Recorded check details are unavailable; recapture before relying on the checks.") + "</p>" : "") + back +
     '<h2 id="report-findings" tabindex="-1">' + sectionHeading("findings", "Findings") + '</h2>' + earlyReportReturnLink(recordedFindings.length, locale) +
     severitySummary + findings + back + "<p><small>" + t("Advisory results only. Not a security certification.") + "</small></p></main></body></html>";
 }
