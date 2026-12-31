@@ -115,3 +115,30 @@ test("secondary synchronous diagnostic write failure cannot crash after a saved 
     assert.ok(!fs.readdirSync(cwd).some(name => name.startsWith(".veyrost-")));
   }
 });
+
+test("synchronous review stdout failure preserves the result and never retries delivered output", t => {
+  const cwd = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "veyrost-sync-stream-"));
+  t.after(() => fs.rmSync(cwd, {recursive:true, force:true}));
+  fs.mkdirSync(path.join(cwd,"project"));
+  fs.writeFileSync(path.join(cwd,"project","README.md"),"# Ordinary local notes\n");
+  fs.writeFileSync(path.join(cwd,"project","notes.md"),"Second fixture\n");
+  const syncWrapper=[
+    'import {pathToFileURL} from "node:url";',
+    'process.stdout.write = () => { throw Object.assign(new Error("synthetic-private-write"), {code:process.env.FIXTURE_STREAM_ERROR}); };',
+    'await import(pathToFileURL(process.argv[1]));'
+  ].join("\n");
+  for (const [name, partial, code, exit] of [
+    ["complete",false,"EIO",2],["partial",true,"EIO",4],["closed",true,"EPIPE",4]
+  ]) {
+    if (partial) fs.writeFileSync(path.join(cwd,"project","veyrost.config.json"),'{"maxFiles":1}');
+    const file=name+".json";
+    const args=[review,"snapshot","project","-o",file];
+    const result=spawnSync(process.execPath,["--input-type=module","-e",syncWrapper,"--",...args],
+      {cwd,env:{...process.env,FIXTURE_STREAM_ERROR:code},encoding:"utf8",timeout:10000});
+    assert.ifError(result.error);
+    assert.equal(result.status,exit,result.stderr);
+    assert.equal(result.stdout,"");
+    assert.equal(result.stderr,code==="EPIPE"?"":"VEYROST REVIEW: Terminal output storage reported an I/O error. Check the output destination.\n");
+    assert.equal(JSON.parse(fs.readFileSync(path.join(cwd,file),"utf8")).report.coverage.complete,!partial);
+  }
+});
