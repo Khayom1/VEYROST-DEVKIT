@@ -137,7 +137,9 @@ try {
       assert.equal(result.stderr, "");
       assert.ok(result.stdout.startsWith(heading + "\n"));
       assert.ok(result.stdout.includes(`veyrost-review inspect SNAPSHOT.json --locale ${locale}`));
+      assert.ok(result.stdout.includes(`veyrost-review inspect SNAPSHOT.json --format markdown --locale ${locale}`));
       assert.ok(result.stdout.includes(`veyrost-review compare BEFORE.json AFTER.json --format summary --locale ${locale}`));
+      assert.ok(result.stdout.includes(`veyrost-review compare BEFORE.json AFTER.json --format summary-md --locale ${locale}`));
       assert.ok(result.stdout.includes("veyrost-review compare BEFORE.json AFTER.json --format summary-json"));
       assert.ok(result.stdout.includes("--fail-on none"));
     }
@@ -147,6 +149,22 @@ try {
     assert.equal(invalid.stdout, "");
     assert.doesNotMatch(invalid.stderr, /private-unused/);
     assert.deepEqual(fs.readdirSync(consumer).sort(), before);
+  });
+  check("installed guide version is a standalone command, never a localized guide option", () => {
+    const before=fs.readdirSync(consumer).sort();
+    const version=run(reviewBin,["--version"],0,consumer);
+    const installedVersion=JSON.parse(fs.readFileSync(path.join(consumer,"node_modules","veyrost-devkit","package.json"),"utf8")).version;
+    assert.equal(version.stdout,installedVersion+"\n");
+    assert.equal(version.stderr,"");
+    for(const flags of [[],["--locale","tg"],["--locales"],["--help"]]){
+      const wrong=run(reviewBin,["guide",...flags,"--version"],2,consumer);
+      assert.equal(wrong.stdout,"");
+      assert.equal(wrong.stderr,"VEYROST REVIEW: Use --version by itself.\n");
+    }
+    const attached=run(reviewBin,["guide","--version=private-synthetic-value"],2,consumer);
+    assert.equal(attached.stdout,"");
+    assert.equal(attached.stderr,"VEYROST REVIEW: --version does not take a value.\n");
+    assert.deepEqual(fs.readdirSync(consumer).sort(),before);
   });
   check("installed locale chooser matches the actual compact and HTML locale lists", () => {
     const before=fs.readdirSync(consumer).sort();
