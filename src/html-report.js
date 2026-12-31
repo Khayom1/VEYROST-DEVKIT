@@ -1,5 +1,5 @@
 import { isRecordedGrade } from "./score-explain.js";
-import { safeHtml as e, htmlUi, htmlRaw, htmlCoverageIssueLimitNotice, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, reportPassedCount, inconsistentSeverityCounts, findingListUnavailable, recordedCheckEvidence, earlyReportReturnLink, htmlCaptureTime, htmlCheckLabel, scrollableReportTable, REPORT_NARROW_CSS, REPORT_LIGHT_CSS, REPORT_PRINT_CSS, reportReturnLink, reportThemeChoice } from "./review-render.js";
+import { safeHtml as e, htmlUi, htmlRaw, htmlCoverageIssueLimitNotice, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, reportPassedCount, inconsistentSeverityCounts, findingListUnavailable, checkListUnavailable, recordedCheckEvidence, earlyReportReturnLink, htmlCaptureTime, htmlCheckLabel, scrollableReportTable, REPORT_NARROW_CSS, REPORT_LIGHT_CSS, REPORT_PRINT_CSS, reportReturnLink, reportThemeChoice } from "./review-render.js";
 import { htmlText, htmlDocumentLanguage, htmlLocaleFontCss } from "./html-locale.js";
 // Devanagari's local print metrics can put a short closing note on its own
 // sheet. Keep the reader's text size/line height and finding separation;
@@ -9,6 +9,8 @@ export function renderHtml(report, locale = "en") {
   const t = (key, values) => htmlUi(locale, key, values);
   const s = report.summary;
   const unavailableFindings = findingListUnavailable(report);
+  const unavailableChecks = checkListUnavailable(report);
+  const recordedChecks = Array.isArray(report.checks) ? report.checks : [];
   const recordedFindings = Array.isArray(report.findings) ? report.findings : [];
   const severities = inconsistentSeverityCounts(s) ? [t("not available")] : ["Critical", "High", "Medium", "Low", "Info"].flatMap((label) => {
     const count = s.severity?.[label.toLowerCase()];
@@ -27,7 +29,7 @@ export function renderHtml(report, locale = "en") {
   const sectionTitle = (id, title) => t(title) + (id !== "coverage" && sectionCoverage ? " (" + sectionCoverage + ")" : "");
   const sectionHeading = (id, title) => t(title) + (sectionCoverage ? ' <small class="report-section-coverage" id="report-' + id + '-coverage">(' + sectionCoverage + ')</small>' : "");
   const sectionDescription = id => sectionCoverage ? ' aria-describedby="report-' + id + '-coverage"' : "";
-  const rows = report.checks.map((c) => {
+  const rows = recordedChecks.map((c) => {
     const evidence = recordedCheckEvidence(c, locale);
     const status = evidence.status === "pass" ? "Passed" : evidence.status === "review" ? "Review" : "not available";
     return "<tr><th scope=\"row\">" + htmlCheckLabel(c.id, locale) + "</th><td>" + t(status) + "</td><td>" + e(evidence.score) + "</td></tr>";
@@ -70,7 +72,8 @@ export function renderHtml(report, locale = "en") {
     "</small></p><p>" + t("{files} files enumerated · {passed}/{total} checks passed · {findings} findings", { files: reportEnumeratedCount(report, locale), passed: reportPassedCount(s, locale), total: coverageCount(s.checksTotal, locale), findings: coverageCount(s.findings, locale) }) + "</p>" +
     (locale === "en" ? "" : '<p class="report-source-language">' + t("Raw findings, messages and identifiers remain in their original language.") + "</p>") + contents + reportThemeChoice(locale) + coverage +
     '<h2 id="report-checks" tabindex="-1">' + sectionHeading("checks", "Checks") + '</h2>' +
-    scrollableReportTable("checks", htmlText(locale, "Repository health checks"), '<table' + sectionDescription("checks") + '><caption>' + t("Repository health checks") + '</caption><thead><tr><th scope="col">' + t("Rule") + '</th><th scope="col">' + t("Status") + '</th><th scope="col">' + t("Points") + '</th></tr></thead><tbody>' + rows + "</tbody></table>", locale) + back +
+    scrollableReportTable("checks", htmlText(locale, "Repository health checks"), '<table' + sectionDescription("checks") + '><caption>' + t("Repository health checks") + '</caption><thead><tr><th scope="col">' + t("Rule") + '</th><th scope="col">' + t("Status") + '</th><th scope="col">' + t("Points") + '</th></tr></thead><tbody>' + rows + "</tbody></table>", locale) +
+    (unavailableChecks ? "<p>" + t("Checks") + ": " + t("not available") + "</p>" : "") + back +
     '<h2 id="report-findings" tabindex="-1">' + sectionHeading("findings", "Findings") + '</h2>' + earlyReportReturnLink(recordedFindings.length, locale) +
     severitySummary + findings + back + "<p><small>" + t("Advisory results only. Not a security certification.") + "</small></p></main></body></html>";
 }

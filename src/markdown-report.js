@@ -1,5 +1,5 @@
 import { isRecordedGrade } from "./score-explain.js";
-import { safeMarkdown as e, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, reportPassedCount, inconsistentSeverityCounts, findingListUnavailable, recordedCheckEvidence, markdownCheckLabel, coverageIssueLimitNotice } from "./review-render.js";
+import { safeMarkdown as e, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, reportPassedCount, inconsistentSeverityCounts, findingListUnavailable, checkListUnavailable, recordedCheckEvidence, markdownCheckLabel, coverageIssueLimitNotice } from "./review-render.js";
 function captureTime(value) {
   if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)) return "not available";
   const parsed = Date.parse(value);
@@ -9,6 +9,8 @@ function captureTime(value) {
 export function renderMarkdown(report) {
   const s = report.summary;
   const unavailableFindings = findingListUnavailable(report);
+  const unavailableChecks = checkListUnavailable(report);
+  const recordedChecks = Array.isArray(report.checks) ? report.checks : [];
   const recordedFindings = Array.isArray(report.findings) ? report.findings : [];
   const status = coverageStatus(report);
   const provisional = status !== "COMPLETE";
@@ -43,11 +45,12 @@ export function renderMarkdown(report) {
     if (limitNotice) lines.push("", "> " + e(limitNotice));
   }
   lines.push("", "## Checks", "", ...sectionNotice, "| Check | Result | Points |", "|---|---|---:|");
-  for (const check of report.checks) {
+  for (const check of recordedChecks) {
     const evidence = recordedCheckEvidence(check);
     const status = evidence.status === "pass" ? "PASS" : evidence.status === "review" ? "REVIEW" : "not available";
     lines.push("| " + markdownCheckLabel(check.id) + " | " + status + " | " + e(evidence.score) + " |");
   }
+  if (unavailableChecks) lines.push("", "Checks list: not available");
   lines.push("", "## Findings", "", ...sectionNotice);
   const severities = inconsistentSeverityCounts(s) ? ["not available"] : ["Critical", "High", "Medium", "Low", "Info"].flatMap(label => {
     const count = s.severity?.[label.toLowerCase()];

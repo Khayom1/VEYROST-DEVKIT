@@ -197,6 +197,11 @@ export function findingListUnavailable(report) {
   return !Array.isArray(report.findings) ||
     (report.findings.length === 0 && Number.isSafeInteger(report.summary.findings) && report.summary.findings > 0);
 }
+// Keep detail availability separate from the recorded aggregate check counts.
+export function checkListUnavailable(report) {
+  return !Array.isArray(report.checks) ||
+    (report.checks.length === 0 && Number.isSafeInteger(report.summary.checksTotal) && report.summary.checksTotal > 0);
+}
 // A known nonnegative severity subtotal cannot exceed the recorded
 // total findings. Do not repair either counter or infer absent buckets.
 export function inconsistentSeverityCounts(summary) {
