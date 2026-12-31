@@ -44,6 +44,14 @@ test("comparison HTML supports round trips between contents and all section head
   assert.match(html,/\.snapshot-coverage h3:focus-visible/);
   assert.ok(html.includes('@media screen{.snapshot-coverage h3[tabindex="-1"]{scroll-margin-block-start:8px}}'));
   assert.ok(html.includes("nav,.report-return{display:none}"), "print suppresses both return links");
+  // The focused nested coverage destination should retain a visible
+  // keyboard ring on screen, but never have its focus state printed.
+  assert.match(html,/\.snapshot-coverage h3:focus-visible\{outline:2px solid/);
+  const printStart = html.indexOf("@media print{@page");
+  assert.ok(printStart >= 0);
+  const printRules = html.slice(printStart).split("}</style>")[0];
+  assert.ok(printRules.includes("nav,.report-return{display:none}h2:focus-visible,.snapshot-coverage h3:focus-visible{outline:none}"),
+    "print removes focus decoration from both main and nested headings");
   const counts = JSON.parse(run("compare", snapshot, snapshot, "--format", "json").stdout).counts;
   const summary = html.match(/<table><caption>Finding occurrences<\/caption>([\s\S]*?)<\/table>/)?.[1];
   assert.ok(summary, "comparison includes the table of finding counts");

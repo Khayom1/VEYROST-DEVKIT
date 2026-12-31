@@ -1,5 +1,5 @@
 import { isRecordedGrade } from "./score-explain.js";
-import { safeHtml as escapeHtml, coverageStatus, coverageCount, coverageIssueLimitNotice } from "./review-render.js";
+import { safeHtml as escapeHtml, coverageStatus, coverageCount, reportEnumeratedCount, coverageIssueLimitNotice } from "./review-render.js";
 function recordedCaptureTime(value) {
   if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)) return "not available";
   const parsed = Date.parse(value);
@@ -44,7 +44,7 @@ export function renderSvg(report) {
   // Do not manufacture a ratio by using a conflicting legacy summary count.
   const counts = report.coverage?.counts;
   const hasReadEvidence = counts !== null && typeof counts === "object" && !Array.isArray(counts);
-  const files = coverageCount(hasReadEvidence ? counts.filesDiscovered : report.summary.filesScanned);
+  const files = reportEnumeratedCount(report);
   const read = coverageCount(counts?.filesRead);
   const fileLine = hasReadEvidence ? read + "/" + files + " FILES READ" : files + " FILES ENUMERATED";
   const countDescription = ". Files enumerated: " + files + ". Files read: " +
