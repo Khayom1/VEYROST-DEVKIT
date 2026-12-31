@@ -128,6 +128,20 @@ gate. Older renderers may still display the inconsistent counts or omit
 the breakdown. Review the original evidence and recapture rather than
 editing counters to reconcile them.
 
+The detailed findings list is a separate record from the summary.
+If `findings` is missing or not an array, or is empty while
+`summary.findings` records a positive count, do not conclude that
+the project has no findings. Updated terminal and Markdown renderers
+show `Findings list: not available`; English HTML shows
+`Findings: not available` (localized when supported). Older renderers
+may show an empty state or fail to render missing detail. The recorded
+summary and original JSON are preserved; the renderer does not recover
+missing rows or recalculate the score or gate. A genuinely recorded empty
+array with a zero or unavailable summary count still describes the
+recorded list, not independent proof of complete coverage.
+Retain the original artifact and capture fresh evidence using the same
+intended project and policy before making a gate decision.
+
 These numbers are observations, not a success ratio. A complete declared
 scan may read one of two enumerated files when the other is an unsupported
 asset excluded from text inspection by policy. Conversely, a file may
