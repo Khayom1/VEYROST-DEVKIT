@@ -85,7 +85,11 @@ function validateCoverage(coverage) {
     ["filesDiscovered","maxFiles"],["bytesRead","maxTotalBytes"],["findings","maxFindings"]]) {
     if (c[count] > l[limit]) invalid("coverage counters exceed declared limits");
   }
-  if (c.filesRead > c.filesDiscovered || c.binaryFiles > c.filesDiscovered || c.failedReads > c.filesDiscovered ||
+  // Each admitted regular file is either selected text or unsupported.
+  // A selected file can fail after I/O completes, but an unsupported file
+  // is never read as selected text. Partial captures may have unread files.
+  if (c.filesRead + c.unsupportedFiles > c.filesDiscovered ||
+      c.binaryFiles > c.filesDiscovered || c.failedReads > c.filesDiscovered ||
       c.excludedEntries > c.entriesVisited || c.symlinksSkipped > c.entriesVisited || c.unsupportedFiles > c.entriesVisited) {
     invalid("coverage counters are inconsistent");
   }
@@ -95,7 +99,8 @@ function validateCoverage(coverage) {
     if (typeof issue.code !== "string" || !/^[A-Z][A-Z0-9_]{0,47}$/.test(issue.code)) invalid("coverage issue code");
     if (!isPortablePath(issue.path, true)) invalid("coverage issue path");
   }
-  if (coverage.complete !== (coverage.issues.length === 0) || (coverage.complete && (c.failedReads || c.binaryFiles))) {
+  if (coverage.complete !== (coverage.issues.length === 0) || (coverage.complete &&
+      (c.failedReads || c.binaryFiles || c.filesRead + c.unsupportedFiles !== c.filesDiscovered))) {
     invalid("coverage completeness is inconsistent");
   }
 }
