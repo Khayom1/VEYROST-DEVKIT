@@ -44,3 +44,27 @@ test("legacy summary-only output retains a recorded enumerated count without inv
   assert.match(renderSvg(report),/9,876 FILES ENUMERATED/);
   assert.match(renderSvg(report),/Files read: not available/);
 });
+
+test("an impossible read count is unavailable without inventing zero or replacing recorded enumeration",()=>{
+  for(const [counts,read,enumerated] of [
+    [{filesDiscovered:2,filesRead:7,bytesRead:9},"not available","2"],
+    [{filesDiscovered:0,filesRead:1,bytesRead:9},"not available","0"],
+    [{filesDiscovered:2,filesRead:2,bytesRead:9},"2","2"],
+    [{filesDiscovered:2,filesRead:0,bytesRead:0},"0","2"],
+    [{filesRead:1,bytesRead:9},"1","not available"],
+  ]){
+    const report={...base,coverage:{complete:false,issues:[],counts}};
+    const original=JSON.stringify(report);
+    assert.ok(formatTerminal(report).includes("Read "+read+" of "+enumerated+" enumerated files"));
+    assert.ok(renderMarkdown(report).includes("Read "+read+" of "+enumerated+" enumerated files"));
+    const svg=renderSvg(report);
+    assert.ok(svg.includes(read+"/"+enumerated+" FILES READ"));
+    assert.ok(svg.includes("Files enumerated: "+enumerated+". Files read: "+read+"."));
+    for(const locale of HTML_LOCALES){
+      const label=value=>value==="not available"?htmlText(locale,value):value;
+      assert.ok(renderHtml(report,locale).includes(htmlUi(locale,"Read {read} of {discovered} enumerated files · {bytes} bytes read",
+        {read:label(read),discovered:label(enumerated),bytes:String(counts.bytesRead)})),locale);
+    }
+    assert.equal(JSON.stringify(report),original);
+  }
+});

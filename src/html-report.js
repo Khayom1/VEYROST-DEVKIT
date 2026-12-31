@@ -1,5 +1,5 @@
 import { isRecordedGrade } from "./score-explain.js";
-import { safeHtml as e, htmlUi, htmlRaw, htmlCoverageIssueLimitNotice, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, recordedCheckEvidence, earlyReportReturnLink, htmlCaptureTime, htmlCheckLabel, scrollableReportTable, REPORT_NARROW_CSS, REPORT_LIGHT_CSS, REPORT_PRINT_CSS, reportReturnLink, reportThemeChoice } from "./review-render.js";
+import { safeHtml as e, htmlUi, htmlRaw, htmlCoverageIssueLimitNotice, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, recordedCheckEvidence, earlyReportReturnLink, htmlCaptureTime, htmlCheckLabel, scrollableReportTable, REPORT_NARROW_CSS, REPORT_LIGHT_CSS, REPORT_PRINT_CSS, reportReturnLink, reportThemeChoice } from "./review-render.js";
 import { htmlText, htmlDocumentLanguage, htmlLocaleFontCss } from "./html-locale.js";
 // Devanagari's local print metrics can put a short closing note on its own
 // sheet. Keep the reader's text size/line height and finding separation;
@@ -50,7 +50,7 @@ export function renderHtml(report, locale = "en") {
     " " + t("Capture fresh evidence with recorded coverage before using a gate.") + "</p>";
   const coverage = report.coverage ? '<h2 id="report-coverage" tabindex="-1">' + t("Coverage") + '</h2>' +
     earlyReportReturnLink(recordedIssues.length, locale) + "<p>" + t("Read {read} of {discovered} enumerated files · {bytes} bytes read", {
-      read: coverageCount(counts?.filesRead, locale), discovered: coverageCount(counts?.filesDiscovered, locale), bytes: coverageCount(counts?.bytesRead, locale) }) + "</p>" +
+      read: reportReadCount(counts, locale), discovered: coverageCount(counts?.filesDiscovered, locale), bytes: coverageCount(counts?.bytesRead, locale) }) + "</p>" +
     unavailableIssueNotice + (recordedIssues.length
       ? "<ul>" + recordedIssues.map((issue) => "<li>" + htmlRaw(locale, issue.code + ": " + issue.path, "") + "</li>").join("") + "</ul>"
       : issueListAvailable ? "<p>" + t("No coverage issues were recorded.") + "</p>" : "") + htmlCoverageIssueLimitNotice({issues: recordedIssues}, locale) + back : "";

@@ -1,5 +1,5 @@
 import { isRecordedGrade } from "./score-explain.js";
-import { safeMarkdown as e, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, recordedCheckEvidence, markdownCheckLabel, coverageIssueLimitNotice } from "./review-render.js";
+import { safeMarkdown as e, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, recordedCheckEvidence, markdownCheckLabel, coverageIssueLimitNotice } from "./review-render.js";
 function captureTime(value) {
   if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)) return "not available";
   const parsed = Date.parse(value);
@@ -31,7 +31,7 @@ export function renderMarkdown(report) {
     "| Findings | " + coverageCount(s.findings) + " |"];
   if (report.coverage) {
     const counts = report.coverage.counts;
-    lines.push("", "## Coverage", "", "Read " + coverageCount(counts?.filesRead) + " of " + coverageCount(counts?.filesDiscovered) + " enumerated files · " + coverageCount(counts?.bytesRead) + " bytes read.", "");
+    lines.push("", "## Coverage", "", "Read " + reportReadCount(counts) + " of " + coverageCount(counts?.filesDiscovered) + " enumerated files · " + coverageCount(counts?.bytesRead) + " bytes read.", "");
     // Missing or malformed issue evidence must not become an empty list
     // or abort the rest of the report. Keep only readable recorded entries.
     if (!issueListAvailable) lines.push("Coverage issue list unavailable or incomplete; only readable recorded issues are shown.");

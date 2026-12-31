@@ -1,5 +1,5 @@
 import { isRecordedGrade } from "./score-explain.js";
-import { safeTerminal, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, recordedCheckEvidence, coverageIssueLimitNotice } from "./review-render.js";
+import { safeTerminal, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, recordedCheckEvidence, coverageIssueLimitNotice } from "./review-render.js";
 export function createReport(scan, assessment) {
   return {
     tool:"VEYROST-DEVKIT", schemaVersion:1, generatedAt:new Date().toISOString(),
@@ -38,7 +38,7 @@ export function formatTerminal(report) {
     "Findings: "+findingCount+" ("+highCount+" high/critical)"];
   if(report.coverage) {
     const counts = report.coverage.counts;
-    lines.push("Read "+coverageCount(counts?.filesRead)+" of "+coverageCount(counts?.filesDiscovered)+
+    lines.push("Read "+reportReadCount(counts)+" of "+coverageCount(counts?.filesDiscovered)+
       " enumerated files · "+coverageCount(counts?.bytesRead)+" bytes read");
     // Do not mistake malformed recorded evidence for an empty issue list.
     if (!issueListAvailable) lines.push("Coverage issue list unavailable or incomplete; only readable recorded issues are shown.");
