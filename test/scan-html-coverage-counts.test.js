@@ -65,3 +65,36 @@ test("HTML coverage preserves zero and labels unavailable counts in every interf
     }
   }
 });
+
+test("HTML preserves readable coverage evidence without inventing an empty list in every locale", async () => {
+  const { renderHtml } = await import("../src/html-report.js");
+  const { HTML_LOCALES, htmlText } = await import("../src/html-locale.js");
+  const { safeHtml } = await import("../src/review-render.js");
+  const label = "Coverage issue list unavailable or incomplete; only readable recorded issues are shown.";
+  const action = "Capture fresh evidence with recorded coverage before using a gate.";
+  const base = {tool:"VEYROST-DEVKIT",summary:{score:80,grade:"B",filesScanned:1,
+    checksPassed:0,checksTotal:0,findings:0},checks:[],findings:[]};
+  for (const locale of HTML_LOCALES) {
+    for (const issues of [undefined,null,"private-marker",{},false,[null],
+      [null,{code:"LIMIT",path:"fixture<&>.txt"},{code:"MAX_ISSUES",path:"other.txt"},"private-marker"]]) {
+      const report={...base,coverage:{complete:true,counts:{filesDiscovered:2,filesRead:1,bytesRead:8},issues}};
+      const original=JSON.stringify(report);
+      const html=renderHtml(report,locale);
+      const expectedLabel=htmlText(locale,label),expectedAction=htmlText(locale,action);
+      assert.ok(html.includes(safeHtml(expectedLabel)),locale);
+      assert.ok(html.includes(safeHtml(expectedAction)),locale);
+      if(locale!=="en"){
+        assert.notEqual(expectedLabel,label,locale);
+        assert.notEqual(expectedAction,action,locale);
+      }
+      assert.ok(html.includes(safeHtml(htmlText(locale,"Provisional score; grade not verified"))),locale);
+      assert.ok(!html.includes(safeHtml(htmlText(locale,"No coverage issues were recorded."))),locale);
+      assert.doesNotMatch(html,/private-marker|fixture<&>|undefined/);
+      if(Array.isArray(issues)&&issues.length>1){
+        assert.ok(html.includes("fixture&lt;&amp;&gt;.txt"),locale);
+        assert.match(html,/MAX_ISSUES/);
+      }
+      assert.equal(JSON.stringify(report),original);
+    }
+  }
+});

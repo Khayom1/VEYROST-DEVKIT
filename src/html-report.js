@@ -36,12 +36,20 @@ export function renderHtml(report, locale = "en") {
     sections.map(([id, title]) => '<li><a href="#report-' + id + '">' + sectionTitle(id, title) + "</a></li>").join("") + "</ul></nav>";
   const back = reportReturnLink(locale);
   const counts = report.coverage?.counts;
+  const issueList = report.coverage?.issues;
+  const recordedIssues = Array.isArray(issueList) ? issueList.filter(issue =>
+    issue && typeof issue === "object" && typeof issue.code === "string" &&
+      typeof issue.path === "string") : [];
+  const issueListAvailable = Array.isArray(issueList) && recordedIssues.length === issueList.length;
+  const unavailableIssueNotice = issueListAvailable ? "" :
+    "<p>" + t("Coverage issue list unavailable or incomplete; only readable recorded issues are shown.") +
+    " " + t("Capture fresh evidence with recorded coverage before using a gate.") + "</p>";
   const coverage = report.coverage ? '<h2 id="report-coverage" tabindex="-1">' + t("Coverage") + '</h2>' +
-    earlyReportReturnLink(report.coverage.issues.length, locale) + "<p>" + t("Read {read} of {discovered} enumerated files · {bytes} bytes read", {
+    earlyReportReturnLink(recordedIssues.length, locale) + "<p>" + t("Read {read} of {discovered} enumerated files · {bytes} bytes read", {
       read: coverageCount(counts?.filesRead, locale), discovered: coverageCount(counts?.filesDiscovered, locale), bytes: coverageCount(counts?.bytesRead, locale) }) + "</p>" +
-    (report.coverage.issues.length
-      ? "<ul>" + report.coverage.issues.map((issue) => "<li>" + htmlRaw(locale, issue.code + ": " + issue.path, "") + "</li>").join("") + "</ul>"
-      : "<p>" + t("No coverage issues were recorded.") + "</p>") + htmlCoverageIssueLimitNotice(report.coverage, locale) + back : "";
+    unavailableIssueNotice + (recordedIssues.length
+      ? "<ul>" + recordedIssues.map((issue) => "<li>" + htmlRaw(locale, issue.code + ": " + issue.path, "") + "</li>").join("") + "</ul>"
+      : issueListAvailable ? "<p>" + t("No coverage issues were recorded.") + "</p>" : "") + htmlCoverageIssueLimitNotice({issues: recordedIssues}, locale) + back : "";
   return "<!doctype html><html lang=\"" + e(htmlDocumentLanguage(locale)) + "\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
     "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">" +
     "<title>" + t("Coverage {status} — {tool} report", { status: locale === "en" ? status.toLowerCase() : htmlText(locale, status), tool: report.tool }) + "</title><style>body{font:1rem/1.55 system-ui,sans-serif;max-width:900px;margin:40px auto;padding:0 20px;background:#0b1020;color:#e8edf7}main{background:#141c30;border:1px solid #536680;border-radius:18px;padding:28px}h1,h2{color:#9de6ff}strong{color:#fff}.score{margin-block:1.25em;font-weight:800}.score-value{display:block;font-size:3rem;line-height:1.2;font-variant-numeric:tabular-nums}.score-grade{display:block;font-size:1rem;font-weight:400;margin-block-start:.25em}.report-section-coverage{font-size:1rem;font-weight:400}@media screen and (max-width:480px){.score-value{font-size:clamp(1.5rem,12vw,3rem)}}.coverage{border-left:5px solid #ffcb76;padding:12px;background:#1d2a42}table{width:100%;border-collapse:collapse}caption{text-align:left;font-weight:600;padding:8px}td,th{text-align:left;padding:10px;border-bottom:1px solid #536680}li{margin:16px 0}small{color:#c1cde0}li,p,td,th{overflow-wrap:anywhere}" +
