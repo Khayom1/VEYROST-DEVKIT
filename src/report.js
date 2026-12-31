@@ -1,5 +1,5 @@
 import { isRecordedGrade } from "./score-explain.js";
-import { safeTerminal, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, inconsistentSeverityCounts, recordedCheckEvidence, coverageIssueLimitNotice } from "./review-render.js";
+import { safeTerminal, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, inconsistentSeverityCounts, findingListUnavailable, recordedCheckEvidence, coverageIssueLimitNotice } from "./review-render.js";
 export function createReport(scan, assessment) {
   return {
     tool:"VEYROST-DEVKIT", schemaVersion:1, generatedAt:new Date().toISOString(),
@@ -10,6 +10,8 @@ export function createReport(scan, assessment) {
 }
 export function formatTerminal(report) {
   const s=report.summary;
+  const unavailableFindings = findingListUnavailable(report);
+  const recordedFindings = Array.isArray(report.findings) ? report.findings : [];
   const findingCount=coverageCount(s.findings);
   const highCounts=[s.severity?.critical,s.severity?.high];
   const highCount=coverageCount(!inconsistentSeverityCounts(s) && highCounts.every(value=>Number.isSafeInteger(value)&&value>=0)
@@ -53,11 +55,12 @@ export function formatTerminal(report) {
     const status = evidence.status === "pass" ? "PASS" : evidence.status === "review" ? "REVIEW" : "not available";
     lines.push(status+"  "+safeTerminal(check.id || check.name)+" ("+evidence.score+")");
   }
-  if(report.findings?.length) {
+  if(recordedFindings.length) {
     lines.push("","Findings:");
-    for(const [index,item] of report.findings.entries()) lines.push("Finding "+(index+1)+": "+safeTerminal((item.severity || "info").toUpperCase()+" "+(item.ruleId || item.type || "")+" "+
+    for(const [index,item] of recordedFindings.entries()) lines.push("Finding "+(index+1)+": "+safeTerminal((item.severity || "info").toUpperCase()+" "+(item.ruleId || item.type || "")+" "+
       (item.location?.file || "repository")+(item.location?.line?":"+item.location.line:"")+" — "+(item.title || "")+". "+(item.message || "")));
-  } else lines.push("","No findings were observed within the inspected scope.");
+  } else if (unavailableFindings) lines.push("","Findings list: not available");
+  else lines.push("","No findings were observed within the inspected scope.");
   // Coverage recovery is actionable even if no finding recommends a step.
   // Unknown metadata cannot be repaired by assuming a clean observation.
   if(provisional) {
@@ -65,7 +68,7 @@ export function formatTerminal(report) {
       ? "Capture fresh evidence with recorded coverage before using a gate."
       : "Resolve coverage issues and scan again before using a gate.");
   }
-  const actions=report.findings?.map((item,index)=>({item,number:index+1})).filter(({item})=>item.recommendation) || [];
+  const actions=recordedFindings.map((item,index)=>({item,number:index+1})).filter(({item})=>item.recommendation) || [];
   if(actions.length) {
     const preview = actions.slice(0,10);
     const heading = actions.length > preview.length

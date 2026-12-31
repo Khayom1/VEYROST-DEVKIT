@@ -18,6 +18,10 @@ export function describeTargetStatError(error) {
       return "Target filesystem reported an I/O error. Check that the directory is readable before retrying.";
     case "ESTALE":
       return "Target filesystem reported a stale file handle. Restore access to the directory before retrying.";
+    case "ETIMEDOUT":
+      return "Target filesystem did not respond in time. Check that the directory is accessible before retrying.";
+    case "ENOTCONN":
+      return "Target filesystem is disconnected. Restore access to the directory before retrying.";
     default:
       return "Target directory is unavailable.";
   }

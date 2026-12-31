@@ -25,7 +25,7 @@ test("incomplete and unknown coverage put recovery before available recommendati
     const recommendation = steps.indexOf("1. **Finding 1:** Read the guide.");
     assert.ok(recovery >= 0 && recommendation > recovery);
     assert.equal(steps.split(guidance).length, 2);
-    const noActions = nextSteps({...report, findings: [], coverage: meta});
+    const noActions = nextSteps({...report, summary: {...report.summary, findings: 0}, findings: [], coverage: meta});
     assert.ok(noActions.includes(guidance));
     assert.ok(!steps.includes(meta === undefined ? "Resolve coverage issues" : "Capture fresh evidence"));
     assert.ok(!noActions.includes(meta === undefined ? "Resolve coverage issues" : "Capture fresh evidence"));
@@ -38,7 +38,7 @@ test("complete coverage retains existing recommendation and clean-report guidanc
   const steps = nextSteps({...report, coverage: complete});
   assert.match(steps, /1\. \*\*Finding 1:\*\* Read the guide\./);
   assert.doesNotMatch(steps, /Resolve coverage issues|Capture fresh evidence/);
-  assert.match(nextSteps({...report, coverage: complete, findings: []}), /Keep checks passing/);
+  assert.match(nextSteps({...report, summary: {...report.summary, findings: 0}, coverage: complete, findings: []}), /Keep checks passing/);
 });
 
 test("observed findings without a recommendation still invite review", () => {

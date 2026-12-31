@@ -60,6 +60,8 @@ for (const [code, diagnostic] of [
   ["ENFILE", "The operating system has no available file handles for the target directory. Close unused applications or files and retry."],
   ["EIO", "Target filesystem reported an I/O error. Check that the directory is readable before retrying."],
   ["ESTALE", "Target filesystem reported a stale file handle. Restore access to the directory before retrying."],
+  ["ETIMEDOUT", "Target filesystem did not respond in time. Check that the directory is accessible before retrying."],
+  ["ENOTCONN", "Target filesystem is disconnected. Restore access to the directory before retrying."],
 ]) {
   for (const [entry, extra, prefix] of [
     ["cli.js", [], "VEYROST-DEVKIT"],

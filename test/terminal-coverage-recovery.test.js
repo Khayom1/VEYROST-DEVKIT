@@ -14,7 +14,7 @@ const unknown="Capture fresh evidence with recorded coverage before using a gate
 test("coverage recovery remains visible before recommendations and with zero observed findings",()=>{
   for(const [coverage,warning] of [[partial,recover],[undefined,unknown]]){
     for(const findings of [fixture.findings,[]]){
-      const input={...fixture,coverage,findings};
+      const input={...fixture,summary:{...fixture.summary,findings:findings.length},coverage,findings};
       const before=JSON.stringify(input),text=formatTerminal(input);
       assert.equal(text.split(warning).length,2);
       if(findings.length)assert.ok(text.indexOf(warning)<text.indexOf("Recommended next steps:"));
