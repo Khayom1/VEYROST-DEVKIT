@@ -87,3 +87,31 @@ test("a snapshot saves evidence once and reports only one bounded diagnostic for
     assert.ok(!fs.readdirSync(cwd).some(name => name.startsWith(".veyrost-")));
   }
 });
+
+test("secondary synchronous diagnostic write failure cannot crash after a saved report", t => {
+  const cwd = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "veyrost-stream-dual-"));
+  t.after(() => fs.rmSync(cwd, {recursive:true, force:true}));
+  fs.mkdirSync(path.join(cwd,"project"));
+  fs.writeFileSync(path.join(cwd,"project","README.md"),"# Ordinary local notes\n");
+  fs.writeFileSync(path.join(cwd,"project","notes.md"),"Second fixture\n");
+  const doubleFailure = wrapper.replace(
+    'await import(pathToFileURL(process.argv[1]));',
+    'process.stderr.write = () => { throw Object.assign(new Error("synthetic-private-diagnostic-detail"), {code:"EBADF"}); };\n' +
+    'await import(pathToFileURL(process.argv[1]));'
+  );
+  for (const [name, partial, exit] of [["complete",false,2],["partial",true,4]]) {
+    if (partial) fs.writeFileSync(path.join(cwd,"project","veyrost.config.json"),'{"maxFiles":1}');
+    const file = name + ".json";
+    const result = spawnSync(process.execPath, ["--input-type=module","-e",doubleFailure,"--",
+      review,"snapshot","project","-o",file], {
+      cwd, env:{...process.env,FIXTURE_STREAM_ERROR:"EIO"}, encoding:"utf8", timeout:10000
+    });
+    assert.ifError(result.error);
+    assert.equal(result.signal,null);
+    assert.equal(result.status,exit,result.stderr);
+    assert.equal(result.stdout,"");
+    assert.equal(result.stderr,"");
+    assert.equal(JSON.parse(fs.readFileSync(path.join(cwd,file),"utf8")).report.coverage.complete,!partial);
+    assert.ok(!fs.readdirSync(cwd).some(name => name.startsWith(".veyrost-")));
+  }
+});

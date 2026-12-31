@@ -29,7 +29,11 @@ export function installCliStreamHandlers(program) {
       process.exitCode ||= destinationMessage ? 2 : 3;
       if (stream === process.stdout && !stdoutDiagnosticSent) {
         stdoutDiagnosticSent = true;
-        process.stderr.write(program + ": " + message + " Check the output destination.\n");
+        // A wrapper or restricted terminal can throw while attempting the
+        // secondary diagnostic. Keep the prior exit result and saved evidence;
+        // neither stream is a safe place for a retry or native exception text.
+        try { process.stderr.write(program + ": " + message + " Check the output destination.\n"); }
+        catch { /* The original output failure already established a nonzero exit. */ }
       }
     });
   }
