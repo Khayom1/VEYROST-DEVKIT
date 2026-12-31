@@ -123,17 +123,34 @@ A change can pass comparison while the project still fails the strict scanner. F
 
 The scanner and saved-snapshot comparison provide an offline HTML interface. The original nine interface locales are English (`en`, default), Tajik (`tg`), Russian (`ru`), Uzbek Latin (`uz`), Turkish (`tr`), Spanish (`es`), French (`fr`), German (`de`) and Portuguese (`pt`).
 
-Newer source revisions may also list Italian (`it`), Indonesian (`id`), Azerbaijani Latin (`az`), Simplified Chinese (`zh`), Hindi (`hi`) and Japanese (`ja`). Translated installation guides do not establish installed interface support. Check the actual help for the command you will use:
+Newer source revisions may also list the following compact review languages, not additional HTML locales: Italian (`it`), Indonesian (`id`), Azerbaijani Latin (`az`), Simplified Chinese (`zh`), Hindi (`hi`) and Japanese (`ja`). Translated installation guides do not establish installed interface support. Check the actual help for the command you will use:
 
     veyrost-devkit --help
     veyrost-review compare --help
 
 Choose a code listed for HTML reports in that help. These examples use base interface locales:
 
-    veyrost-devkit ./project --format html --locale tg --output ./project-report-tg.html
-    veyrost-review compare ./before.json ./after.json --format html --locale ru --output ./review-ru.html
+    veyrost-devkit ./project --format html --locale en --output ./project-report-en.html
+    veyrost-review compare ./before.json ./after.json --format html --locale en --output ./review-en.html
 
 The language choice translates interface headings, labels, navigation, status explanations and accessible controls. Finding titles, descriptions, recommendations, filenames and identifiers remain in their original language; generated English evidence is marked as English for assistive technologies. Scores, checks, coverage, thresholds and exit codes do not change. This is not a translation of the entire CLI, JSON, Markdown, terminal, SVG, badge or snapshots. Reports work without a translation service or an internet connection.
+
+### Localized compact review
+
+The saved-snapshot reader also offers a 15-language compact interface
+and static command guide. The six additional compact review locales are
+Italian, Indonesian, Azerbaijani Latin, Simplified Chinese, Hindi and Japanese.
+HTML retains its separately supported locale list.
+
+    veyrost-review guide --locales
+    veyrost-review guide --help
+    veyrost-review guide --locale en
+    veyrost-review inspect before.json --format markdown --locale en
+    veyrost-review compare before.json after.json --format summary-md --locale en
+
+The guide only prints instructions. Localized compact reports contain
+existing aggregate evidence, not translated findings. CLI errors and
+canonical JSON remain unchanged. See [compact review formats](docs/review.md#localized-compact-review).
 
 ## Configuration and interpretation
 

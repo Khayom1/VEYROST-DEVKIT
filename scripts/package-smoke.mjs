@@ -149,7 +149,7 @@ try {
     const capture = run(reviewBin, ["snapshot", "--format=example-format"], 2);
     assert.equal(capture.stdout, "");
     assert.equal(capture.stderr,
-      "VEYROST REVIEW: Unsupported option for this command: --format is only available with compare. Run veyrost-review compare --help.\n");
+      "VEYROST REVIEW: Snapshot output is always JSON. Use --format with compare or inspect --format markdown.\n");
     const review = run(reviewBin, ["compare", "--config", "example-config.json"], 2);
     assert.equal(review.stdout, "");
     assert.equal(review.stderr,
@@ -162,8 +162,8 @@ try {
     const absent = path.join(temporary, "intentionally-absent");
     for (const [args, expected] of [
       [["snapshot", absent, "--json"], "Snapshot output is already JSON. Omit --json and use snapshot --output FILE."],
-      [["inspect", absent, "--format=json"], "Inspect uses text by default or --json for a compact JSON summary. Run veyrost-review inspect --help."],
-      [["inspect", absent, "--format", "example-format"], "Inspect uses text by default or --json for a compact JSON summary. Run veyrost-review inspect --help."]
+      [["inspect", absent, "--format=html"], "Inspect format must be text (default), json (compact summary), or markdown. --json is a shortcut for --format json. Run veyrost-review inspect --help."],
+      [["inspect", absent, "--format", "example-format"], "Inspect format must be text (default), json (compact summary), or markdown. --json is a shortcut for --format json. Run veyrost-review inspect --help."]
     ]) {
       const result = run(reviewBin, [...args, "--output", output], 2, consumer);
       assert.equal(result.stdout, "");
@@ -229,6 +229,7 @@ try {
     assert.match(result.stdout, /^Findings recorded: 0$/m);
     assert(!result.stdout.includes(cleanEvidence.file));
     const json = run(reviewBin, ["inspect", cleanEvidence.file, "--json"], 0, consumer);
+    assert.equal(run(reviewBin, ["inspect", cleanEvidence.file, "--format=json"], 0, consumer).stdout, json.stdout);
     assert.equal(json.stderr, "");
     assert(!json.stdout.includes(cleanEvidence.file));
     const compact = JSON.parse(json.stdout);

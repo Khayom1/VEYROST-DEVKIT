@@ -1,3 +1,5 @@
+import { reviewText } from "./review-locale.js";
+
 // A retained overflow marker is not an additional filesystem failure or an
 // exact count of omitted issues. Keep evidence unchanged and explain the limit.
 export function coverageIssueLimitNotice(coverage) {
@@ -20,8 +22,50 @@ export function humanScoreChange(score) {
   return pair + " (" + delta + ")";
 }
 
+function localizedTextSummary(result, locale) {
+  const t = (key, values) => reviewText(locale, key, values);
+  const { score, counts, before, after, reasons } = result;
+  const threshold = t(result.failOn) + " (" + result.failOn + ")";
+  const decision = !result.comparable
+    ? t("Comparison is provisional. Missing findings are unobserved, never confirmed resolved.")
+    : result.failOn === "none"
+      ? t("Finding threshold is disabled ({threshold}). Existing debt remains visible. Completeness and compatibility still apply.", { threshold: result.failOn })
+      : t(result.status === "fail" ? "Introduced or worsened findings meet the {threshold} threshold."
+        : "No introduced or worsened findings meet the {threshold} threshold. Existing debt remains visible.", { threshold });
+  const delta = score.delta >= 0 ? "+" + score.delta : score.delta;
+  const occurrenceLabels = [
+    ["introduced", "Introduced"], ["worsened", "Worsened"],
+    ["persisting", "Persisting debt"], ["resolved", "Resolved"],
+    ["unobserved", "Unobserved — resolution unconfirmed"]
+  ];
+  const cover = (label, { coverage }) => {
+    const { filesRead, filesDiscovered, bytesRead } = coverage.counts;
+    const status = t(coverage.complete ? "COMPLETE" : "INCOMPLETE");
+    return t(label) + " — " + t("Coverage") + ": " +
+      status + " · " + t("Read {read} of {discovered} enumerated files · {bytes} bytes read", {
+        read: filesRead, discovered: filesDiscovered, bytes: bytesRead
+      });
+  };
+  return [
+    t("VEYROST review — {status}", { status: t(result.status.toUpperCase()) }),
+    decision,
+    t("Exit {exit} · threshold {threshold}", { exit: result.exitCode, threshold }),
+    t(score.provisional ? "Observed scores (provisional)" : "Health score") +
+      `: ${score.before} → ${score.after}` + (score.provisional ? " [PROVISIONAL] — " + t("This is not a verified score change.") : " (" + delta + ")"),
+    occurrenceLabels.map(([key, label]) => t(label) + ": " + counts[key]).join(" · "),
+    ...(reasons.length ? [t("Why this comparison cannot pass:") + " " + reasons.join(", ")] : []),
+    cover("Before snapshot", before),
+    ...(coverageIssueLimitNotice(before.coverage) ? [t("Before snapshot") + ": " + t(coverageIssueLimitNotice(before.coverage))] : []),
+    cover("After snapshot", after),
+    ...(coverageIssueLimitNotice(after.coverage) ? [t("After snapshot") + ": " + t(coverageIssueLimitNotice(after.coverage))] : []),
+    t("Use --format text for individual findings, coverage issues and checks."),
+    ""
+  ].join("\n");
+}
+
 // Use the already computed comparison, never recompute a gate from the display.
-export function renderTextSummary(result, decision) {
+export function renderTextSummary(result, decision, locale = "en") {
+  if (locale !== "en") return localizedTextSummary(result, locale);
   const { score, counts, before, after, reasons } = result;
   return [
     "VEYROST REVIEW — " + result.status.toUpperCase(),
