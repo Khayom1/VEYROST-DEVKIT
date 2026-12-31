@@ -191,6 +191,16 @@ export function reportReadCount(counts, locale = "en") {
 export function reportPassedCount(summary, locale = "en") {
   return boundedPartCount(summary.checksPassed, summary.checksTotal, locale);
 }
+// A known nonnegative severity subtotal cannot exceed the recorded
+// total findings. Do not repair either counter or infer absent buckets.
+export function inconsistentSeverityCounts(summary) {
+  const counts = ["critical", "high", "medium", "low", "info"]
+    .map(key => summary.severity?.[key])
+    .filter(value => Number.isSafeInteger(value) && value >= 0);
+  const subtotal = counts.reduce((sum, value) => sum + value, 0);
+  return !Number.isSafeInteger(subtotal) ||
+    (Number.isSafeInteger(summary.findings) && summary.findings >= 0 && subtotal > summary.findings);
+}
 export function reportEnumeratedCount(report, locale = "en") {
   const counts = report.coverage?.counts;
   const recorded = counts !== null && typeof counts === "object" && !Array.isArray(counts);

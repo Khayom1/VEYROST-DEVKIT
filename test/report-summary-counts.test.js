@@ -77,3 +77,25 @@ test("impossible passed-check count is unavailable in card, accessible descripti
     assert.equal(JSON.stringify(fixture),original);
   }
 });
+
+test("impossible severity totals are neutral while recorded findings and JSON remain unchanged",()=>{
+  const findings=[{severity:"high",title:"Fixture finding",message:"Ordinary evidence."}];
+  for(const [total,severity,impossible] of [
+    [1,{critical:1,high:1},true],[2,{critical:0,high:1,medium:2},true],
+    [0,{critical:0,high:1},true],[2,{critical:0,high:1,medium:1},false],
+    [undefined,{critical:0,high:1},false]
+  ]){
+    const fixture={...report,findings,summary:{...report.summary,findings:total,severity}};
+    const before=JSON.stringify(fixture),text=formatTerminal(fixture),md=renderMarkdown(fixture);
+    assert.ok(text.includes(impossible?"(not available high/critical)":"(1 high/critical)"));
+    assert.ok(md.includes(impossible?"**Observed findings by severity:** not available":"**Observed findings by severity:** High: 1"));
+    assert.ok(md.includes("Fixture finding"));
+    for(const lang of HTML_LOCALES){
+      const html=renderHtml(fixture,lang),unavailable=htmlText(lang,"not available"),label=htmlText(lang,"Observed findings by severity:");
+      if(impossible)assert.ok(html.includes("<strong>"+label+"</strong> "+unavailable+"</p>"),lang);
+      else assert.ok(html.includes(htmlText(lang,"High")+": 1"),lang);
+      assert.ok(html.includes("Fixture finding"),lang);
+    }
+    assert.equal(JSON.stringify(fixture),before);
+  }
+});
