@@ -175,6 +175,18 @@ recorded list, not independent proof of complete coverage.
 Retain the original artifact and capture fresh evidence using the same
 intended project and policy before making a gate decision.
 
+In revisions with individual finding-slot handling, a null, primitive,
+array, missing entry, or record without a readable severity is shown
+as an unavailable list entry. The readable neighboring findings
+remain in their original order; terminal and Markdown recommendations
+retain their original finding numbers. An unavailable entry is not
+a clean finding or a new severity classification. It cannot supply
+a recommendation, and the original summary and JSON remain unchanged.
+Older renderers may fail, omit a slot, or show a default severity.
+When details are missing, recapture with the same intended project
+and policy before relying on a gate; do not reconstruct the missing
+details from neighboring entries or the score.
+
 Similarly, the detailed `checks` list is not the aggregate
 `summary.checksPassed` or `summary.checksTotal`. A missing or non-array
 check list, or an empty list with a positive recorded total, does not
