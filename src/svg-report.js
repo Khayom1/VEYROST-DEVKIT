@@ -1,5 +1,5 @@
 import { isRecordedGrade } from "./score-explain.js";
-import { safeHtml as escapeHtml, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, coverageIssueLimitNotice } from "./review-render.js";
+import { safeHtml as escapeHtml, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, reportPassedCount, coverageIssueLimitNotice } from "./review-render.js";
 function recordedCaptureTime(value) {
   if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)) return "not available";
   const parsed = Date.parse(value);
@@ -38,7 +38,7 @@ export function renderSvg(report) {
     : escapeHtml(provenance);
   // The card is one accessible image. Include the visible footer's recorded
   // counts in its description, retaining unavailable fields rather than zero.
-  const passed = coverageCount(report.summary.checksPassed);
+  const passed = reportPassedCount(report.summary);
   const total = coverageCount(report.summary.checksTotal);
   // Read and enumerated counters must come from the same coverage record.
   // Do not manufacture a ratio by using a conflicting legacy summary count.

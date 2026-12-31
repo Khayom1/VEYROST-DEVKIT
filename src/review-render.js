@@ -134,11 +134,16 @@ export function coverageCount(value, locale = "en") {
 // A present read count cannot exceed the recorded enumeration. Keep
 // other independently recorded counters visible, but never display the
 // impossible pair as a measured ratio or replace it with a fabricated zero.
+function boundedPartCount(part, total, locale) {
+  const consistent = !(Number.isSafeInteger(total) && total >= 0 &&
+    Number.isSafeInteger(part) && part > total);
+  return coverageCount(consistent ? part : undefined, locale);
+}
 export function reportReadCount(counts, locale = "en") {
-  const read = counts?.filesRead, discovered = counts?.filesDiscovered;
-  const consistent = !(Number.isSafeInteger(discovered) && discovered >= 0 &&
-    Number.isSafeInteger(read) && read > discovered);
-  return coverageCount(consistent ? read : undefined, locale);
+  return boundedPartCount(counts?.filesRead, counts?.filesDiscovered, locale);
+}
+export function reportPassedCount(summary, locale = "en") {
+  return boundedPartCount(summary.checksPassed, summary.checksTotal, locale);
 }
 export function reportEnumeratedCount(report, locale = "en") {
   const counts = report.coverage?.counts;

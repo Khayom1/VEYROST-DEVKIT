@@ -142,3 +142,31 @@ test("synchronous review stdout failure preserves the result and never retries d
     assert.equal(JSON.parse(fs.readFileSync(path.join(cwd,file),"utf8")).report.coverage.complete,!partial);
   }
 });
+
+test("synchronous scanner stdout failure retains scan status and saved evidence", t => {
+  const cwd=fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()),"veyrost-scanner-sync-"));
+  t.after(()=>fs.rmSync(cwd,{recursive:true,force:true}));
+  fs.mkdirSync(path.join(cwd,"project"));
+  fs.writeFileSync(path.join(cwd,"project","README.md"),"# Local fixture\n");
+  fs.writeFileSync(path.join(cwd,"project","notes.md"),"Fixture\n");
+  const syncWrapper=[
+    'import {pathToFileURL} from "node:url";',
+    'process.stdout.write = () => { throw Object.assign(new Error("synthetic-private-write"), {code:process.env.FIXTURE_STREAM_ERROR}); };',
+    'await import(pathToFileURL(process.argv[1]));'
+  ].join("\n");
+  for(const [code,completeExit] of [["EIO",2],["EPIPE",1],["EINVAL",3]]){
+    for(const [partial,expected] of [[false,completeExit],[true,4]]){
+      fs.writeFileSync(path.join(cwd,"project","veyrost.config.json"),JSON.stringify({failOn:"none",maxFiles:partial?1:100}));
+      for(const saved of [false,true]){
+        const file=code+"-"+partial+".json";
+        const args=[scanner,"project","--json",...(saved?["-o",file]:[])];
+        const result=spawnSync(process.execPath,["--input-type=module","-e",syncWrapper,"--",...args],
+          {cwd,env:{...process.env,FIXTURE_STREAM_ERROR:code},encoding:"utf8",timeout:10000});
+        assert.ifError(result.error);assert.equal(result.status,expected,result.stderr);
+        assert.equal(result.stdout,"");
+        assert.equal(result.stderr,code==="EPIPE"?"":"VEYROST-DEVKIT: Terminal output "+(code==="EIO"?"storage reported an I/O error.":"could not be delivered.")+" Check the output destination.\n");
+        if(saved)assert.equal(JSON.parse(fs.readFileSync(path.join(cwd,file),"utf8")).coverage.complete,!partial);
+      }
+    }
+  }
+});
