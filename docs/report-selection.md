@@ -140,6 +140,16 @@ original JSON. Retain the original evidence, investigate its capture
 source, and capture fresh evidence before relying on these counts in a
 gate. Do not edit the original counters to make the report look valid.
 
+The same consistency principle applies to summary checks. A saved
+`summary.checksPassed` of seven with `summary.checksTotal` of two
+cannot be a valid passed-check count. Updated HTML, Markdown and
+standalone SVG summaries display the passed count as `not available`
+while retaining the recorded total. The SVG description agrees with its
+visible label. Older reports may show the impossible ratio or omit the
+summary. The renderer does not recalculate individual check decisions,
+scores, or the original JSON; investigate the evidence source and
+recapture before making a gate decision.
+
 These numbers are observations, not a success ratio. A complete declared
 scan may read one of two enumerated files when the other is an unsupported
 asset excluded from text inspection by policy. Conversely, a file may
