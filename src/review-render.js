@@ -2,9 +2,10 @@ import { renderTextSummary, renderJsonSummary, humanScoreChange, coverageSummary
 import { htmlText, htmlDocumentLanguage, htmlLocaleFontCss } from "./html-locale.js";
 export { coverageIssueLimitNotice } from "./review-summary.js";
 
-/** Escape terminal controls and bidirectional overrides without concealing their presence. */
+/** Escape terminal controls and explicit directional formatting without concealing their presence.
+ * Ordinary RTL letters, combining marks and shaping joiners remain unchanged. */
 export function safeTerminal(value) {
-  return String(value ?? "").replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/gu,
+  return String(value ?? "").replace(/[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu,
     (character) => "\\u" + character.charCodeAt(0).toString(16).padStart(4,"0"));
 }
 export function safeHtml(value) {
