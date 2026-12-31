@@ -15,7 +15,7 @@ import { writeOutput, validateOutputPath, validateOutputSize, OutputError } from
 import { getExitCode, EXIT_CODES } from "./exit-codes.js";
 import { renderHelp } from "./cli-help.js";
 import { safeTerminal } from "./review-render.js";
-import { installCliStreamHandlers } from "./cli-streams.js";
+import { installCliStreamHandlers, writeCliResult } from "./cli-streams.js";
 class UsageError extends Error {}
 installCliStreamHandlers("VEYROST-DEVKIT");
 function render(report, format, locale) {
@@ -30,8 +30,8 @@ try {
   let options;
   try { options=parseArgs(process.argv.slice(2)); }
   catch (error) { throw new UsageError(error.message); }
-  if (options.version) { process.stdout.write(TOOL_VERSION + "\n"); process.exitCode=EXIT_CODES.OK; }
-  else if (options.help) { console.log(renderHelp()); process.exitCode=EXIT_CODES.OK; }
+  if (options.version) process.exitCode=writeCliResult(process,"VEYROST-DEVKIT",EXIT_CODES.OK,TOOL_VERSION + "\n");
+  else if (options.help) process.exitCode=writeCliResult(process,"VEYROST-DEVKIT",EXIT_CODES.OK,renderHelp()+"\n");
   else {
     if (options.target === "") throw new UsageError("Target directory cannot be empty. Omit it or use .");
     const root=path.resolve(options.target);
@@ -44,12 +44,13 @@ try {
     catch (error) { throw new UsageError(describeConfigError(error)); }
     const report=analyzeRepository(root,config);
     const output=validateOutputSize(render(report,options.format,options.locale));
+    const result=getExitCode(report,options.strict,config.failOn);
     if (options.output) {
       const saved = writeOutput(options.output,output,{forbiddenRoots:[root]});
-      if (!options.quietSave) console.log("Report written to "+safeTerminal(saved));
+      process.exitCode=options.quietSave?result:
+        writeCliResult(process,"VEYROST-DEVKIT",result,"Report written to "+safeTerminal(saved)+"\n");
     }
-    else process.stdout.write(output.endsWith("\n")?output:output+"\n");
-    process.exitCode=getExitCode(report,options.strict,config.failOn);
+    else process.exitCode=writeCliResult(process,"VEYROST-DEVKIT",result,output.endsWith("\n")?output:output+"\n");
   }
 } catch(error) {
   if (error instanceof UsageError || error instanceof OutputError) {
