@@ -43,3 +43,33 @@ test("complete empty coverage preserves recorded zeros", () => {
   assert.match(markdown, /Read 0 of 0 enumerated files · 0 bytes read\./);
   assert.match(markdown, /No coverage issues were recorded\./);
 });
+
+test("Markdown does not assert an empty issue list when recorded evidence is unavailable", () => {
+  const completeClaim = {complete: true, counts: {filesRead: 1, filesDiscovered: 1, bytesRead: 8}};
+  for (const issues of [undefined, null, "private-marker", {}, 0, false, [null], [{"code": "private-marker"}]]) {
+    const meta = {...completeClaim, issues};
+    const source = {...report, coverage: meta};
+    const saved = JSON.stringify(source);
+    const markdown = renderMarkdown(source);
+    assert.match(markdown, /INCOMPLETE/);
+    assert.match(markdown, /Coverage issue list unavailable or incomplete/);
+    assert.match(markdown, /Capture fresh evidence with recorded coverage before using a gate/);
+    assert.match(markdown, /grade not verified/);
+    assert.doesNotMatch(markdown, /No coverage issues were recorded|Keep checks passing|private-marker|undefined/);
+    assert.equal(JSON.stringify(source), saved);
+  }
+});
+
+test("Markdown retains readable issue records without treating a malformed list as complete", () => {
+  const coverage = {complete: false, counts: {filesRead: 1, filesDiscovered: 3, bytesRead: 8},
+    issues: [null, {code: "LIMIT", path: "fixture.txt"}, {code: "MAX_ISSUES", path: "other.txt"}, "private-marker"]};
+  const source = {...report, coverage};
+  const saved = JSON.stringify(source);
+  const markdown = renderMarkdown(source);
+  assert.match(markdown, /Coverage issue list unavailable or incomplete/);
+  assert.match(markdown, /\*\*LIMIT\*\*: fixture\.txt/);
+  assert.match(markdown, /number of omitted issues is not recorded/);
+  assert.match(markdown, /Capture fresh evidence with recorded coverage before using a gate/);
+  assert.doesNotMatch(markdown, /No coverage issues were recorded|private-marker/);
+  assert.equal(JSON.stringify(source), saved);
+});

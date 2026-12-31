@@ -15,6 +15,11 @@ export function formatTerminal(report) {
   const highCount=coverageCount(highCounts.every(value=>Number.isSafeInteger(value)&&value>=0)
     ? highCounts[0]+highCounts[1] : undefined);
   const provisional=coverageStatus(report)!=="COMPLETE";
+  const issueList = report.coverage?.issues;
+  const recordedIssues = Array.isArray(issueList) ? issueList.filter(issue =>
+    issue && typeof issue === "object" && typeof issue.code === "string" &&
+      typeof issue.path === "string") : [];
+  const issueListAvailable = Array.isArray(issueList) && recordedIssues.length === issueList.length;
   const scoreAvailable=Number.isFinite(s.score) && s.score >= 0 && s.score <= 100;
   const recorded = report.generatedAt;
   const capturedAt = typeof recorded === "string" &&
@@ -35,9 +40,11 @@ export function formatTerminal(report) {
     const counts = report.coverage.counts;
     lines.push("Read "+coverageCount(counts?.filesRead)+" of "+coverageCount(counts?.filesDiscovered)+
       " enumerated files · "+coverageCount(counts?.bytesRead)+" bytes read");
-    if (!report.coverage.issues.length) lines.push("No coverage issues were recorded.");
-    for(const issue of report.coverage.issues) lines.push("COVERAGE "+safeTerminal(issue.code)+" "+safeTerminal(issue.path));
-    const limitNotice=coverageIssueLimitNotice(report.coverage);
+    // Do not mistake malformed recorded evidence for an empty issue list.
+    if (!issueListAvailable) lines.push("Coverage issue list unavailable or incomplete; only readable recorded issues are shown.");
+    else if (!recordedIssues.length) lines.push("No coverage issues were recorded.");
+    for(const issue of recordedIssues) lines.push("COVERAGE "+safeTerminal(issue.code)+" "+safeTerminal(issue.path));
+    const limitNotice=coverageIssueLimitNotice({issues: recordedIssues});
     if(limitNotice) lines.push(safeTerminal(limitNotice));
   }
   lines.push("","Checks:");
@@ -47,6 +54,13 @@ export function formatTerminal(report) {
     for(const [index,item] of report.findings.entries()) lines.push("Finding "+(index+1)+": "+safeTerminal((item.severity || "info").toUpperCase()+" "+(item.ruleId || item.type || "")+" "+
       (item.location?.file || "repository")+(item.location?.line?":"+item.location.line:"")+" — "+(item.title || "")+". "+(item.message || "")));
   } else lines.push("","No findings were observed within the inspected scope.");
+  // Coverage recovery is actionable even if no finding recommends a step.
+  // Unknown metadata cannot be repaired by assuming a clean observation.
+  if(provisional) {
+    lines.push("",coverageStatus(report)==="UNKNOWN" || !issueListAvailable
+      ? "Capture fresh evidence with recorded coverage before using a gate."
+      : "Resolve coverage issues and scan again before using a gate.");
+  }
   const actions=report.findings?.map((item,index)=>({item,number:index+1})).filter(({item})=>item.recommendation) || [];
   if(actions.length) {
     const preview = actions.slice(0,10);

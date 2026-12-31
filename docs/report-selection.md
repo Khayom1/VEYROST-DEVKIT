@@ -36,6 +36,42 @@ with the version of the reader. If the version is unavailable, use the original
 artifact and capture a new observation when you need verified provenance;
 do not edit the old report to fill in the missing value.
 
+### Recover coverage before acting on recommendations
+
+On a newer terminal renderer, an incomplete scan shows
+`Resolve coverage issues and scan again before using a gate.`
+When recorded coverage metadata is absent, the separate guidance is
+`Capture fresh evidence with recorded coverage before using a gate.`
+This recovery text appears before the recommendation preview, even when
+no findings were observed. A missing finding or recommendation is not
+proof that the declared scope was completely inspected.
+
+Newer Markdown scanner reports apply the same distinction in **Next steps**,
+before any available finding recommendations. Unknown coverage requires a
+fresh capture; it does not establish that specific reads failed. Older
+Markdown reports can show generic recovery or omit it when recommendations
+are present. Use the recorded coverage status, not the presence of a
+particular sentence, to decide whether evidence can support a gate.
+
+If a retained coverage object has a missing or malformed issue list,
+newer terminal and Markdown renderers show `Coverage issue list unavailable or
+incomplete; only readable recorded issues are shown.` They keep readable
+entries without treating the list as empty. Capture fresh evidence with
+recorded coverage before using a gate; it is not enough to resolve only
+the visible entries. A retained `MAX_ISSUES` record also warns that the
+number of omitted issues is not recorded. A raw `complete: true` flag without a valid empty
+issue list is not proof of complete coverage. Earlier renderers may
+fail to display malformed evidence. Use the original local artifact or
+a fresh capture; never replace an unavailable list with `[]` to make
+a report appear complete. No renderer changes the stored evidence.
+
+Older renderers may show only the original coverage label or issue
+details without this explicit next step. Inspect the full local JSON
+coverage object, resolve the recorded limits or failed reads, and capture
+fresh evidence. Do not manually replace missing coverage or change the
+gate based on the human text. The recovery guidance does not modify the
+JSON or existing exit status (an actual incomplete scan exits 4).
+
 ### Understand recorded coverage counts
 
 Recent terminal and Markdown scan reports distinguish files read from
