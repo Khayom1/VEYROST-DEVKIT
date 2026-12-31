@@ -1,5 +1,5 @@
 import { isRecordedGrade } from "./score-explain.js";
-import { safeHtml as e, htmlUi, htmlRaw, htmlCoverageIssueLimitNotice, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, earlyReportReturnLink, htmlCaptureTime, htmlCheckLabel, scrollableReportTable, REPORT_NARROW_CSS, REPORT_LIGHT_CSS, REPORT_PRINT_CSS, reportReturnLink, reportThemeChoice } from "./review-render.js";
+import { safeHtml as e, htmlUi, htmlRaw, htmlCoverageIssueLimitNotice, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, recordedCheckEvidence, earlyReportReturnLink, htmlCaptureTime, htmlCheckLabel, scrollableReportTable, REPORT_NARROW_CSS, REPORT_LIGHT_CSS, REPORT_PRINT_CSS, reportReturnLink, reportThemeChoice } from "./review-render.js";
 import { htmlText, htmlDocumentLanguage, htmlLocaleFontCss } from "./html-locale.js";
 // Devanagari's local print metrics can put a short closing note on its own
 // sheet. Keep the reader's text size/line height and finding separation;
@@ -25,7 +25,11 @@ export function renderHtml(report, locale = "en") {
   const sectionTitle = (id, title) => t(title) + (id !== "coverage" && sectionCoverage ? " (" + sectionCoverage + ")" : "");
   const sectionHeading = (id, title) => t(title) + (sectionCoverage ? ' <small class="report-section-coverage" id="report-' + id + '-coverage">(' + sectionCoverage + ')</small>' : "");
   const sectionDescription = id => sectionCoverage ? ' aria-describedby="report-' + id + '-coverage"' : "";
-  const rows = report.checks.map((c) => "<tr><th scope=\"row\">" + htmlCheckLabel(c.id, locale) + "</th><td>" + t(c.passed ? "Passed" : "Review") + "</td><td>" + e(c.points) + "/" + e(c.possible) + "</td></tr>").join("");
+  const rows = report.checks.map((c) => {
+    const evidence = recordedCheckEvidence(c, locale);
+    const status = evidence.status === "pass" ? "Passed" : evidence.status === "review" ? "Review" : "not available";
+    return "<tr><th scope=\"row\">" + htmlCheckLabel(c.id, locale) + "</th><td>" + t(status) + "</td><td>" + e(evidence.score) + "</td></tr>";
+  }).join("");
   const findings = report.findings.length ? "<ul" + sectionDescription("findings") + ">" + report.findings.map((f) =>
     "<li><strong>" + htmlRaw(locale, f.severity.toUpperCase() + " — " + f.title) + "</strong><p>" + htmlRaw(locale, f.message) + "</p><small>" +
     htmlRaw(locale, (f.location?.file || "repository") + (f.location?.line ? ":" + f.location.line : ""), "") + "</small>" +

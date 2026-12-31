@@ -1,5 +1,5 @@
 import { isRecordedGrade } from "./score-explain.js";
-import { safeMarkdown as e, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, markdownCheckLabel, coverageIssueLimitNotice } from "./review-render.js";
+import { safeMarkdown as e, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, recordedCheckEvidence, markdownCheckLabel, coverageIssueLimitNotice } from "./review-render.js";
 function captureTime(value) {
   if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)) return "not available";
   const parsed = Date.parse(value);
@@ -41,7 +41,11 @@ export function renderMarkdown(report) {
     if (limitNotice) lines.push("", "> " + e(limitNotice));
   }
   lines.push("", "## Checks", "", ...sectionNotice, "| Check | Result | Points |", "|---|---|---:|");
-  for (const check of report.checks) lines.push("| " + markdownCheckLabel(check.id) + " | " + (check.passed ? "PASS" : "REVIEW") + " | " + e(check.points) + "/" + e(check.possible) + " |");
+  for (const check of report.checks) {
+    const evidence = recordedCheckEvidence(check);
+    const status = evidence.status === "pass" ? "PASS" : evidence.status === "review" ? "REVIEW" : "not available";
+    lines.push("| " + markdownCheckLabel(check.id) + " | " + status + " | " + e(evidence.score) + " |");
+  }
   lines.push("", "## Findings", "", ...sectionNotice);
   const severities = ["Critical", "High", "Medium", "Low", "Info"].flatMap(label => {
     const count = s.severity?.[label.toLowerCase()];
