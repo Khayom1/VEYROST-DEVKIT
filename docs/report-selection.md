@@ -129,6 +129,17 @@ a zero count. Earlier scorecards may show just the number of files
 enumerated; the smaller badge does not carry the full coverage counts.
 The full JSON remains the source for the counts and issue details.
 
+If a saved report records more files read than files enumerated (for
+example, seven reads and two enumerated files), the counts are
+inconsistent. Updated human report renderers show the read count as
+`not available` instead of displaying an impossible ratio. They preserve
+the recorded enumeration and byte count where available. Older renderers
+may still display the inconsistent pair verbatim or omit one count.
+A displayed unavailable count is neither zero nor a repair of the
+original JSON. Retain the original evidence, investigate its capture
+source, and capture fresh evidence before relying on these counts in a
+gate. Do not edit the original counters to make the report look valid.
+
 These numbers are observations, not a success ratio. A complete declared
 scan may read one of two enumerated files when the other is an unsupported
 asset excluded from text inspection by policy. Conversely, a file may
