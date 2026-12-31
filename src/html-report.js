@@ -9,6 +9,7 @@ export function renderHtml(report, locale = "en") {
   const recordedChecks = Array.isArray(report.checks) ? report.checks : [];
   const incompleteCheckDetails = unavailableChecks || Array.from(recordedChecks).some(check => !isRecordedCheckSlot(check));
   const recordedFindings = Array.isArray(report.findings) ? report.findings : [];
+  const incompleteFindingDetails = unavailableFindings || Array.from(recordedFindings).some(finding => !isRecordedFindingSlot(finding));
   const severities = inconsistentSeverityCounts(s) ? [t("not available")] : ["Critical", "High", "Medium", "Low", "Info"].flatMap((label) => {
     const count = s.severity?.[label.toLowerCase()];
     return Number.isSafeInteger(count) && count > 0 ? [t(label) + ": " + count] : [];
@@ -66,5 +67,5 @@ export function renderHtml(report, locale = "en") {
     (unavailableChecks ? "<p>" + t("Checks") + ": " + t("not available") + "</p>" : "") +
     (incompleteCheckDetails ? '<p class="check-recovery">' + t("Recorded check details are unavailable; recapture before relying on the checks.") + "</p>" : "") + back +
     '<h2 id="report-findings" tabindex="-1">' + t("Findings") + '</h2>' + earlyReportReturnLink(recordedFindings.length, locale) +
-    severitySummary + findings + back + "<p><small>" + t("Advisory results only. Not a security certification.") + "</small></p></main></body></html>";
+    severitySummary + findings + (incompleteFindingDetails ? '<p class="finding-recovery">' + t("Recorded finding details are unavailable; recapture before relying on the findings.") + "</p>" : "") + back + "<p><small>" + t("Advisory results only. Not a security certification.") + "</small></p></main></body></html>";
 }
