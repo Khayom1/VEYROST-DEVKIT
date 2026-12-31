@@ -389,7 +389,19 @@ The output filename does not select the report format. Both the scanner and `com
 
 File output requests mode 0600 for its temporary file, then publishes it with an atomic hard link. Unix permission bits depend on filesystem support; existing Windows directory ACLs still apply. Existing destinations, including dangling symbolic links, cannot be overwritten. Parent symlinks are refused; parent identity is checked during writing. Parents must already exist, and the filesystem must support hard links. On unsupported/network filesystems choose another existing local artifact directory. Output is limited to 64 MiB. This is not a transaction against arbitrary concurrent directory mutation; use a stable artifact directory.
 
-With `--output`, compare writes the same report it would print. The terminal shows the absolute destination path, even when you supplied a relative filename. Snapshot and inspect also print the local destination when saving. A compact inspection summary may omit paths while its save confirmation still reveals one; review the file and terminal transcript separately before sharing (see [Privacy](privacy.md#saved-artifacts-and-terminal-transcripts)). A saved report is not a passing gate: the command still exits 1 for threshold regressions or 4 for an incomplete or incompatible comparison. Keep the report for review and check the exit code separately.
+With `--output`, compare writes the same report it would print. By default,
+the save confirmation shows the absolute destination path, even when you
+supplied a relative filename. Snapshot and English or JSON inspect also
+print the local destination when saving. An explicit non-English locale
+on compact inspect text/Markdown or compare summary/summary-md instead
+uses a path-free localized save notice. For compact human review output,
+use `--quiet-save` with `--output` to omit the successful acknowledgment
+without suppressing errors.
+Review the saved file and terminal transcript separately before sharing
+(see [Privacy](privacy.md#saved-artifacts-and-terminal-transcripts)).
+A saved report is not a passing gate: the command still exits 1 for
+threshold regressions or 4 for an incomplete or incompatible comparison.
+Keep the report for review and check the exit code separately.
 
 Shell redirection is controlled by the shell, so its overwrite behavior does not receive the CLI file-output protection. Prefer --output when preserving existing files matters.
 
@@ -483,7 +495,7 @@ Use `--format html --locale CODE` when generating a scanner or comparison report
 
     veyrost-review compare before.json after.json --format html --locale uz --output review-uz.html
 
-The selected language is embedded in the standalone HTML document (including accessible navigation and color controls). This does not recapture a snapshot or change its contents, the chosen policy, counts, status, score, threshold or exit code. Existing finding titles, messages, recommendations and identifiers are not translated; English generated prose is marked as English and the report explains this distinction. Paths and identifiers are retained literally, with no language assumed for arbitrary file names. Terminal, Markdown, JSON, SVG, badge, snapshot/inspect output and command help remain unchanged/English. Generate a new filename to share a different interface language; the CLI does not overwrite existing reports. No external resources or translation service are used.
+The selected language is embedded in the standalone HTML document (including accessible navigation and color controls). This does not recapture a snapshot or change its contents, the chosen policy, counts, status, score, threshold or exit code. Existing finding titles, messages, recommendations and identifiers are not translated; English generated prose is marked as English and the report explains this distinction. Paths and identifiers are retained literally, with no language assumed for arbitrary file names. Detailed scanner terminal/Markdown/SVG/badge output and detailed comparison text/Markdown remain English, as does command help. JSON and snapshot evidence retain their canonical fields without localization. The offline guide, compact inspect text/Markdown and compare summary/summary-md support the separate 15-language registry described under [Localized compact review](#localized-compact-review). Generate a new filename to share a different interface language; the CLI does not overwrite existing reports. No external resources or translation service are used.
 
 ### Read HTML reports with larger text
 
