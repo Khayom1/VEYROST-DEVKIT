@@ -118,6 +118,65 @@ try {
     assert.match(help, /compare/);
   });
 
+  check("installed static guide prints all 15 localized saved-artifact instructions without project access", () => {
+    const headings = {
+      en:"VEYROST REVIEW — local command guide", tg:"VEYROST REVIEW — роҳнамои фармонҳои маҳаллӣ",
+      ru:"VEYROST REVIEW — справочник локальных команд", uz:"VEYROST REVIEW — mahalliy buyruqlar qo‘llanmasi",
+      tr:"VEYROST REVIEW — yerel komut kılavuzu", es:"VEYROST REVIEW — guía de comandos locales",
+      fr:"VEYROST REVIEW — guide des commandes locales", de:"VEYROST REVIEW — Anleitung für lokale Befehle",
+      pt:"VEYROST REVIEW — guia de comandos locais",
+      it:"VEYROST REVIEW — guida ai comandi locali", id:"VEYROST REVIEW — panduan perintah lokal",
+      az:"VEYROST REVIEW — yerli əmrlər bələdçisi",
+      zh:"VEYROST REVIEW — 本地命令指南", hi:"VEYROST REVIEW — स्थानीय कमांड मार्गदर्शिका", ja:"VEYROST REVIEW — ローカルコマンドガイド"
+    };
+    const before = fs.readdirSync(consumer).sort();
+    const ordinary = run(reviewBin, ["guide"], 0, consumer);
+    assert.equal(ordinary.stdout, run(reviewBin, ["guide", "--locale=en"], 0, consumer).stdout);
+    for (const [locale, heading] of Object.entries(headings)) {
+      const result = run(reviewBin, ["guide", "--locale", locale], 0, consumer);
+      assert.equal(result.stderr, "");
+      assert.ok(result.stdout.startsWith(heading + "\n"));
+      assert.ok(result.stdout.includes(`veyrost-review inspect SNAPSHOT.json --locale ${locale}`));
+      assert.ok(result.stdout.includes(`veyrost-review compare BEFORE.json AFTER.json --format summary --locale ${locale}`));
+      assert.ok(result.stdout.includes("veyrost-review compare BEFORE.json AFTER.json --format summary-json"));
+      assert.ok(result.stdout.includes("--fail-on none"));
+    }
+    const help = run(reviewBin, ["guide", "--help"], 0, consumer);
+    assert.equal(help.stdout, run(reviewBin, ["help", "guide"], 0, consumer).stdout);
+    const invalid = run(reviewBin, ["guide", "--output", "private-unused.json"], 2, consumer);
+    assert.equal(invalid.stdout, "");
+    assert.doesNotMatch(invalid.stderr, /private-unused/);
+    assert.deepEqual(fs.readdirSync(consumer).sort(), before);
+  });
+
+  check("installed locale chooser matches the actual compact and HTML locale lists", () => {
+    const before=fs.readdirSync(consumer).sort();
+    const guide=run(reviewBin, ["guide","--help"],0,consumer).stdout;
+    const compare=run(reviewBin, ["compare","--help"],0,consumer).stdout;
+    const human=guide.match(/--locale CODE\s+([a-z, ]+) \(default en\)/)[1].split(", ");
+    const html=compare.match(/HTML: ([a-z, ]+)\n/)[1].split(", ");
+    const result=run(reviewBin, ["guide","--locales"],0,consumer);
+    assert.equal(result.stderr,"");
+    const rows=result.stdout.split("\n").filter(line=>/^[a-z]{2} \| /.test(line))
+      .map(line=>line.split(" | "));
+    assert.deepEqual(rows.map(row=>row[0]),[...new Set([...human,...html])]);
+    for(const [code,name,compact,web] of rows){
+      assert.ok(name);
+      assert.equal(compact,human.includes(code)?"yes":"no");
+      assert.equal(web,html.includes(code)?"yes":"no");
+    }
+    assert.ok(result.stdout.includes("zh | Simplified Chinese (简体中文)"));
+    assert.ok(result.stdout.includes("hi | Hindi (हिन्दी)"));
+    assert.ok(result.stdout.includes("ja | Japanese (日本語)"));
+    const conflict=run(reviewBin,["guide","--locales","--locale","tg"],2,consumer);
+    assert.equal(conflict.stdout,"");
+    assert.match(conflict.stderr,/cannot be combined/);
+    const invalid=run(reviewBin,["guide","--locales","--output","private-not-written"],2,consumer);
+    assert.equal(invalid.stdout,"");
+    assert.doesNotMatch(invalid.stderr,/private-not-written/);
+    assert.deepEqual(fs.readdirSync(consumer).sort(),before);
+  });
+
   check("installed snapshot and compare help list only their own options", () => {
     const snapshotHelp = run(reviewBin, ["snapshot", "--help"]);
     const compareHelp = run(reviewBin, ["compare", "-h"]);
@@ -169,6 +228,40 @@ try {
       assert.equal(result.stdout, "");
       assert.equal(result.stderr, "VEYROST REVIEW: " + expected + "\n");
       assert(!fs.existsSync(output));
+    }
+  });
+
+  check("installed review rejects incompatible presentation before inspecting inputs or outputs", () => {
+    const sentinel = path.join(evidence, "private-existing-report.md");
+    const original = "ordinary existing local evidence\n";
+    fs.writeFileSync(sentinel, original);
+    const absent = path.join(evidence, "private-absent-report.md");
+    const inspectLocale = "--locale is available for inspect text or Markdown only; omit it for JSON (--json or --format json).";
+    const quiet = "--quiet-save requires --output FILE with inspect text or Markdown, or compare --format summary or summary-md.";
+    for (const [command, flags, message, paths] of [
+      ["inspect", ["--json", "--locale=tg"], inspectLocale, [[], ["private-snapshot.json"]]],
+      ["inspect", ["--format=json", "--quiet-save"], quiet, [[], ["private-snapshot.json"]]],
+      ["compare", ["--format=html", "--quiet-save"], quiet, [[], ["private-before.json"], ["private-before.json", "private-after.json"]]],
+    ]) {
+      for (const inputs of paths) for (const destination of [absent, sentinel]) {
+        const result = run(reviewBin, [command, ...flags, "--output", destination, ...inputs], 2, consumer);
+        assert.equal(result.stdout, "");
+        assert.equal(result.stderr, "VEYROST REVIEW: " + message + "\n");
+        assert(!result.stderr.includes("private-"));
+        assert(!fs.existsSync(absent));
+        assert.equal(fs.readFileSync(sentinel, "utf8"), original);
+      }
+    }
+    for (const [command,format] of [["inspect","md"],["compare","summary-md"]]) {
+      const missing = run(reviewBin, [command, "--format", format, "--quiet-save", "--output", absent], 2, consumer);
+      assert.equal(missing.stdout, "");
+      assert.equal(missing.stderr, command === "inspect"
+        ? "VEYROST REVIEW: inspect requires exactly one SNAPSHOT.json.\n"
+        : "VEYROST REVIEW: compare requires BEFORE.json and AFTER.json.\n");
+      assert(!fs.existsSync(absent));
+      const help=run(reviewBin,[command,"--quiet-save","--help"],0,consumer);
+      assert.match(help.stdout,/VEYROST REVIEW/);
+      assert.equal(help.stderr,"");
     }
   });
 
@@ -443,6 +536,31 @@ try {
       if (limit === "maxFiles") incompleteEvidence = snapshot(limited, "incomplete", 4);
     });
   }
+  check("installed inspect short aliases preserve canonical content, locale and exit status", () => {
+    const help=run(reviewBin,["inspect","--help"]).stdout;
+    assert.match(help,/Format aliases: terminal = text; md = markdown\./);
+    for(const [capture,code] of [[cleanEvidence,0],[incompleteEvidence,4]]){
+      const base=["inspect",capture.file];
+      const original=fs.readFileSync(capture.file);
+      for(const [alias,canonical] of [["terminal","text"],["md","markdown"]]){
+        for(const locale of ["en","tg","ja"]){
+          const args=[...base,"--locale",locale];
+          const body=run(reviewBin,[...args,"--format",canonical],code,consumer).stdout;
+          assert.equal(run(reviewBin,[...args,"--format",alias],code,consumer).stdout,body);
+          const file=path.join(evidence,`installed-inspect-${alias}-${locale}-${code}.txt`);
+          const saved=run(reviewBin,[...args,`--format=${alias}`,"--output",file,"--quiet-save"],code,consumer);
+          assert.equal(saved.stdout,"");
+          assert.equal(saved.stderr,"");
+          assert.equal(fs.readFileSync(file,"utf8"),body);
+          const duplicate=run(reviewBin,[...args,"--format",alias,"--format",canonical],2,consumer);
+          assert.equal(duplicate.stdout,"");
+          assert.match(duplicate.stderr,/more than once/);
+        }
+      }
+      assert.deepEqual(fs.readFileSync(capture.file),original);
+    }
+  });
+
   check("incomplete comparisons are never clean and do not invent resolutions", () => {
     const diff = compare(before, incompleteEvidence, 4, ["--fail-on", "none"]);
     assert.equal(diff.comparable, false);

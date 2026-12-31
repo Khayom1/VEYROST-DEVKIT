@@ -236,11 +236,11 @@ export function renderReviewGuide(locale = "en") {
   return [
     title, "", intro, "", inputs, "", inspect,
     `  veyrost-review inspect SNAPSHOT.json --locale ${locale}`,
-    ...(["zh","hi","ja"].includes(locale) ? [`  veyrost-review inspect SNAPSHOT.json --format markdown --locale ${locale}`] : []),
+    `  veyrost-review inspect SNAPSHOT.json --format markdown --locale ${locale}`,
     "  veyrost-review inspect SNAPSHOT.json --json",
     "", compare,
     `  veyrost-review compare BEFORE.json AFTER.json --format summary --locale ${locale}`,
-    ...(["it","id","az","zh","hi","ja"].includes(locale) ? [`  veyrost-review compare BEFORE.json AFTER.json --format summary-md --locale ${locale}`] : []),
+    `  veyrost-review compare BEFORE.json AFTER.json --format summary-md --locale ${locale}`,
     "  veyrost-review compare BEFORE.json AFTER.json --format summary-json",
     "", details,
     `  veyrost-review compare BEFORE.json AFTER.json --format html --locale ${htmlLocale}`,
