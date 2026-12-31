@@ -189,6 +189,16 @@ a genuinely empty list remain distinguishable. Keep the original
 artifact and recapture using the same intended project and policy
 before making a gate decision.
 
+In versions with individual check-slot handling, a null, primitive,
+array or missing entry inside a check list is shown as an unavailable
+row (English: `not available` for its label, result and points). The
+readable neighboring checks remain in their recorded order; an
+unavailable row is neither a passed nor a failed check. It does not
+replace or correct the aggregate counts or original JSON. Earlier
+renderers may fail on such an entry or omit a missing slot. Retain
+the original artifact and recapture trustworthy evidence instead of
+reconstructing the missing details from the score.
+
 These numbers are observations, not a success ratio. A complete declared
 scan may read one of two enumerated files when the other is an unsupported
 asset excluded from text inspection by policy. Conversely, a file may
