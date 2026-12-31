@@ -33,6 +33,8 @@ function originalEnglish(result) {
     `Exit code: ${result.exitCode} · threshold: ${result.failOn}`,
     `Score: ${score.before} → ${score.after}` + (score.provisional ? " [PROVISIONAL] — This is not a verified score change." : " (" + delta + ")"),
     `Introduced ${counts.introduced} · worsened ${counts.worsened} · persisting ${counts.persisting} · resolved ${counts.resolved} · unobserved ${counts.unobserved}`,
+    (result.comparable ? "Check changes" : "Observed check changes (provisional)") +
+      `: regressions ${counts.checkRegressions} · improvements ${counts.checkImprovements}`,
     ...(reasons.length ? ["Reasons: " + reasons.join(", ")] : []),
     coverage("Before", before), coverage("After", after),
     "Use --format text for individual findings, coverage issues and checks.", ""
@@ -76,7 +78,7 @@ test("localized compact text is opt-in and retains aggregate outcome across all 
     const compactJson = run(status, ...args, "--format", "summary-json");
     const full = JSON.parse(fullBytes);
     const plain = run(status, ...args, "--format", "summary");
-    assert.equal(plain, originalEnglish(full), "default text must remain byte-for-byte unchanged");
+    assert.equal(plain, originalEnglish(full), "default English text retains all fields plus explicit check-change totals");
     const code = full.status.toUpperCase();
     for (const locale of REVIEW_LOCALES) {
       const text = run(status, ...args, "--format", "summary", "--locale=" + locale);
@@ -107,6 +109,12 @@ test("localized compact text is opt-in and retains aggregate outcome across all 
         })));
       }
       assert.ok(text.includes(full.score.before + " → " + full.score.after));
+      const checkLine = reviewText(locale, full.comparable
+        ? "Check changes: regressions {regressions} · improvements {improvements}"
+        : "Observed check changes (provisional): regressions {regressions} · improvements {improvements}", {
+        regressions: full.counts.checkRegressions, improvements: full.counts.checkImprovements
+      });
+      assert.ok(text.split("\n").includes(checkLine));
       for (const reason of full.reasons) assert.ok(text.includes(reason), "canonical compatibility code");
       assert.equal(text.includes("[PROVISIONAL]"), status === 4);
       assert.doesNotMatch(text, /private-fixture-file|before\.json|after\.json|License missing|ruleId|fingerprint|<span|<code/i);

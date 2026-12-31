@@ -225,6 +225,13 @@ points and a change classification such as `improved`, `worsened` or
 `counts.checkRegressions` count these check classifications; they do not
 count new or removed findings or define the finding threshold.
 
+Compact text (`--format summary`) and compact Markdown
+(`--format summary-md`) display these same aggregate check counts,
+separate from finding occurrences and score changes. If the comparison is
+incomplete or incompatible, the line labels the counts as observed and
+provisional; it is not proof of a verified regression or improvement.
+Individual check IDs and details stay in the full comparison.
+
 A recorded check with zero points is not the same as a missing check.
 In canonical JSON, a failed check can have `points: 0` with a positive
 `possible` value, while an absent side is `null`. If a check ID is not
