@@ -127,6 +127,23 @@ Restore normal access to the intended destination, or choose a fresh
 allowed output filename. Do not append to the possibly partial redirected
 file or retry blindly: the failing stream might already contain some data.
 
+If a report is redirected to a closed or unwritable output descriptor,
+the destination is the problem, not the saved evidence. Newer revisions
+give these specific diagnostics:
+
+| System error | Diagnostic | Safe recovery |
+|---|---|---|
+| `EBADF` | `Terminal output destination is not an open writable descriptor.` | Reopen a working terminal or choose a fresh allowed output file. |
+| `EACCES` / `EPERM` | `Terminal output destination access was denied.` | Choose a destination you already have permission to write. Do not weaken permissions. |
+
+Both scanner and review commands return 2 for an otherwise successful
+command on these newer revisions. An already determined nonzero result
+is retained. Older versions may instead report a generic stream
+diagnostic or native error; do not infer a gate result from that error
+alone. This guidance concerns an error emitted by the tool's output
+stream, not a shell redirection failure that prevents the command from
+starting. No output is retried automatically.
+
 In all these cases the terminal output may be incomplete. In particular,
 exit 4 still means the evidence was incomplete or incompatible; a failure
 to deliver its output does not turn it into a pass. If an artifact was

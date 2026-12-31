@@ -135,7 +135,9 @@ Terminal delivery is separate from the scan or review result. If an output
 pipe closes early (for example, when a downstream reader stops), both
 executables return 1 when the command otherwise succeeded. Newer source
 revisions also report known terminal storage errors with exit 2, and
-unexpected terminal stream errors with exit 3. An already determined
+unexpected terminal stream errors with exit 3. More recent revisions
+classify a closed or unwritable output descriptor and denied destination
+access as exit 2 for an otherwise successful command. An already determined
 nonzero scan or review status is retained, including 4 for incomplete
 evidence. Terminal output may be partial even if a separate saved file
 exists. Use a reader that consumes the full report and inspect saved

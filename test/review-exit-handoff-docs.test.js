@@ -59,6 +59,10 @@ test("local exit-status handoff documentation keeps exact safe examples and 15 l
   assert.match(reference,/An already determined\s+nonzero scan or review status is retained/);
   assert.match(reference,/exit-status-handoff\.md#distinguish-a-delivery-failure-from-the-gate-result/);
   assert.match(document,/verify the artifact\s+separately/);
+  assert.match(document,/Terminal output destination is not an open writable descriptor/);
+  assert.match(document,/Terminal output destination access was denied/);
+  assert.match(document,/Do not weaken permissions/);
+  assert.match(document,/not a shell redirection failure/);
 
   const translated=document.split("## Immediate status in your language")[1].split("## Repeat the local evidence check")[0];
   assert.deepEqual([...translated.matchAll(/\(review-languages\.md#([a-z]{2})\)/g)].map(m=>m[1]),locales);
@@ -207,4 +211,55 @@ test("POSIX handoff retains 0/1/4 and input/output errors through bash -e",{
   assert.ok(result.stderr);
   assert.ok(!fs.existsSync(path.join(missing.folder,"review-posix.txt")));
   missing.unchanged();
+});
+
+
+// Invoke only fixed local fixture comparisons. Deliberately inject an
+// asynchronous stream failure after the artifact has been written, without
+// changing real descriptor permissions, opening a network or altering input.
+test("documented destination access errors retain saved artifact and native gate evidence",t=>{
+  const handler=path.join(root,"src","cli-streams.js");
+  const actual=fs.existsSync(handler)?fs.readFileSync(handler,"utf8"):"";
+  const version=process.env.VEYROST_STREAM_DOCS_EXPECT ||
+    (!actual?"legacy":actual.includes('"EBADF"')?"specific":"generic");
+  assert.ok(["legacy","generic","specific"].includes(version));
+  const review=path.join(root,"src","review-cli.js");
+  const wrapper=[
+    'import {pathToFileURL} from "node:url";',
+    'const failure=process.env.FIXTURE_OUTPUT_ERROR;',
+    'process.stdout.write=()=>{queueMicrotask(()=>process.stdout.emit("error",',
+    'Object.assign(new Error("synthetic-private-output"),{code:failure})));return false;};',
+    'await import(pathToFileURL(process.argv[1]));',
+  ].join("\n");
+  for(const [gate,before,after] of scenarios){
+    const {folder,run,unchanged}=setup(t,before,after);
+    const expected=run(common,gate).stdout;
+    for(const [error,message] of [
+      ["EBADF","Terminal output destination is not an open writable descriptor."],
+      ["EACCES","Terminal output destination access was denied."],
+      ["EPERM","Terminal output destination access was denied."],
+    ]){
+      const name="report-"+error+".txt";
+      const result=spawnSync(process.execPath,["--input-type=module","-e",wrapper,"--",
+        review,...common,"--output",name],{
+          cwd:folder,env:{...process.env,FIXTURE_OUTPUT_ERROR:error,
+            NODE_OPTIONS:"--require="+JSON.stringify(path.join(folder,"local-only.cjs"))},
+          encoding:"utf8",timeout:20000
+        });
+      assert.ifError(result.error);
+      assert.equal(result.signal,null);
+      assert.equal(result.stdout,"");
+      if(version==="legacy"){
+        assert.notEqual(result.status,0);
+        assert.ok(result.stderr);
+      }else{
+        const diagnostic=version==="specific"?message:"Terminal output could not be delivered.";
+        assert.equal(result.status,gate||(version==="specific"?2:3));
+        assert.equal(result.stderr,"VEYROST REVIEW: "+diagnostic+" Check the output destination.\n");
+      }
+      assert.equal(fs.readFileSync(path.join(folder,name),"utf8"),expected);
+      assert.ok(!fs.readdirSync(folder).some(name=>name.startsWith(".veyrost-")));
+      unchanged();
+    }
+  }
 });
