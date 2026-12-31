@@ -87,11 +87,12 @@ are present. Use the recorded coverage status, not the presence of a
 particular sentence, to decide whether evidence can support a gate.
 
 If a retained coverage object has a missing or malformed issue list,
-newer Markdown renderers show `Coverage issue list unavailable or
+newer terminal and Markdown renderers show `Coverage issue list unavailable or
 incomplete; only readable recorded issues are shown.` They keep readable
 entries without treating the list as empty. Capture fresh evidence with
 recorded coverage before using a gate; it is not enough to resolve only
-the visible entries. A raw `complete: true` flag without a valid empty
+the visible entries. A retained `MAX_ISSUES` record also warns that the
+number of omitted issues is not recorded. A raw `complete: true` flag without a valid empty
 issue list is not proof of complete coverage. Earlier renderers may
 fail to display malformed evidence. Use the original local artifact or
 a fresh capture; never replace an unavailable list with `[]` to make

@@ -62,3 +62,41 @@ test("actual incomplete scan still exits 4 and preserves structured coverage",t=
   assert.equal(JSON.parse(json.stdout).coverage.complete,false);
   assert.ok(!json.stdout.includes(recover));
 });
+
+test("guide explains the terminal recovery path for unreadable issue evidence",()=>{
+  const section=fs.readFileSync(path.join(root,"docs/report-selection.md"),"utf8")
+    .split("### Recover coverage before acting on recommendations")[1]
+    .split("### Understand recorded coverage counts")[0].replace(/\s+/g," ");
+  for(const phrase of ["newer terminal and Markdown renderers show",
+    "Coverage issue list unavailable or incomplete; only readable recorded issues are shown.",
+    "number of omitted issues is not recorded",
+    "without a valid empty issue list is not proof of complete coverage",
+    "never replace an unavailable list with `[]`"]){
+    assert.ok(section.includes(phrase),phrase);
+  }
+});
+
+test("newer terminal renderer keeps readable issues, not an invented clean list",()=>{
+  const label="Coverage issue list unavailable or incomplete; only readable recorded issues are shown.";
+  const modern=String(formatTerminal).includes(label);
+  if(process.env.VEYROST_TERMINAL_ISSUE_LIST_EXPECT!==undefined)
+    assert.equal(modern,process.env.VEYROST_TERMINAL_ISSUE_LIST_EXPECT==="1");
+  const counts={filesDiscovered:2,filesRead:1,bytesRead:10};
+  for(const issues of [undefined,null,[null,{code:"LIMIT",path:"ordinary.txt"},{code:"MAX_ISSUES",path:"other.txt"}]]){
+    const report={tool:"VEYROST-DEVKIT",summary:{score:80,grade:"B",filesScanned:2,findings:0},
+      coverage:{complete:true,counts,issues},checks:[],findings:[]};
+    const original=JSON.stringify(report);
+    if(modern){
+      const result=formatTerminal(report);
+      assert.ok(result.includes(label));
+      assert.ok(result.includes(unknown));
+      assert.match(result,/INCOMPLETE/);
+      assert.doesNotMatch(result,/No coverage issues were recorded|Health score:/);
+      if(Array.isArray(issues)){
+        assert.match(result,/COVERAGE LIMIT ordinary\.txt/);
+        assert.match(result,/number of omitted issues is not recorded/);
+      }
+    }else assert.throws(()=>formatTerminal(report),TypeError);
+    assert.equal(JSON.stringify(report),original);
+  }
+});
