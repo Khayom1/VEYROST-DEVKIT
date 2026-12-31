@@ -45,7 +45,7 @@ test("the recommendation preview label stays simple when all existing steps fit"
     summary: { score: 80, grade: "B", filesScanned: 1 },
     checks: [],
     findings: Array.from({ length: count }, () => ({
-      title: "Ordinary note", message: "Example text", recommendation: "Review the notes"
+      severity: "info", ruleId: "fixture", title: "Ordinary note", message: "Example text", recommendation: "Review the notes"
     }))
   });
   assert.doesNotMatch(formatTerminal(makeReport(0)), /Recommended next steps/);

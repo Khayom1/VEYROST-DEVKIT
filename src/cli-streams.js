@@ -7,6 +7,8 @@ const DESTINATION_ERRORS = new Map([
   ["EFBIG", "Terminal output exceeds the destination file size limit."],
   ["EIO", "Terminal output storage reported an I/O error."],
   ["ESTALE", "Terminal output storage reported a stale file handle."],
+  ["ETIMEDOUT", "Terminal output destination did not respond in time."],
+  ["ENOTCONN", "Terminal output destination is disconnected."],
   ["EBADF", "Terminal output destination is not an open writable descriptor."],
   ["EACCES", "Terminal output destination access was denied."],
   ["EPERM", "Terminal output destination access was denied."]
