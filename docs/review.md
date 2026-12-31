@@ -112,6 +112,18 @@ A failed read returns exit 2 without a new comparison report; it does
 not establish that the digest is wrong. Do not recapture the current
 checkout as a replacement for historic evidence, or bypass restrictions.
 
+An input storage timeout (`ETIMEDOUT`) or disconnected filesystem
+(`ENOTCONN`) may interrupt snapshot lookup, opening, reading or the final
+path check. Revisions with specific input diagnostics report
+`input storage did not respond in time` or `input storage is disconnected`;
+older revisions may only report that the input could not be read safely.
+These are local storage failures, not evidence of an invalid digest or
+a finding about the scanned project. Restore authorized access to the
+intended snapshot in its original role and retry with a fresh output name.
+Exit 2 and no newly saved report mean the review did not complete. Do not
+swap the before and after inputs, edit the saved evidence or recapture
+the current checkout as a replacement for a historic snapshot.
+
 A later file-operation failure is different from an initial path lookup.
 Newer revisions report `input could not be closed safely` if a validated
 snapshot cannot be closed normally. This still returns exit 2, with no
