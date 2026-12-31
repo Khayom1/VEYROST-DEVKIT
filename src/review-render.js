@@ -3,9 +3,10 @@ import { renderTextSummary, renderJsonSummary, humanScoreChange, coverageSummary
 import { htmlText, htmlDocumentLanguage } from "./html-locale.js";
 export { coverageIssueLimitNotice } from "./review-summary.js";
 
-/** Escape terminal controls and bidirectional overrides without concealing their presence. */
+/** Escape terminal controls and explicit directional formatting without concealing their presence.
+ * Ordinary RTL letters, combining marks and shaping joiners remain unchanged. */
 export function safeTerminal(value) {
-  return String(value ?? "").replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/gu,
+  return String(value ?? "").replace(/[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu,
     (character) => "\\u" + character.charCodeAt(0).toString(16).padStart(4,"0"));
 }
 export function safeHtml(value) {
@@ -81,7 +82,7 @@ export const REPORT_THEME_CHOICE = reportThemeChoice();
 export const REPORT_PRINT_CSS = "@media print{" +
   "@page{margin:12mm}body{color-scheme:light;max-width:none;margin:0;padding:0;background:#fff;color:#171717;font-size:11pt;orphans:2;widows:2}" +
   "main{background:transparent;border:0;border-radius:0;padding:0}h1,h2,h3,strong,small{color:inherit}h1,h2,h3,caption{break-after:avoid}" +
-  "nav,.report-return{display:none}h2:focus-visible{outline:none}.coverage,.status{color:inherit;background:transparent;border:1px solid #555;border-left-width:3px;break-inside:avoid}" +
+  "nav,.report-return{display:none}h2:focus-visible,.snapshot-coverage h3:focus-visible{outline:none}.coverage,.status{color:inherit;background:transparent;border:1px solid #555;border-left-width:3px;break-inside:avoid}" +
   "table{table-layout:fixed;max-inline-size:100%}th,td{border-color:#777;overflow-wrap:anywhere}thead{display:table-header-group}tr,li{break-inside:avoid}.score{font-size:24pt}" +
   ".comparison-finding{margin-block-end:8pt}" +
   "}";
@@ -127,6 +128,13 @@ export function displayReportCount(value) {
 // Preserve recorded zero; missing or invalid coverage measurements are not zero.
 export function coverageCount(value, locale = "en") {
   return Number.isSafeInteger(value) && value >= 0 ? displayReportCount(value) : htmlText(locale, "not available");
+}
+// Detailed coverage is authoritative for its enumerated count. Legacy
+// reports without a count record may still provide a summary-only count.
+export function reportEnumeratedCount(report, locale = "en") {
+  const counts = report.coverage?.counts;
+  const recorded = counts !== null && typeof counts === "object" && !Array.isArray(counts);
+  return coverageCount(recorded ? counts.filesDiscovered : report.summary.filesScanned, locale);
 }
 export function reportReturnLink(locale = "en", early = false) {
   return '<a class="report-return' + (early ? ' report-return-early' : '') +
