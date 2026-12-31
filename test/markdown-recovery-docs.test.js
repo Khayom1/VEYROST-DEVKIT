@@ -36,3 +36,38 @@ test("Markdown recovery distinguishes known partial and unknown evidence in newe
     }
   }
 });
+
+test("guide explains unavailable issue evidence without manufacturing an empty list",()=>{
+  const section=doc.split("### Recover coverage before acting on recommendations")[1].split("### Understand recorded coverage counts")[0].replace(/\s+/g," ");
+  for(const phrase of ["Coverage issue list unavailable or incomplete; only readable recorded issues are shown.",
+    "without treating the list as empty","without a valid empty issue list is not proof of complete coverage",
+    "Earlier renderers may fail to display malformed evidence","never replace an unavailable list with `[]`",
+    "No renderer changes the stored evidence"]){
+    assert.ok(section.includes(phrase),phrase);
+  }
+});
+
+test("newer Markdown renders readable partial issue evidence; older absence is not proof",()=>{
+  const label="Coverage issue list unavailable or incomplete; only readable recorded issues are shown.";
+  const modern=String(renderMarkdown).includes(label);
+  if(process.env.VEYROST_MARKDOWN_ISSUE_LIST_EXPECT!==undefined)
+    assert.equal(modern,process.env.VEYROST_MARKDOWN_ISSUE_LIST_EXPECT==="1");
+  const base={tool:"VEYROST-DEVKIT",generatedAt:"2026-12-30T00:00:00Z",summary:{score:80,grade:"B",filesScanned:2,checksPassed:0,checksTotal:0,findings:0},checks:[],findings:[]};
+  const counts={filesRead:1,filesDiscovered:2,bytesRead:10};
+  for(const issues of [undefined,null,[null,{code:"LIMIT",path:"ordinary.txt"}]]){
+    const report={...base,coverage:{complete:true,counts,issues}};
+    const stored=JSON.stringify(report);
+    if(modern){
+      const result=renderMarkdown(report);
+      assert.ok(result.includes(label));
+      assert.ok(result.includes(unknown));
+      assert.match(result,/INCOMPLETE/);
+      assert.doesNotMatch(result,/No coverage issues were recorded|Keep checks passing/);
+      if(Array.isArray(issues))assert.match(result,/ordinary\.txt/);
+    }else{
+      // The previous renderer cannot render these missing/invalid records.
+      assert.throws(()=>renderMarkdown(report),TypeError);
+    }
+    assert.equal(JSON.stringify(report),stored);
+  }
+});
