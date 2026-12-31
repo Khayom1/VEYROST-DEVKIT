@@ -270,6 +270,8 @@ export function readSnapshot(filename) {
     if (error instanceof SnapshotError) throw error;
     if (error?.code === "ESTALE") invalid("input storage reported a stale file handle; restore access to the intended snapshot and retry");
     if (error?.code === "EIO") invalid("input storage reported an I/O error; check storage health and restore access to the intended snapshot before retrying");
+    if (error?.code === "ETIMEDOUT") invalid("input storage did not respond in time; restore access to the intended snapshot before retrying");
+    if (error?.code === "ENOTCONN") invalid("input storage is disconnected; restore access to the intended snapshot before retrying");
     throw new SnapshotError("Invalid snapshot: input could not be read safely.");
   } finally {
     if (descriptor !== null) {
