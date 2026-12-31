@@ -174,6 +174,10 @@ export function reportEnumeratedCount(report, locale = "en") {
 // Direct human renderers may receive older or malformed report objects.
 // Preserve independently recorded negative results and valid point pairs,
 // but never turn a truthy non-boolean or inconsistent passing score into PASS.
+// A non-record slot cannot establish a check identity or outcome.
+export function isRecordedCheckSlot(check) {
+  return check !== null && typeof check === "object" && !Array.isArray(check);
+}
 export function recordedCheckEvidence(check, locale = "en") {
   const {points, possible, passed} = check;
   const validPoints = Number.isSafeInteger(possible) && possible >= 1 && possible <= 1000 &&
