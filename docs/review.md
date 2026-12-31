@@ -158,6 +158,30 @@ Every occurrence counts. Two identical credentials on one line remain two occurr
 
 If either side is incomplete, or the policies/versions/check weights differ, the comparison returns 4. Introduced/worsened and score/check changes are provisional, and missing findings enter unobserved rather than resolved. Do not use this provisional classification as proof that a risk was introduced or removed.
 
+### Recover from a blocked comparison
+
+Detailed HTML reports show recovery actions beside recorded reason codes.
+Newer detailed terminal (`--format text`) and Markdown (`--format markdown`)
+reports show the same English actions under **Why this comparison cannot pass:**.
+Older terminal or Markdown reports may show just the codes. Compact
+summaries retain aggregate reason codes; machine-readable comparison
+and exit code do not change.
+
+| Recorded reason | Safe recovery |
+|---|---|
+| `BEFORE_INCOMPLETE` | Check baseline coverage issues and recapture the original baseline. |
+| `AFTER_INCOMPLETE` | Check candidate coverage issues and recapture the candidate. |
+| `POLICY_MISMATCH` | Align the intended baseline and candidate scan rules and scope, then recapture both. |
+| `TOOL_VERSION_MISMATCH` | Recapture both intended checkouts using the same tool version. |
+| `CHECK_POLICY_MISMATCH` | Capture both snapshots with the same check set and weights. |
+
+Several reasons may apply at once. Resolve all incompatibilities, keep
+original evidence and use new filenames. Never edit a snapshot to
+manufacture a passing gate or substitute the candidate for the historical
+baseline. If that baseline is unavailable, keep the comparison provisional.
+Confirm the reason codes and exit 4 in canonical comparison JSON, even
+with `--fail-on none`; a favorable score is not a passing gate.
+
 ### A missing finding is not necessarily resolved
 
 If a finding disappears from an incomplete or incompatible comparison,
@@ -398,7 +422,7 @@ It omits individual findings/checks, paths, raw coverage issues, snapshot
 digests, timestamps and policy fingerprints. It does not change the
 comparison gate: exit 4 remains incomplete/incompatible, even if the
 threshold is `none` or one of the scores looks good. The existing full
-`--json` / `--format json` result and default terminal report are unchanged.
+`--json` / `--format json` result and default terminal report remain separate presentations.
 Review the summary before sharing; aggregate health, coverage and counts
 can still be private. Keep the original snapshots to reproduce the
 comparison or inspect its detailed evidence.
