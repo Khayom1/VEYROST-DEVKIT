@@ -14,14 +14,29 @@ const DESTINATION_ERRORS = new Map([
   ["EPERM", "Terminal output destination access was denied."]
 ]);
 
+// Native stream wrappers may emit an error synchronously rather than throw.
+// Remember that failure before the command assigns its eventual exit status.
+const observedOutputErrors = new WeakMap();
+function observedResult(io, result) {
+  if (!observedOutputErrors.has(io.stdout)) return undefined;
+  const code = observedOutputErrors.get(io.stdout);
+  return result || (code === "EPIPE" ? 1 : DESTINATION_ERRORS.has(code) ? 2 : 3);
+}
+
 // A synchronous writer can fail before the native error listener runs.
 // The caller already knows the report/gate result; retain it and stop
 // delivering the remaining chunks. Do not retry or expose native prose.
 export function writeCliResult(io, program, result, ...chunks) {
   try {
-    for (const chunk of chunks) io.stdout.write(chunk);
+    for (const chunk of chunks) {
+      io.stdout.write(chunk);
+      const failed = observedResult(io, result);
+      if (failed !== undefined) return failed;
+    }
     return result;
   } catch (error) {
+    const failed = observedResult(io, result);
+    if (failed !== undefined) return failed;
     if (error?.code === "EPIPE") return result || 1;
     const message = DESTINATION_ERRORS.get(error?.code);
     try { io.stderr.write(program + ": " + (message ?? "Terminal output could not be delivered.") + " Check the output destination.\n"); }
@@ -44,6 +59,7 @@ export function installCliStreamHandlers(program) {
   let stdoutDiagnosticSent = false;
   for (const stream of [process.stdout, process.stderr]) {
     stream.on("error", error => {
+      if (stream === process.stdout && !observedOutputErrors.has(stream)) observedOutputErrors.set(stream,error?.code);
       if (error.code === "EPIPE") {
         process.exitCode ||= 1;
         return;
