@@ -229,6 +229,40 @@ try {
     }
   });
 
+  check("installed review rejects incompatible presentation before inspecting inputs or outputs", () => {
+    const sentinel = path.join(evidence, "private-existing-report.md");
+    const original = "ordinary existing local evidence\n";
+    fs.writeFileSync(sentinel, original);
+    const absent = path.join(evidence, "private-absent-report.md");
+    const inspectLocale = "--locale is available for inspect text or Markdown only; omit it for JSON (--json or --format json).";
+    const quiet = "--quiet-save requires --output FILE with inspect text or Markdown, or compare --format summary or summary-md.";
+    for (const [command, flags, message, paths] of [
+      ["inspect", ["--json", "--locale=tg"], inspectLocale, [[], ["private-snapshot.json"]]],
+      ["inspect", ["--format=json", "--quiet-save"], quiet, [[], ["private-snapshot.json"]]],
+      ["compare", ["--format=html", "--quiet-save"], quiet, [[], ["private-before.json"], ["private-before.json", "private-after.json"]]],
+    ]) {
+      for (const inputs of paths) for (const destination of [absent, sentinel]) {
+        const result = run(reviewBin, [command, ...flags, "--output", destination, ...inputs], 2, consumer);
+        assert.equal(result.stdout, "");
+        assert.equal(result.stderr, "VEYROST REVIEW: " + message + "\n");
+        assert(!result.stderr.includes("private-"));
+        assert(!fs.existsSync(absent));
+        assert.equal(fs.readFileSync(sentinel, "utf8"), original);
+      }
+    }
+    for (const [command,format] of [["inspect","md"],["compare","summary-md"]]) {
+      const missing = run(reviewBin, [command, "--format", format, "--quiet-save", "--output", absent], 2, consumer);
+      assert.equal(missing.stdout, "");
+      assert.equal(missing.stderr, command === "inspect"
+        ? "VEYROST REVIEW: inspect requires exactly one SNAPSHOT.json.\n"
+        : "VEYROST REVIEW: compare requires BEFORE.json and AFTER.json.\n");
+      assert(!fs.existsSync(absent));
+      const help=run(reviewBin,[command,"--quiet-save","--help"],0,consumer);
+      assert.match(help.stdout,/VEYROST REVIEW/);
+      assert.equal(help.stderr,"");
+    }
+  });
+
   const clean = healthyProject(path.join(temporary, "clean"));
   const cleanManifest = manifest(clean);
   let cleanEvidence;
