@@ -10,6 +10,11 @@ export function renderMarkdown(report) {
   const s = report.summary;
   const status = coverageStatus(report);
   const provisional = status !== "COMPLETE";
+  const issueList = report.coverage?.issues;
+  const recordedIssues = Array.isArray(issueList) ? issueList.filter(issue =>
+    issue && typeof issue === "object" && typeof issue.code === "string" &&
+      typeof issue.path === "string") : [];
+  const issueListAvailable = Array.isArray(issueList) && recordedIssues.length === issueList.length;
   const sectionNotice = provisional ? [
     "> Coverage " + (status === "UNKNOWN" ? "unknown" : "incomplete") +
       "; only recorded checks and findings are shown.", ""
@@ -27,9 +32,12 @@ export function renderMarkdown(report) {
   if (report.coverage) {
     const counts = report.coverage.counts;
     lines.push("", "## Coverage", "", "Read " + coverageCount(counts?.filesRead) + " of " + coverageCount(counts?.filesDiscovered) + " enumerated files · " + coverageCount(counts?.bytesRead) + " bytes read.", "");
-    if (!report.coverage.issues.length) lines.push("No coverage issues were recorded.");
-    for (const issue of report.coverage.issues) lines.push("- **" + e(issue.code) + "**: " + e(issue.path));
-    const limitNotice = coverageIssueLimitNotice(report.coverage);
+    // Missing or malformed issue evidence must not become an empty list
+    // or abort the rest of the report. Keep only readable recorded entries.
+    if (!issueListAvailable) lines.push("Coverage issue list unavailable or incomplete; only readable recorded issues are shown.");
+    else if (!recordedIssues.length) lines.push("No coverage issues were recorded.");
+    for (const issue of recordedIssues) lines.push("- **" + e(issue.code) + "**: " + e(issue.path));
+    const limitNotice = coverageIssueLimitNotice({issues: recordedIssues});
     if (limitNotice) lines.push("", "> " + e(limitNotice));
   }
   lines.push("", "## Checks", "", ...sectionNotice, "| Check | Result | Points |", "|---|---|---:|");
@@ -48,7 +56,9 @@ export function renderMarkdown(report) {
   lines.push("", "## Next steps", "");
   const available = report.findings.map((item, index) => ({ item, number: index + 1 })).filter(({item}) => item.recommendation);
   const actions = available.slice(0,12);
-  if (provisional) lines.push("Resolve coverage issues and scan again before using a gate.", "");
+  if (provisional) lines.push(status === "UNKNOWN" || !issueListAvailable
+    ? "Capture fresh evidence with recorded coverage before using a gate."
+    : "Resolve coverage issues and scan again before using a gate.", "");
   if (!actions.length) {
     if (report.findings.length) lines.push("Review the observed findings; no specific recommendations were recorded.");
     else if (!provisional) lines.push("Keep checks passing and review changes regularly.");
