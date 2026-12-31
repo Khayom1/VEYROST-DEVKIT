@@ -150,6 +150,17 @@ summary. The renderer does not recalculate individual check decisions,
 scores, or the original JSON; investigate the evidence source and
 recapture before making a gate decision.
 
+Severity totals provide a separate consistency check. If recorded
+nonnegative severity counts sum to more than `summary.findings`,
+updated terminal reports show the high/critical subtotal as
+`not available`; HTML and Markdown severity summaries also remain
+neutral instead of stating an impossible breakdown. Recorded individual
+findings and the original JSON are preserved. Missing buckets are not
+inferred to be zero, and the renderer does not recompute the score or
+gate. Older renderers may still display the inconsistent counts or omit
+the breakdown. Review the original evidence and recapture rather than
+editing counters to reconcile them.
+
 These numbers are observations, not a success ratio. A complete declared
 scan may read one of two enumerated files when the other is an unsupported
 asset excluded from text inspection by policy. Conversely, a file may
