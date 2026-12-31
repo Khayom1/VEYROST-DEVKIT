@@ -68,6 +68,7 @@ export function parseReviewArgs(argv) {
     for (let index = 1; index < argv.length; index += 1) {
       const arg = argv[index];
       rejectAttachedSwitch(arg);
+      if (arg === "--version") throw new UsageError(standaloneVersion);
       if (["--help","-h"].includes(arg)) { result.help = true; continue; }
       if (arg === "--locales") {
         if (result.listLocales) throw new UsageError("An option was supplied more than once.");

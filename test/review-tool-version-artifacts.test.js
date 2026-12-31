@@ -72,6 +72,7 @@ test("a different reviewing executable does not reconcile snapshots captured wit
       assert.ok(output.includes("Before snapshot tool version: " + leftVersion));
       assert.ok(output.includes("After snapshot tool version: " + rightVersion));
       assert.ok(!output.includes(root));
+      assert.equal(output.includes("Capture both with the same version."), expected === 4);
     }
     const html = run(sourceCli, [...args, "html"], expected);
     assert.deepEqual([...html.matchAll(/class="snapshot-tool-version">([^<]+)<\/span>/g)].map(m => m[1]),

@@ -25,14 +25,19 @@ test("scan and review point to standalone --version without starting a command",
     [scan, "--json", "--version"],
     [review, "--version", "snapshot"],
     [review, "snapshot", "--output", resultFile, "--version"],
-    [review, "compare", "missing-before.json", "missing-after.json", "--version"]
+    [review, "compare", "missing-before.json", "missing-after.json", "--version"],
+    [review, "inspect", "missing-snapshot.json", "--version"],
+    [review, "guide", "--version"],
+    [review, "guide", "--locale", "tg", "--version"],
+    [review, "guide", "--locales", "--version"],
+    [review, "guide", "--help", "--version"]
   ];
   for (const [cli, ...args] of mixed) {
     const result = run(cli, ...args);
     assert.equal(result.status, 2);
     assert.equal(result.stdout, "");
     assert.match(result.stderr, /Use --version by itself\./);
-    assert.doesNotMatch(result.stderr, /missing-(?:before|after)|must-not-be-created/);
+    assert.doesNotMatch(result.stderr, /missing-(?:before|after|snapshot)|must-not-be-created/);
   }
   assert.equal(fs.existsSync(path.join(cwd, resultFile)), false);
   for (const cli of [scan, review]) {
