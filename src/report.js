@@ -13,6 +13,7 @@ export function formatTerminal(report) {
   const unavailableFindings = findingListUnavailable(report);
   const unavailableChecks = checkListUnavailable(report);
   const recordedChecks = Array.isArray(report.checks) ? report.checks : [];
+  const incompleteCheckDetails = unavailableChecks || Array.from(recordedChecks).some(check => !isRecordedCheckSlot(check));
   const recordedFindings = Array.isArray(report.findings) ? report.findings : [];
   const findingCount=coverageCount(s.findings);
   const highCounts=[s.severity?.critical,s.severity?.high];
@@ -72,6 +73,7 @@ export function formatTerminal(report) {
       ? "Capture fresh evidence with recorded coverage before using a gate."
       : "Resolve coverage issues and scan again before using a gate.");
   }
+  if (incompleteCheckDetails) lines.push("", "Recorded check details are unavailable; recapture before relying on the checks.");
   if (Array.from(recordedFindings).some(item => !isRecordedFindingSlot(item)))
     lines.push("", "Capture fresh evidence with recorded findings before using a gate.");
   const actions=recordedFindings.map((item,index)=>({item,number:index+1})).filter(({item})=>isRecordedFindingSlot(item)&&item.recommendation) || [];

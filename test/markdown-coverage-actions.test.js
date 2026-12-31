@@ -5,7 +5,7 @@ import { renderMarkdown } from "../src/markdown-report.js";
 const report = {
   tool: "VEYROST-DEVKIT", generatedAt: "2026-12-28T00:00:00Z",
   summary: {score: 80, grade: "B", filesScanned: 1, checksPassed: 1, checksTotal: 2, findings: 1},
-  checks: [],
+  checks: [{id:"readme",passed:true,points:1,possible:1},{id:"license",passed:false,points:0,possible:1}],
   findings: [{severity: "info", title: "Example", message: "Ordinary note.", recommendation: "Read the guide."}],
 };
 const coverage = {complete: false, counts: {filesRead: 1, bytesRead: 12},

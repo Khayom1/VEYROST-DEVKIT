@@ -11,6 +11,7 @@ export function renderMarkdown(report) {
   const unavailableFindings = findingListUnavailable(report);
   const unavailableChecks = checkListUnavailable(report);
   const recordedChecks = Array.isArray(report.checks) ? report.checks : [];
+  const incompleteCheckDetails = unavailableChecks || Array.from(recordedChecks).some(check => !isRecordedCheckSlot(check));
   const recordedFindings = Array.isArray(report.findings) ? report.findings : [];
   const status = coverageStatus(report);
   const provisional = status !== "COMPLETE";
@@ -71,10 +72,11 @@ export function renderMarkdown(report) {
     ? "Capture fresh evidence with recorded coverage before using a gate."
     : "Resolve coverage issues and scan again before using a gate.", "");
   const incompleteFindingSlots = Array.from(recordedFindings).some(item => !isRecordedFindingSlot(item));
+  if (incompleteCheckDetails) lines.push("Recorded check details are unavailable; recapture before relying on the checks.", "");
   if (unavailableFindings || incompleteFindingSlots) lines.push("Capture fresh evidence with recorded findings before using a gate.");
   if (!actions.length && !unavailableFindings && !incompleteFindingSlots) {
     if (recordedFindings.length) lines.push("Review the observed findings; no specific recommendations were recorded.");
-    else if (!provisional) lines.push("Keep checks passing and review changes regularly.");
+    else if (!provisional && !incompleteCheckDetails) lines.push("Keep checks passing and review changes regularly.");
   } else if (actions.length) {
     if (available.length > actions.length) lines.push("Only the first " + actions.length + " of " + available.length + " recorded recommendations are shown below, in finding order (" + (available.length - actions.length) + " omitted from this summary).", "");
     actions.forEach(({item, number}, i) => lines.push((i+1) + ". **Finding " + number + ":** " + e(item.recommendation)));
