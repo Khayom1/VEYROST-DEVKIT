@@ -131,6 +131,15 @@ export function coverageCount(value, locale = "en") {
 }
 // Detailed coverage is authoritative for its enumerated count. Legacy
 // reports without a count record may still provide a summary-only count.
+// A present read count cannot exceed the recorded enumeration. Keep
+// other independently recorded counters visible, but never display the
+// impossible pair as a measured ratio or replace it with a fabricated zero.
+export function reportReadCount(counts, locale = "en") {
+  const read = counts?.filesRead, discovered = counts?.filesDiscovered;
+  const consistent = !(Number.isSafeInteger(discovered) && discovered >= 0 &&
+    Number.isSafeInteger(read) && read > discovered);
+  return coverageCount(consistent ? read : undefined, locale);
+}
 export function reportEnumeratedCount(report, locale = "en") {
   const counts = report.coverage?.counts;
   const recorded = counts !== null && typeof counts === "object" && !Array.isArray(counts);
