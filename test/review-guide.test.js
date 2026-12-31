@@ -51,16 +51,14 @@ test("static guide emits 15 localized command guides with explicit saved-artifac
     assert.equal(result.stdout,run(root,"guide","--locale="+locale).stdout);
     for (const command of [
       `veyrost-review inspect SNAPSHOT.json --locale ${locale}`,
+      `veyrost-review inspect SNAPSHOT.json --format markdown --locale ${locale}`,
       "veyrost-review inspect SNAPSHOT.json --json",
       `veyrost-review compare BEFORE.json AFTER.json --format summary --locale ${locale}`,
+      `veyrost-review compare BEFORE.json AFTER.json --format summary-md --locale ${locale}`,
       "veyrost-review compare BEFORE.json AFTER.json --format summary-json",
       `veyrost-review compare BEFORE.json AFTER.json --format html --locale ${isHtmlLocale(locale) ? locale : "en"}`,
       "veyrost-review compare --help"
     ]) assert.ok(result.stdout.includes(command),command);
-    if (["it","id","az","zh","hi","ja"].includes(locale)) assert.ok(result.stdout.includes(`veyrost-review compare BEFORE.json AFTER.json --format summary-md --locale ${locale}`));
-    if (["zh","hi","ja"].includes(locale)) {
-      assert.ok(result.stdout.includes(`veyrost-review inspect SNAPSHOT.json --format markdown --locale ${locale}`));
-    }
     // Parse the fixed examples to detect stale option combinations without executing them.
     for (const line of result.stdout.split("\n").filter(line=>line.startsWith("  veyrost-review "))) {
       const parsed=parseReviewArgs(line.trim().split(" ").slice(1));
