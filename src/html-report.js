@@ -1,5 +1,5 @@
 import { isRecordedGrade } from "./score-explain.js";
-import { safeHtml as e, htmlUi, htmlRaw, htmlCoverageIssueLimitNotice, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, reportPassedCount, inconsistentSeverityCounts, findingListUnavailable, checkListUnavailable, recordedCheckEvidence, earlyReportReturnLink, htmlCaptureTime, htmlCheckLabel, scrollableReportTable, REPORT_NARROW_CSS, REPORT_LIGHT_CSS, REPORT_PRINT_CSS, reportReturnLink, reportThemeChoice } from "./review-render.js";
+import { safeHtml as e, htmlUi, htmlRaw, htmlCoverageIssueLimitNotice, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, reportPassedCount, inconsistentSeverityCounts, findingListUnavailable, checkListUnavailable, isRecordedCheckSlot, recordedCheckEvidence, earlyReportReturnLink, htmlCaptureTime, htmlCheckLabel, scrollableReportTable, REPORT_NARROW_CSS, REPORT_LIGHT_CSS, REPORT_PRINT_CSS, reportReturnLink, reportThemeChoice } from "./review-render.js";
 import { htmlText, htmlDocumentLanguage } from "./html-locale.js";
 export function renderHtml(report, locale = "en") {
   const t = (key, values) => htmlUi(locale, key, values);
@@ -18,7 +18,8 @@ export function renderHtml(report, locale = "en") {
   const status = coverageStatus(report);
   const provisional = status !== "COMPLETE";
   const scoreAvailable = Number.isFinite(s.score) && s.score >= 0 && s.score <= 100;
-  const rows = recordedChecks.map((c) => {
+  const rows = Array.from(recordedChecks, (c) => {
+    if (!isRecordedCheckSlot(c)) return '<tr><th scope="row">' + t("not available") + "</th><td>" + t("not available") + "</td><td>" + t("not available") + "</td></tr>";
     const evidence = recordedCheckEvidence(c, locale);
     const status = evidence.status === "pass" ? "Passed" : evidence.status === "review" ? "Review" : "not available";
     return "<tr><th scope=\"row\">" + htmlCheckLabel(c.id, locale) + "</th><td>" + t(status) + "</td><td>" + e(evidence.score) + "</td></tr>";

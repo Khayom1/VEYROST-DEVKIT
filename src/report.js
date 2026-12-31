@@ -1,5 +1,5 @@
 import { isRecordedGrade } from "./score-explain.js";
-import { safeTerminal, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, inconsistentSeverityCounts, findingListUnavailable, checkListUnavailable, recordedCheckEvidence, coverageIssueLimitNotice } from "./review-render.js";
+import { safeTerminal, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, inconsistentSeverityCounts, findingListUnavailable, checkListUnavailable, isRecordedCheckSlot, recordedCheckEvidence, coverageIssueLimitNotice } from "./review-render.js";
 export function createReport(scan, assessment) {
   return {
     tool:"VEYROST-DEVKIT", schemaVersion:1, generatedAt:new Date().toISOString(),
@@ -53,6 +53,7 @@ export function formatTerminal(report) {
   }
   lines.push("","Checks:");
   for(const check of recordedChecks) {
+    if (!isRecordedCheckSlot(check)) { lines.push("not available  not available (not available)"); continue; }
     const evidence = recordedCheckEvidence(check);
     const status = evidence.status === "pass" ? "PASS" : evidence.status === "review" ? "REVIEW" : "not available";
     lines.push(status+"  "+safeTerminal(check.id || check.name)+" ("+evidence.score+")");
