@@ -4,7 +4,7 @@ import {
   DEFAULT_CONFIG_FILE, DEFAULT_LIMITS, HARD_LIMITS, DEFAULT_EXCLUDED_DIRS,
   MAX_CONFIG_BYTES, MAX_POLICY_PATTERNS, MAX_PATTERN_LENGTH
 } from "./constants.js";
-import { readBoundedText } from "./fs-safe.js";
+import { fileStamp, readBoundedText } from "./fs-safe.js";
 
 // Only deliberate, path-free validation messages may reach the CLI.
 class ConfigurationError extends Error {}
@@ -52,7 +52,8 @@ export function validateConfig(value = {}) {
 }
 export function loadConfig(root, explicitPath = null) {
   const selected = explicitPath ? path.resolve(root, explicitPath) : path.join(root, DEFAULT_CONFIG_FILE);
-  try { fs.lstatSync(selected); }
+  let observed;
+  try { observed = fileStamp(fs.lstatSync(selected)); }
   catch (error) {
     if (!explicitPath && error.code === "ENOENT") return defaultConfig();
     if (explicitPath && error.code === "ENOENT") {
@@ -87,7 +88,7 @@ export function loadConfig(root, explicitPath = null) {
   // and cannot be a symlink. Repository-default configuration stays under root.
   const readRoot = explicitPath ? path.dirname(selected) : root;
   const relative = explicitPath ? path.basename(selected) : DEFAULT_CONFIG_FILE;
-  const result = readBoundedText(readRoot, relative, { maxBytes: MAX_CONFIG_BYTES, remainingBytes: MAX_CONFIG_BYTES });
+  const result = readBoundedText(readRoot, relative, { maxBytes: MAX_CONFIG_BYTES, remainingBytes: MAX_CONFIG_BYTES, expected: observed });
   if (!result.ok) {
     if (result.code === "MAX_FILE_BYTES" || result.code === "MAX_TOTAL_BYTES") throw new ConfigurationError("Configuration exceeds the 65536-byte limit.");
     if (result.code === "INVALID_UTF8") throw new ConfigurationError("Configuration is not valid UTF-8. Save it as UTF-8 JSON text.");

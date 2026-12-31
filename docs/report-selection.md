@@ -178,6 +178,21 @@ renderers may fail on such an entry or omit a missing slot. Retain
 the original artifact and recapture trustworthy evidence instead of
 reconstructing the missing details from the score.
 
+Newer terminal and Markdown scan reports add the recovery instruction
+`Recorded check details are unavailable; recapture before relying on the checks.`
+when the list or an individual check identity is unavailable. In newer HTML
+scan reports the **Checks** section includes the same instruction in the
+selected interface language. The guidance does not invalidate a genuinely
+recorded zero-check list, change the recorded summary, or reconstruct missing
+check results. Markdown no longer advises keeping checks passing solely
+because there is no finding recommendation when check details are unavailable.
+Any actual recorded finding recommendations remain visible. Older renderers
+may show unavailable rows without recovery guidance, or even omit missing
+detail; an apparently clean summary cannot substitute for readable checks.
+Retain the original local JSON and capture fresh evidence for the same intended
+project and policy before relying on the checks. This guidance is not a
+new scan, a comparison decision, or an independent browser test.
+
 These numbers are observations, not a success ratio. A complete declared
 scan may read one of two enumerated files when the other is an unsupported
 asset excluded from text inspection by policy. Conversely, a file may
