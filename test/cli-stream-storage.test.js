@@ -29,7 +29,9 @@ test("known stdout storage failures retain bounded diagnostics and actual nonzer
     ["ENOSPC","storage is full or its quota is exhausted"],["EDQUOT","storage is full or its quota is exhausted"],
     ["EROFS","storage is read-only"],["EIO","storage reported an I/O error"],
     ["EFBIG","exceeds the destination file size limit"],
-    ["ESTALE","storage reported a stale file handle"]
+    ["ESTALE","storage reported a stale file handle"],
+    ["EBADF","destination is not an open writable descriptor"],
+    ["EACCES","destination access was denied"],["EPERM","destination access was denied"]
   ]){
     for(const [cli,args,exit,prefix] of [
       [scanner,["--version"],2,"VEYROST-DEVKIT"],
