@@ -136,6 +136,17 @@ export function reportEnumeratedCount(report, locale = "en") {
   const recorded = counts !== null && typeof counts === "object" && !Array.isArray(counts);
   return coverageCount(recorded ? counts.filesDiscovered : report.summary.filesScanned, locale);
 }
+// Direct human renderers may receive older or malformed report objects.
+// Preserve independently recorded negative results and valid point pairs,
+// but never turn a truthy non-boolean or inconsistent passing score into PASS.
+export function recordedCheckEvidence(check, locale = "en") {
+  const {points, possible, passed} = check;
+  const validPoints = Number.isSafeInteger(possible) && possible >= 1 && possible <= 1000 &&
+    Number.isSafeInteger(points) && points >= 0 && points <= possible;
+  const status = passed === false ? "review" :
+    passed === true && validPoints && points === possible ? "pass" : "unavailable";
+  return {status, score: validPoints ? points + "/" + possible : htmlText(locale, "not available")};
+}
 export function reportReturnLink(locale = "en", early = false) {
   return '<a class="report-return' + (early ? ' report-return-early' : '') +
     '" href="#report-contents">' + htmlUi(locale, "Back to contents") + "</a>";
