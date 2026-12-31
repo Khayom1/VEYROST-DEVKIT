@@ -1,5 +1,5 @@
 import { isRecordedGrade } from "./score-explain.js";
-import { safeMarkdown as e, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, reportPassedCount, inconsistentSeverityCounts, findingListUnavailable, checkListUnavailable, isRecordedCheckSlot, recordedCheckEvidence, markdownCheckLabel, coverageIssueLimitNotice } from "./review-render.js";
+import { safeMarkdown as e, coverageNotice, coverageStatus, coverageCount, reportEnumeratedCount, reportReadCount, reportPassedCount, inconsistentSeverityCounts, findingListUnavailable, isRecordedFindingSlot, checkListUnavailable, isRecordedCheckSlot, recordedCheckEvidence, markdownCheckLabel, coverageIssueLimitNotice } from "./review-render.js";
 function captureTime(value) {
   if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(value)) return "not available";
   const parsed = Date.parse(value);
@@ -62,19 +62,20 @@ export function renderMarkdown(report) {
   }
   if (unavailableFindings) lines.push("Findings list: not available");
   else if (!recordedFindings.length) lines.push("No findings were observed within the inspected scope.");
-  else for (const [index, item] of recordedFindings.entries()) lines.push((index + 1) + ". **" + e(item.severity.toUpperCase()) + " — " + e(item.title) + "** (" +
+  else for (const [index, item] of recordedFindings.entries()) lines.push(!isRecordedFindingSlot(item) ? (index + 1) + ". not available" : (index + 1) + ". **" + e(item.severity.toUpperCase()) + " — " + e(item.title) + "** (" +
     e((item.location?.file || "repository") + (item.location?.line ? ":" + item.location.line : "")) + "): " + e(item.message));
   lines.push("", "## Next steps", "");
-  const available = recordedFindings.map((item, index) => ({ item, number: index + 1 })).filter(({item}) => item.recommendation);
+  const available = recordedFindings.map((item, index) => ({ item, number: index + 1 })).filter(({item}) => isRecordedFindingSlot(item) && item.recommendation);
   const actions = available.slice(0,12);
   if (provisional) lines.push(status === "UNKNOWN" || !issueListAvailable
     ? "Capture fresh evidence with recorded coverage before using a gate."
     : "Resolve coverage issues and scan again before using a gate.", "");
-  if (!actions.length) {
-    if (unavailableFindings) lines.push("Capture fresh evidence with recorded findings before using a gate.");
-    else if (recordedFindings.length) lines.push("Review the observed findings; no specific recommendations were recorded.");
+  const incompleteFindingSlots = Array.from(recordedFindings).some(item => !isRecordedFindingSlot(item));
+  if (unavailableFindings || incompleteFindingSlots) lines.push("Capture fresh evidence with recorded findings before using a gate.");
+  if (!actions.length && !unavailableFindings && !incompleteFindingSlots) {
+    if (recordedFindings.length) lines.push("Review the observed findings; no specific recommendations were recorded.");
     else if (!provisional) lines.push("Keep checks passing and review changes regularly.");
-  } else {
+  } else if (actions.length) {
     if (available.length > actions.length) lines.push("Only the first " + actions.length + " of " + available.length + " recorded recommendations are shown below, in finding order (" + (available.length - actions.length) + " omitted from this summary).", "");
     actions.forEach(({item, number}, i) => lines.push((i+1) + ". **Finding " + number + ":** " + e(item.recommendation)));
   }
