@@ -277,7 +277,11 @@ confirm the limits in the independently captured result.
 ### Recover from configuration encoding errors
 
 A configuration must be JSON text saved as UTF-8, not a binary document
-or UTF-16 export. Recent source revisions distinguish these diagnostics:
+or UTF-16 export. Configuration and saved snapshot JSON can use LF or CRLF
+line endings and an optional leading UTF-8 byte-order mark (BOM).
+The existing input byte limits still apply to the entire file, including
+the BOM and line endings. JSON syntax, configuration values and snapshot
+schema validation still apply. Recent source revisions distinguish these diagnostics:
 
 | Diagnostic | What to check |
 |---|---|
