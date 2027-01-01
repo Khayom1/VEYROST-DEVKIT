@@ -117,7 +117,7 @@ This writes the same full report without printing its destination to stdout. Dia
 | Require a stricter baseline | `veyrost-devkit ./project --strict` | Complete scan; score at least 80 and no low-or-higher finding. |
 | Review a specific change | `veyrost-review compare before.json after.json --fail-on low` | Complete compatible snapshots; no introduced or worsened finding at low or higher. |
 
-A change can pass comparison while the project still fails the strict scanner. For example, repairing a README can resolve a documentation finding without paying down unrelated existing debt. The [local regression test](test/review-vs-strict-scan.test.js) exercises that exact distinction on a synthetic project. Incomplete evidence returns exit 4 rather than success. See [exit codes](docs/cli-reference.md#exit-codes) before automating either gate.
+A change can pass comparison while the project still fails the strict scanner. For example, repairing a README can resolve a documentation finding without paying down unrelated existing debt. The [regression test in the source repository](https://github.com/Khayom1/VEYROST-DEVKIT/blob/main/test/review-vs-strict-scan.test.js) exercises that exact distinction on a synthetic project. Incomplete evidence returns exit 4 rather than success. See [exit codes](docs/cli-reference.md#exit-codes) before automating either gate.
 
 ## Choose the HTML report language
 
@@ -168,7 +168,7 @@ The public health score is normalized to 0–100 across nine checks worth 105 po
 - [Peer comparison](docs/comparison.md) and [reproducible benchmark](docs/benchmark.md)
 - [Contribution guide](CONTRIBUTING.md) and [changelog](CHANGELOG.md)
 
-The [source-install workflow](.github/workflows/source-install.yml) also downloads the public archive of the exact commit, validates its extraction, and tests a real offline installation and review. This verifies the source distribution path as well as the locally packed package. Exact commits and actual CI results belong to the pull request and benchmark records. A passing scanner score is not evidence that a repository's tests ran. Verified runtime platforms for this version are Linux x64 and offline Chromium. Physical Termux/Android devices, Windows/macOS, Firefox/WebKit and screen readers have not been validated by these runs.
+The [source-install workflow in the repository](https://github.com/Khayom1/VEYROST-DEVKIT/blob/main/.github/workflows/source-install.yml) also downloads the public archive of the exact commit, validates its extraction, and tests a real offline installation and review. This verifies the source distribution path as well as the locally packed package. Exact commits and actual CI results belong to the pull request and benchmark records. A passing scanner score is not evidence that a repository's tests ran. Verified runtime platforms for this version are Linux x64 and offline Chromium. Physical Termux/Android devices, Windows/macOS, Firefox/WebKit and screen readers have not been validated by these runs.
 
 ## Author
 
